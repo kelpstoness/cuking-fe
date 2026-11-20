@@ -27,6 +27,13 @@ export function ChatWidget() {
     if (open) inputRef.current?.focus();
   }, [open]);
 
+  // Tombol Tanya di header membuka panel yang sama.
+  useEffect(() => {
+    const onOpen = () => setOpen(true);
+    window.addEventListener('cuking:buka-tanya', onOpen);
+    return () => window.removeEventListener('cuking:buka-tanya', onOpen);
+  }, []);
+
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
   }, [messages, busy]);
@@ -75,7 +82,7 @@ export function ChatWidget() {
         aria-expanded={open}
         aria-controls="panel-tanya"
         aria-label={open ? 'Tutup panel tanya' : 'Buka panel tanya Bilik Kucing'}
-        className="fixed bottom-4 right-3 z-40 inline-flex size-14 items-center justify-center gap-2 rounded-full bg-brown text-sm font-bold text-cream shadow-[0_12px_26px_-14px_rgba(21,13,13,0.6)] transition-transform duration-200 hover:-translate-y-0.5 hover:bg-[#3d211f] sm:right-6 sm:size-auto sm:min-h-12 sm:px-4"
+        className="fixed bottom-4 right-3 z-40 inline-flex size-14 items-center md:hidden justify-center gap-2 rounded-[10px] bg-brown text-sm font-bold text-cream shadow-[0_10px_22px_-14px_rgba(21,13,13,0.55)] transition-transform duration-200 hover:-translate-y-0.5 hover:bg-[#3d211f] sm:right-6 sm:size-auto sm:min-h-12 sm:px-4"
       >
         {open ? (
           <CloseIcon size={18} />
@@ -90,7 +97,7 @@ export function ChatWidget() {
           id="panel-tanya"
           role="dialog"
           aria-label="Tanya Bilik Kucing"
-          className="fixed bottom-20 right-3 z-40 flex max-h-[70dvh] w-[calc(100vw-1.5rem)] max-w-sm flex-col overflow-hidden rounded-[var(--radius-card)] border border-brown/20 bg-paper shadow-[0_20px_45px_-20px_rgba(21,13,13,0.5)] sm:right-6"
+          className="fixed bottom-20 right-3 z-40 flex max-h-[70dvh] w-[calc(100vw-1.5rem)] max-w-sm flex-col overflow-hidden rounded-[var(--radius-card)] border border-brown/20 bg-paper shadow-[0_20px_45px_-20px_rgba(21,13,13,0.5)] sm:right-6 md:bottom-6 md:max-w-[21rem]"
         >
           <div className="flex items-center gap-3 border-b border-brown/15 bg-tosca-soft px-4 py-3">
             <img src="/illustrations/cat-face.webp" alt="" aria-hidden="true" className="w-9" />

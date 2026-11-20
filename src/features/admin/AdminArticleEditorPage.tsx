@@ -166,7 +166,7 @@ export function AdminArticleEditorPage() {
             <Button onClick={() => void save('Terbit')} disabled={saving}>
               {saving ? 'Menyimpan' : 'Terbitkan'}
             </Button>
-            <Button variant="outline" onClick={() => void save('Draf')} disabled={saving}>
+            <Button variant="link" onClick={() => void save('Draf')} disabled={saving}>
               Simpan sebagai draf
             </Button>
           </div>

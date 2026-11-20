@@ -7,7 +7,7 @@ import { useMenus } from '@/features/menu/useMenus';
 import { ButtonLink } from '@/components/ui/Button';
 import { CardSkeletonGrid, ErrorState } from '@/components/ui/States';
 import { Reveal } from '@/components/ui/Reveal';
-import { ClockIcon, InstagramIcon, PawIcon, PinIcon, WhatsAppIcon } from '@/components/ui/icons';
+import { InstagramIcon, PinIcon, WhatsAppIcon } from '@/components/ui/icons';
 import { rupiah, tanggal, waLink } from '@/lib/format';
 import { useParallax } from '@/lib/useParallax';
 
@@ -43,38 +43,27 @@ export function HomePage() {
               Cat cafe di Beji, Depok, buka sejak 2023. Datang buat ngopi, atau isi kuis dua menit dan bawa
               satu pulang.
             </p>
-            <div className="mt-7 flex flex-wrap gap-3">
+            <div className="mt-7 flex flex-wrap items-center gap-5">
               <ButtonLink to="/kucing">Lihat kucing</ButtonLink>
-              <ButtonLink to="/kuis" variant="secondary">
-                Isi kuis
-              </ButtonLink>
+              <Link
+                to="/kuis"
+                className="text-sm font-semibold text-brown underline decoration-brown/35 underline-offset-[6px] hover:decoration-brown"
+              >
+                atau isi kuis kecocokan
+              </Link>
             </div>
 
-            <dl className="mt-10 grid max-w-lg grid-cols-2 gap-x-6 gap-y-5 border-t border-brown/15 pt-5 text-sm sm:grid-cols-3">
-              <div className="flex gap-2">
-                <PawIcon size={18} className="mt-0.5 shrink-0 text-tosca-deep" />
-                <div>
-                  <dt className="text-brown-muted">Siap diadopsi</dt>
-                  <dd className="font-semibold text-brown">
-                    {cats.isPending ? '...' : `${availableCount} kucing`}
-                  </dd>
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <ClockIcon size={18} className="mt-0.5 shrink-0 text-tosca-deep" />
-                <div>
-                  <dt className="text-brown-muted">Buka</dt>
-                  <dd className="font-semibold text-brown">Selasa-Minggu</dd>
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <PinIcon size={18} className="mt-0.5 shrink-0 text-tosca-deep" />
-                <div>
-                  <dt className="text-brown-muted">Lokasi</dt>
-                  <dd className="font-semibold text-brown">Kukusan, Beji</dd>
-                </div>
-              </div>
-            </dl>
+            <p className="mt-10 flex max-w-lg flex-wrap items-center gap-x-3 gap-y-1 border-t border-brown/15 pt-4 text-sm text-brown">
+              {cats.isPending ? '...' : <span className="font-semibold">{availableCount} kucing siap diadopsi</span>}
+              <span aria-hidden="true" className="text-brown/30">
+                /
+              </span>
+              <span>buka Selasa-Minggu</span>
+              <span aria-hidden="true" className="text-brown/30">
+                /
+              </span>
+              <span>Kukusan, Beji</span>
+            </p>
           </div>
 
           <div ref={heroRef} className="relative">
@@ -98,16 +87,10 @@ export function HomePage() {
       <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
         <Reveal>
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h2 className="text-3xl text-brown sm:text-4xl">Lagi nyari rumah</h2>
-              <p className="mt-1 text-brown-muted">Klik kartunya buat baca cerita masing-masing.</p>
-            </div>
-            <Link
-              to="/kucing"
-              className="inline-flex min-h-11 items-center rounded-full border border-brown/25 px-4 text-sm font-bold text-brown hover:bg-paper"
-            >
-              Lihat semua
-            </Link>
+            <h2 className="text-3xl text-brown sm:text-4xl">Lagi nyari rumah</h2>
+            <ButtonLink to="/kucing" variant="link" size="sm">
+              Lihat semua kucing
+            </ButtonLink>
           </div>
         </Reveal>
 
@@ -147,8 +130,8 @@ export function HomePage() {
               <div>
                 <h2 className="text-3xl text-brown sm:text-4xl">Cocok atau nggak? Cek dulu.</h2>
                 <p className="mt-3 max-w-xl text-brown">
-                  Enam pertanyaan soal rumah, waktu luang, sama kebiasaanmu. Hasilnya tiga kucing plus alasan
-                  kenapa mereka masuk daftar.
+                  Enam pertanyaan, sekitar dua menit. Soal rumah, waktu luang, sama kebiasaanmu. Hasilnya tiga
+                  kucing plus alasan kenapa mereka masuk daftar.
                 </p>
                 <div className="mt-6 flex flex-wrap items-center gap-4">
                   <ButtonLink to="/kuis">Mulai kuis</ButtonLink>
@@ -160,12 +143,8 @@ export function HomePage() {
                   </Link>
                 </div>
               </div>
-              <div className="relative flex items-end justify-center gap-3">
-                <img src="/illustrations/loki.webp" alt="" aria-hidden="true" className="float-slow w-32 sm:w-40" />
-                <div className="mb-3 rounded-[18px] border border-brown/15 bg-paper px-4 py-3 text-sm">
-                  <p className="font-bold text-brown">6 pertanyaan</p>
-                  <p className="text-brown-muted">sekitar 2 menit</p>
-                </div>
+              <div className="relative flex items-end justify-center">
+                <img src="/illustrations/loki.webp" alt="" aria-hidden="true" className="float-slow w-36 sm:w-44" />
               </div>
             </div>
           </div>
@@ -185,7 +164,7 @@ export function HomePage() {
                 </li>
               ))}
             </ul>
-            <ButtonLink to="/menu" variant="outline" className="mt-6">
+            <ButtonLink to="/menu" variant="link" className="mt-6">
               Menu lengkap
             </ButtonLink>
           </Reveal>
@@ -255,7 +234,7 @@ export function HomePage() {
 
       <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
         <Reveal>
-          <div className="card-flat grid gap-8 p-6 sm:p-9 md:grid-cols-[0.85fr_1.15fr] md:items-center">
+          <div className="block-quiet grid gap-8 p-6 sm:p-9 md:grid-cols-[0.85fr_1.15fr] md:items-center">
             <img
               src="/illustrations/maya.webp"
               alt=""
@@ -283,7 +262,7 @@ export function HomePage() {
                   href="https://instagram.com/bilik.kucing"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-field)] border border-brown/25 px-4 text-sm font-semibold text-brown hover:bg-cream"
+                  className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brown underline decoration-brown/30 underline-offset-[6px] hover:decoration-brown"
                 >
                   <InstagramIcon size={18} /> @bilik.kucing
                 </a>

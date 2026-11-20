@@ -50,10 +50,10 @@ export function CatalogPage() {
         </p>
       </header>
 
-      <div className="mt-8 rounded-[var(--radius-card)] border border-brown/20 bg-paper p-4 shadow-[0_1px_2px_rgba(81,46,45,0.04)] sm:p-5">
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+      <div className="mt-8 border-y border-brown/15 py-5">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           <div className="relative">
-            <label htmlFor="cari" className="mb-1.5 block text-sm font-semibold text-brown">
+            <label htmlFor="cari" className="mb-2 block text-sm font-medium text-brown">
               Cari
             </label>
             <SearchIcon size={18} className="pointer-events-none absolute bottom-4 left-3 text-brown-muted" />
@@ -98,16 +98,23 @@ export function CatalogPage() {
           </Select>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium text-brown">Sifat</span>
-          <button
+        <div className="mt-5">
+          <span id="sifat-label" className="block text-sm font-medium text-brown">
+            Sifat
+          </span>
+          <div
+            role="group"
+            aria-labelledby="sifat-label"
+            className="no-scrollbar -mx-4 mt-2 flex gap-2 overflow-x-auto pl-4 pr-6 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
+          >
+            <button
             type="button"
             onClick={() => update('sifat', 'semua')}
             aria-pressed={!query.personality || query.personality === 'semua'}
             className={
               !query.personality || query.personality === 'semua'
-                ? 'rounded-full bg-brown px-3 py-1.5 text-xs font-bold text-cream'
-                : 'rounded-full border border-brown/25 px-3 py-1.5 text-xs font-semibold text-brown hover:bg-cream'
+                ? 'min-h-11 rounded-[4px] bg-brown px-3.5 text-xs font-bold text-cream sm:min-h-9'
+                : 'min-h-11 rounded-[4px] border border-brown/25 px-3.5 text-xs font-semibold text-brown hover:border-brown/50 sm:min-h-9'
             }
           >
             Semua
@@ -120,18 +127,19 @@ export function CatalogPage() {
               aria-pressed={query.personality === tag}
               className={
                 query.personality === tag
-                  ? 'rounded-full bg-brown px-3 py-1.5 text-xs font-bold text-cream'
-                  : 'rounded-full border border-brown/25 px-3 py-1.5 text-xs font-semibold text-brown hover:bg-cream'
+                  ? 'min-h-11 rounded-[4px] bg-brown px-3.5 text-xs font-bold text-cream sm:min-h-9'
+                  : 'min-h-11 rounded-[4px] border border-brown/25 px-3.5 text-xs font-semibold text-brown hover:border-brown/50 sm:min-h-9'
               }
             >
               {tag}
             </button>
           ))}
-          {filterAktif ? (
-            <Button variant="ghost" size="sm" onClick={reset} className="ml-auto">
-              Reset
-            </Button>
-          ) : null}
+            {filterAktif ? (
+              <Button variant="ghost" size="sm" onClick={reset} className="ml-auto shrink-0">
+                Reset
+              </Button>
+            ) : null}
+          </div>
         </div>
       </div>
 
@@ -161,7 +169,7 @@ export function CatalogPage() {
             title="Nggak ada yang cocok"
             description="Filter-nya terlalu sempit. Hapus aja, nanti semua kucing muncul."
             action={
-              <Button variant="outline" onClick={reset}>
+              <Button variant="link" onClick={reset}>
                 Hapus filter
               </Button>
             }

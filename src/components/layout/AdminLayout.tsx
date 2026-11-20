@@ -79,15 +79,17 @@ export function AdminLayout() {
               end={item.end}
               className={({ isActive }) =>
                 cn(
-                  'flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-sm font-semibold transition-colors',
-                  isActive ? 'bg-tosca-soft text-tosca-deep' : 'text-brown hover:bg-cream',
+                  'flex items-center gap-3 border-l-2 py-2.5 pl-2.5 pr-3 text-sm transition-colors',
+                  isActive
+                    ? 'border-brown font-bold text-brown'
+                    : 'border-transparent text-brown-muted hover:border-brown/25 hover:text-brown',
                 )
               }
             >
               <item.icon size={18} />
               <span className="flex-1">{item.label}</span>
               {item.to === '/admin/pengajuan' && newCount > 0 ? (
-                <span className="rounded-full bg-orange px-2 py-0.5 text-xs font-bold text-brown">
+                <span className="text-xs font-bold tabular-nums text-orange-deep">
                   {newCount}
                 </span>
               ) : null}
@@ -119,13 +121,14 @@ export function AdminLayout() {
           </button>
           <div className="ml-auto flex items-center gap-2">
             {isMockMode ? (
-              <span className="hidden rounded-full bg-sand px-3 py-1 text-xs font-semibold text-brown sm:inline">
+              <span className="hidden items-center gap-1.5 text-xs text-brown-muted sm:inline-flex">
+                <span className="size-1.5 rounded-full bg-orange-deep" aria-hidden="true" />
                 Mode data contoh
               </span>
             ) : null}
             <Link
               to="/"
-              className="rounded-full border border-brown/25 px-3 py-2 text-sm font-semibold text-brown hover:bg-paper"
+              className="text-sm font-semibold text-brown underline decoration-brown/30 underline-offset-[6px] hover:decoration-brown"
             >
               Lihat situs
             </Link>
@@ -143,7 +146,7 @@ export function AdminLayout() {
                   className={({ isActive }) =>
                     cn(
                       'flex items-center gap-3 rounded-[10px] px-3 py-3 text-sm font-semibold',
-                      isActive ? 'bg-tosca-soft text-tosca-deep' : 'text-brown',
+                      isActive ? 'border-brown font-bold text-brown' : 'border-transparent text-brown-muted',
                     )
                   }
                 >
