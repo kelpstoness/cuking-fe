@@ -50,7 +50,7 @@ export function CatalogPage() {
         </p>
       </header>
 
-      <div className="mt-8 rounded-[var(--radius-card)] border border-brown/15 bg-paper p-4 sm:p-5">
+      <div className="mt-8 rounded-[var(--radius-card)] border border-brown/20 bg-paper p-4 shadow-[0_1px_2px_rgba(81,46,45,0.04)] sm:p-5">
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div className="relative">
             <label htmlFor="cari" className="mb-1.5 block text-sm font-semibold text-brown">

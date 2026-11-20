@@ -3,7 +3,7 @@ import { useId } from 'react';
 import { cn } from '@/lib/cn';
 
 const control =
-  'w-full rounded-[var(--radius-field)] border border-brown/25 bg-paper px-3.5 py-3 text-[0.95rem] text-brown placeholder:text-brown-muted/70 transition-colors hover:border-brown/40';
+  'w-full rounded-[var(--radius-field)] border border-brown/45 bg-paper px-3.5 py-3 text-[0.95rem] text-brown placeholder:text-brown-muted/70 transition-colors hover:border-brown/60';
 
 interface BaseProps {
   label: string;
