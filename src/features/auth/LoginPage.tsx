@@ -40,11 +40,8 @@ export function LoginPage() {
   return (
     <div className="mx-auto grid max-w-5xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-2 lg:items-center">
       <div>
-        <h1 className="text-4xl text-brown sm:text-5xl">Masuk ke akunmu</h1>
-        <p className="mt-3 text-brown-muted">
-          Akun dipakai untuk mengajukan adopsi dan memantau status pengajuannya. Pengelola kafe memakai
-          halaman masuk yang sama.
-        </p>
+        <h1 className="text-4xl text-brown sm:text-5xl">Masuk</h1>
+        <p className="mt-3 text-brown-muted">Buat ngajuin adopsi dan cek statusnya.</p>
         {isMockMode ? (
           <div className="mt-6 rounded-[var(--radius-field)] border border-brown/20 bg-paper px-4 py-3 text-xs text-brown-muted">
             <p className="font-semibold text-brown">Mode data contoh</p>

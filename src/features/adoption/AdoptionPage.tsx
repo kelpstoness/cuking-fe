@@ -128,8 +128,8 @@ export function AdoptionPage() {
           </div>
           <h1 className="mt-4 text-4xl text-brown">Pengajuan terkirim</h1>
           <p className="mt-3 text-brown-muted">
-            Pengajuan untuk {data.name} sudah masuk dengan status <strong>{created.status}</strong>. Pengelola
-            akan menghubungi lewat WhatsApp di nomor {created.whatsapp_number}.
+            Pengajuan buat {data.name} udah masuk, status <strong>{created.status}</strong>. Pengelola bakal WA
+            ke {created.whatsapp_number}.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             {settings.data ? (
@@ -146,7 +146,7 @@ export function AdoptionPage() {
               </a>
             ) : null}
             <ButtonLink to="/akun" variant="outline">
-              Lihat status pengajuan
+              Cek status
             </ButtonLink>
           </div>
         </div>
@@ -161,17 +161,16 @@ export function AdoptionPage() {
       </Link>
       <h1 className="mt-3 text-4xl text-brown sm:text-5xl">Ajukan adopsi {data.name}</h1>
       <p className="mt-3 text-brown-muted">
-        Empat isian, satu persetujuan. Pengelola meninjau pengajuan lewat panel admin, lalu menghubungimu di
-        WhatsApp. Rata-rata jawaban satu sampai tiga hari.
+        Empat isian. Pengelola balas lewat WA, biasanya satu sampai tiga hari.
       </p>
 
       {quiz?.result ? (
         <p className="mt-4 rounded-[var(--radius-field)] bg-tosca-soft px-4 py-3 text-sm text-tosca-deep">
-          Hasil kuis kecocokanmu ikut terkirim bersama pengajuan ini.
+          Hasil kuis kamu ikut kekirim.
         </p>
       ) : (
         <p className="mt-4 rounded-[var(--radius-field)] bg-sand px-4 py-3 text-sm text-brown">
-          Belum isi kuis? Boleh lanjut tanpa kuis, tapi pengajuan dengan hasil kuis lebih cepat ditinjau.{' '}
+          Belum isi kuis? Boleh lanjut, tapi bakal lebih lama ditinjau.{' '}
           <Link to="/kuis" className="font-semibold underline underline-offset-4">
             Isi kuis dulu
           </Link>
@@ -187,7 +186,7 @@ export function AdoptionPage() {
           {...register('applicant_name')}
         />
         <Input
-          label="Nomor WhatsApp"
+          label="Nomor WA"
           required
           inputMode="tel"
           hint="Dipakai pengelola untuk menghubungi soal pengajuan."
@@ -203,7 +202,7 @@ export function AdoptionPage() {
           {...register('city_or_address')}
         />
         <Select
-          label="Kucing ini akan tinggal di mana?"
+          label="Nanti tinggal di mana?"
           required
           error={errors.question_3_answer?.message}
           {...register('question_3_answer')}
@@ -216,16 +215,16 @@ export function AdoptionPage() {
           ))}
         </Select>
         <Textarea
-          label="Ceritakan rutinitas harian dan pengalaman dengan kucing"
+          label="Rutinitas harian dan pengalamanmu"
           required
-          hint="Sebutkan siapa yang merawat saat kamu pergi, dan rencana sterilisasi kalau kucingnya masih kitten."
+          hint="Sebut siapa yang jaga kalau kamu pergi, dan rencana steril kalau masih kitten."
           error={errors.question_4_answer?.message}
           {...register('question_4_answer')}
         />
 
         <Checkbox
-          label="Saya setuju data ini dipakai untuk meninjau pengajuan adopsi."
-          description="Nama, nomor WhatsApp, dan alamat hanya dipakai pengelola Bilik Kucing."
+          label="Data ini buat nge-review pengajuan."
+          description="Nama, WA, alamat cuma buat pengelola."
           error={errors.is_consent_agreed?.message}
           {...register('is_consent_agreed')}
         />
@@ -240,7 +239,7 @@ export function AdoptionPage() {
           <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? 'Mengirim pengajuan' : 'Kirim pengajuan'}
           </Button>
-          <p className="text-xs text-brown-muted">Belum ada pembayaran apa pun di tahap ini.</p>
+          <p className="text-xs text-brown-muted">Nggak ada pembayaran di tahap ini.</p>
         </div>
       </form>
     </div>

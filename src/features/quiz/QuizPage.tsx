@@ -20,38 +20,33 @@ interface Step {
 const steps: Step[] = [
   {
     key: 'living_condition',
-    question: 'Tinggal di rumah seperti apa?',
-    helper: 'Ini menentukan seberapa luas ruang gerak kucing nanti.',
-    options: ['Rumah sendiri', 'Rumah bersama keluarga', 'Kos atau apartemen kecil', 'Kontrak, bisa pindah'],
+    question: 'Tinggal di mana?',
+    options: ['Rumah sendiri', 'Rumah orang tua', 'Kos atau apartemen kecil', 'Kontrak, bisa pindah'],
   },
   {
     key: 'allergy_status',
-    question: 'Ada yang alergi kucing di rumah?',
-    helper: 'Kalau ada, kami urutkan kucing dengan bulu yang lebih aman.',
+    question: 'Ada yang alergi kucing?',
     options: ['Tidak ada yang alergi', 'Ada, tapi ringan', 'Ada, cukup berat'],
   },
   {
     key: 'family_permission',
-    question: 'Penghuni rumah sudah setuju?',
-    helper: 'Pengajuan yang belum ada izin biasanya kami tangguhkan dulu.',
+    question: 'Penghuni rumah udah setuju?',
     options: ['Sudah dapat izin', 'Masih diskusi', 'Belum dibicarakan'],
   },
   {
     key: 'daily_free_time',
-    question: 'Berapa waktu luangmu di rumah tiap hari?',
-    helper: 'Kucing yang aktif butuh waktu main, bukan cuma makan.',
+    question: 'Waktu luang di rumah?',
     options: ['Kurang dari 2 jam', '2 sampai 4 jam', 'Lebih dari 4 jam'],
   },
   {
     key: 'cat_experience',
-    question: 'Pernah merawat kucing sebelumnya?',
-    helper: 'Bukan syarat wajib. Ini buat menyesuaikan karakter kucing.',
+    question: 'Pernah pelihara kucing?',
     options: ['Belum pernah', 'Pernah dengan kucing keluarga', 'Pernah merawat sendiri'],
   },
   {
     key: 'preferred_traits',
-    question: 'Sifat kucing seperti apa yang kamu cari?',
-    helper: 'Pilih satu atau lebih. Kucing yang punya sifat ini akan naik peringkatnya.',
+    question: 'Sifat yang kamu mau?',
+    helper: 'Boleh pilih lebih dari satu.',
     options: ['Ramah', 'Manja', 'Kalem', 'Pemalu', 'Suka Bermain', 'Soliter', 'Vokal', 'Rakus'],
     multi: true,
   },
@@ -117,12 +112,9 @@ export function QuizPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <p className="text-sm font-semibold text-brown-muted">Kuis kecocokan</p>
-      <h1 className="mt-2 text-4xl text-brown sm:text-5xl">Kenalan dulu sama keseharianmu</h1>
-      <p className="mt-3 text-brown-muted">
-        Enam pertanyaan, tidak perlu daftar akun. Hasilnya bisa langsung kamu simpan dan pakai saat mengajukan
-        adopsi.
-      </p>
+      <p className="text-sm font-medium text-brown-muted">Kuis kecocokan</p>
+      <h1 className="mt-2 text-4xl text-brown sm:text-5xl">Ceritain rumah kamu</h1>
+      <p className="mt-3 text-brown-muted">Enam pertanyaan. Nggak perlu akun.</p>
 
       <div className="mt-8">
         <Stepper step={progress} total={steps.length} />
@@ -182,7 +174,7 @@ export function QuizPage() {
           <div className="flex items-center gap-3">
             {!filled ? (
               <p className="text-xs text-brown-muted">
-                {step.multi ? 'Pilih minimal satu sifat.' : 'Pilih satu opsi untuk lanjut.'}
+                {step.multi ? 'Pilih minimal satu.' : 'Pilih satu buat lanjut.'}
               </p>
             ) : null}
             <Button onClick={() => void next()} disabled={submitting || !filled}>
@@ -193,7 +185,7 @@ export function QuizPage() {
       </div>
 
       <p className="mt-4 text-xs text-brown-muted">
-        Jawabanmu hanya dipakai untuk menghitung saran kucing. Tidak dibagikan ke pihak lain.
+        Jawabanmu cuma buat nyocokin. Nggak dibagikan ke siapa-siapa.
       </p>
     </div>
   );

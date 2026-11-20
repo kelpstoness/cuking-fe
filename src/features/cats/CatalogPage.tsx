@@ -44,10 +44,9 @@ export function CatalogPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
       <header className="max-w-2xl">
-        <h1 className="text-5xl text-brown sm:text-6xl">Kucing di Bilik Kucing</h1>
+        <h1 className="text-5xl text-brown sm:text-6xl">Kucing di sini</h1>
         <p className="mt-3 text-brown-muted">
-          Profil lengkap dengan cerita rescue, catatan kesehatan, dan status adopsi terbaru. Klik satu kartu
-          untuk membaca ceritanya.
+          Ada yang siap diadopsi, ada yang tinggal permanen. Cek statusnya dulu.
         </p>
       </header>
 
@@ -55,14 +54,14 @@ export function CatalogPage() {
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div className="relative">
             <label htmlFor="cari" className="mb-1.5 block text-sm font-semibold text-brown">
-              Cari nama atau sifat
+              Cari
             </label>
             <SearchIcon size={18} className="pointer-events-none absolute bottom-4 left-3 text-brown-muted" />
             <input
               id="cari"
               value={query.q}
               onChange={(event) => update('q', event.target.value)}
-              placeholder="Contoh: manja"
+              placeholder="Nama kucing"
               className="min-h-12 w-full rounded-[var(--radius-field)] border border-brown/25 bg-paper py-3 pl-10 pr-3 text-[0.95rem]"
             />
           </div>
@@ -100,7 +99,7 @@ export function CatalogPage() {
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <span className="text-sm font-semibold text-brown">Sifat:</span>
+          <span className="text-sm font-medium text-brown">Sifat</span>
           <button
             type="button"
             onClick={() => update('sifat', 'semua')}
@@ -130,7 +129,7 @@ export function CatalogPage() {
           ))}
           {filterAktif ? (
             <Button variant="ghost" size="sm" onClick={reset} className="ml-auto">
-              Hapus filter
+              Reset
             </Button>
           ) : null}
         </div>
@@ -139,10 +138,10 @@ export function CatalogPage() {
       <div className="mt-6 flex items-baseline justify-between gap-3">
         <p className="text-sm text-brown-muted" aria-live="polite">
           {cats.isPending
-            ? 'Memuat daftar kucing'
+            ? 'Memuat kucing'
             : cats.isError
               ? 'Daftar kucing gagal dimuat'
-              : `${cats.data?.total ?? 0} kucing ditemukan`}
+              : `${cats.data?.total ?? 0} kucing`}
         </p>
       </div>
 
@@ -151,7 +150,7 @@ export function CatalogPage() {
 
         {cats.isError ? (
           <ErrorState
-            description="Daftar kucing gagal diambil dari server. Periksa koneksi lalu coba lagi."
+            description="Datanya nggak keambil. Cek koneksi, lalu coba lagi."
             onRetry={() => void cats.refetch()}
           />
         ) : null}
@@ -159,11 +158,11 @@ export function CatalogPage() {
         {cats.data && cats.data.items.length === 0 ? (
           <EmptyState
             icon={<PawIcon size={40} />}
-            title="Belum ada kucing yang cocok dengan filter ini"
-            description="Coba longgarkan filter, atau hapus semua filter untuk melihat seluruh kucing yang ada."
+            title="Nggak ada yang cocok"
+            description="Filter-nya terlalu sempit. Hapus aja, nanti semua kucing muncul."
             action={
               <Button variant="outline" onClick={reset}>
-                Hapus semua filter
+                Hapus filter
               </Button>
             }
           />
