@@ -45,7 +45,7 @@ export function AdminLayout() {
 
   if (loading) {
     return (
-      <div className="grid min-h-dvh place-items-center bg-cream">
+      <div className="grid min-h-dvh place-items-center bg-base">
         <p className="text-sm text-brown-muted">Memeriksa sesi admin</p>
       </div>
     );
@@ -58,7 +58,7 @@ export function AdminLayout() {
     applications?.filter((row) => row.status === 'Baru' || row.status === 'Ditinjau').length ?? 0;
 
   return (
-    <div className="min-h-dvh bg-cream md:grid md:grid-cols-[16rem_1fr]">
+    <div className="min-h-dvh bg-base md:grid md:grid-cols-[16rem_1fr]">
       <aside className="hidden border-r border-brown/15 bg-paper md:flex md:flex-col">
         <div className="flex h-18 items-center border-b border-brown/12 px-4">
           <Link to="/admin" className="flex items-center gap-2.5">
@@ -107,7 +107,7 @@ export function AdminLayout() {
       </aside>
 
       <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-brown/15 bg-cream px-4 sm:px-6 md:h-18">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-brown/15 bg-base px-4 sm:px-6 md:h-18">
           <button
             type="button"
             className="grid size-11 place-items-center rounded-full text-brown hover:bg-sand md:hidden"
