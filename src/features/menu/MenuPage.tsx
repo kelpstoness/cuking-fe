@@ -41,8 +41,8 @@ export function MenuPage() {
                 onClick={() => setCategory(item)}
                 className={
                   category === item
-                    ? 'min-h-10 rounded-full bg-brown px-4 text-sm font-bold text-cream'
-                    : 'min-h-10 rounded-full border border-brown/25 px-4 text-sm font-semibold text-brown hover:bg-paper'
+                    ? 'min-h-11 rounded-[4px] bg-brown px-4 text-sm font-bold text-cream sm:min-h-10'
+                    : 'min-h-11 rounded-[4px] border border-brown/25 px-4 text-sm font-semibold text-brown hover:border-brown/50 sm:min-h-10'
                 }
               >
                 {item}

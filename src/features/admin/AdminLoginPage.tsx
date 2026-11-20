@@ -42,18 +42,28 @@ export function AdminLoginPage() {
   };
 
   return (
-    <div className="grid min-h-dvh bg-base lg:grid-cols-2">
-      <div className="flex items-center justify-center px-4 py-12 sm:px-8">
-        <div className="w-full max-w-sm">
-          <img src="/brand/logo-original.png" alt="Bilik Kucing" className="h-10 w-auto" width={1146} height={517} />
-          <h1 className="mt-6 text-4xl text-brown">Masuk panel admin</h1>
-          <p className="mt-2 text-sm text-brown-muted">
-            Dipakai pengelola kafe untuk memperbarui data kucing, menu, promo, artikel, dan meninjau pengajuan
-            adopsi.
-          </p>
+    <div className="min-h-dvh bg-base">
+      <div className="mx-auto grid max-w-5xl items-center gap-10 px-4 py-12 sm:px-8 lg:grid-cols-[minmax(0,22rem)_1fr] lg:py-20">
+        <div>
+          <img
+            src="/brand/logo-original.png"
+            alt="Bilik Kucing"
+            className="h-10 w-auto"
+            width={1146}
+            height={517}
+          />
+          <h1 className="mt-8 text-4xl text-brown">Masuk admin</h1>
+          <p className="mt-2 text-sm text-brown-muted">Khusus pengelola kafe.</p>
 
-          <form onSubmit={handleSubmit(onSubmit)} className="mt-6 flex flex-col gap-4" noValidate>
-            <Input label="Email" type="email" required autoComplete="email" error={errors.email?.message} {...register('email')} />
+          <form onSubmit={handleSubmit(onSubmit)} className="mt-8 flex flex-col gap-4" noValidate>
+            <Input
+              label="Email"
+              type="email"
+              required
+              autoComplete="email"
+              error={errors.email?.message}
+              {...register('email')}
+            />
             <Input
               label="Kata sandi"
               type="password"
@@ -73,25 +83,21 @@ export function AdminLoginPage() {
           </form>
 
           {isMockMode ? (
-            <p className="mt-5 rounded-[var(--radius-field)] bg-sand px-4 py-3 text-xs text-brown">
-              Mode data contoh. Admin: admin@bilikkucing.test / admin123
+            <p className="mt-6 border-t border-brown/12 pt-3 text-xs text-brown-muted">
+              Mode contoh. admin@bilikkucing.test / admin123
             </p>
           ) : null}
 
-          <Link to="/" className="mt-6 inline-block text-sm font-semibold text-brown underline underline-offset-4">
+          <Link
+            to="/"
+            className="mt-6 inline-block text-sm font-semibold text-brown underline decoration-brown/30 underline-offset-4 hover:decoration-brown"
+          >
             Kembali ke situs
           </Link>
         </div>
-      </div>
 
-      <div className="hidden bg-brown lg:block">
-        <div className="flex h-full flex-col justify-end p-10 text-cream">
-          <p className="max-w-sm text-2xl leading-snug">
-            Satu tempat untuk memperbarui profil kucing, mengatur menu, dan meninjau pengajuan adopsi.
-          </p>
-          <p className="mt-4 text-sm text-cream/70">
-            Semua perubahan langsung tampil di halaman publik setelah disimpan.
-          </p>
+        <div className="hidden justify-end lg:flex">
+          <img src="/illustrations/tuna.webp" alt="" aria-hidden="true" className="float-slow w-72" />
         </div>
       </div>
     </div>

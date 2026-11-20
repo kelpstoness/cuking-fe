@@ -3,7 +3,7 @@ import { useCat, useCats } from '@/features/cats/useCats';
 import { CatCard } from '@/features/cats/CatCard';
 import { ButtonLink } from '@/components/ui/Button';
 import { ErrorState, LoadingState } from '@/components/ui/States';
-import { CatStatusPill, TagPill } from '@/components/ui/StatusPill';
+import { StatusLabel, TagPill } from '@/components/ui/StatusPill';
 import { ArrowLeftIcon, CheckIcon, WhatsAppIcon } from '@/components/ui/icons';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
 import { waLink } from '@/lib/format';
@@ -32,7 +32,7 @@ export function CatDetailPage() {
           onRetry={() => void cat.refetch()}
         />
         <div className="mt-6 text-center">
-          <ButtonLink to="/kucing" variant="outline">
+          <ButtonLink to="/kucing" variant="link">
             Kembali ke daftar kucing
           </ButtonLink>
         </div>
@@ -77,7 +77,7 @@ export function CatDetailPage() {
         <div>
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-5xl text-brown sm:text-6xl">{data.name}</h1>
-            <CatStatusPill status={data.status} />
+            <StatusLabel status={data.status} />
           </div>
 
           <p className="mt-2 text-brown-muted">

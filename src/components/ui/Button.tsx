@@ -3,17 +3,14 @@ import { Link } from 'react-router-dom';
 import type { LinkProps } from 'react-router-dom';
 import { cn } from '@/lib/cn';
 
-type Variant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
+type Variant = 'primary' | 'secondary' | 'link' | 'ghost' | 'danger';
 type Size = 'sm' | 'md';
 
 const variants: Record<Variant, string> = {
-  primary:
-    'bg-brown text-cream border border-transparent hover:bg-[#3d211f] active:translate-y-px',
-  secondary:
-    'bg-tosca text-brown border border-brown/20 hover:bg-tosca-mid hover:text-brown active:translate-y-px',
-  outline:
-    'bg-transparent text-brown border border-brown/55 hover:bg-paper hover:border-brown/70 active:translate-y-px',
-  ghost: 'bg-transparent text-brown border border-transparent hover:bg-sand',
+  primary: 'bg-brown text-cream border border-transparent hover:bg-[#3d211f] active:translate-y-px',
+  secondary: 'bg-tosca text-brown border border-transparent hover:bg-tosca-mid active:translate-y-px',
+  link: 'bg-transparent text-brown border-0 px-0 underline decoration-brown/35 decoration-2 underline-offset-[6px] hover:decoration-brown',
+  ghost: 'bg-transparent text-brown border-0 hover:bg-sand',
   danger: 'bg-clay-deep text-cream border border-transparent hover:bg-[#7a3333]',
 };
 

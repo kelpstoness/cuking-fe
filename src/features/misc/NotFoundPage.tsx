@@ -8,7 +8,7 @@ export function NotFoundPage() {
       <p className="mt-3 text-brown-muted">Halaman ini nggak ada. Mungkin salah ketik.</p>
       <div className="mt-6 flex justify-center gap-3">
         <ButtonLink to="/">Ke beranda</ButtonLink>
-        <ButtonLink to="/kucing" variant="outline">
+        <ButtonLink to="/kucing" variant="link">
           Lihat kucing
         </ButtonLink>
       </div>

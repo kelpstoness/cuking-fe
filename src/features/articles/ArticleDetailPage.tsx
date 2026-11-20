@@ -84,7 +84,7 @@ export function ArticleDetailPage() {
 
       <div className="mt-10 flex flex-wrap items-center gap-3 border-t border-brown/15 pt-6">
         <p className="text-sm font-semibold text-brown">Bagikan</p>
-        <Button variant="outline" size="sm" onClick={() => void share()}>
+        <Button variant="link" size="sm" onClick={() => void share()}>
           {copied ? 'Tautan tersalin' : 'Salin tautan'}
         </Button>
         <a

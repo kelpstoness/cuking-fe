@@ -73,6 +73,10 @@ filter katalog membungkus chip sifat ke tiga baris tanpa terpotong. tabel admin 
 | kontras sidebar admin baru | teks brown di paper, item aktif tosca-deep di tosca-soft, semua di atas 7:1 |
 | latar | tidak ada lagi section coklat selebar layar, brown hanya teks, tombol, dan elemen kecil |
 | latar hampir putih | body `#FAF9F5`, kartu `#FFFFFF`, cream brand hanya untuk hover dan badge. brown di base 11.21, brown-muted 5.70 |
+| bahasa komponen | tidak ada kartu berbingkai di halaman publik, `.card-flat` jadi blok bergaris atas, tidak ada pil selain penanda status (titik 6px), tombol outline dihapus |
+| chip filter ponsel | tinggi 44px di 390px (sebelumnya 28-30px), label Sifat di atas chip, baris chip digeser horizontal tanpa scrollbar terlihat |
+| chat | desktop pakai tautan Tanya di header, panel kanan bawah 21rem, tidak menutupi filter. tombol melayang hanya muncul di bawah 768px |
+| kartu kucing | tinggi tiga kartu sama 456px di 1440px, maskot 48px sejajar kanan bawah, nama tidak pernah tertutup |
 | batas kontrol | tombol outline dan tepi input memakai brown alpha 45 sampai 55 persen supaya batas komponen di atas latar putih tetap 3:1 |
 
 ## temuan yang sudah diperbaiki

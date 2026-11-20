@@ -45,8 +45,10 @@ export function SiteHeader() {
               to={link.to}
               className={({ isActive }) =>
                 cn(
-                  'inline-flex min-h-11 items-center rounded-full px-3.5 text-sm font-semibold transition-colors',
-                  isActive ? 'bg-tosca-soft text-tosca-deep' : 'text-brown hover:bg-sand',
+                  'inline-flex min-h-11 items-center border-b-2 px-1 text-sm font-semibold transition-colors',
+                  isActive
+                    ? 'border-brown text-brown'
+                    : 'border-transparent text-brown-muted hover:border-brown/30 hover:text-brown',
                 )
               }
             >
@@ -57,7 +59,7 @@ export function SiteHeader() {
 
         <div className="hidden items-center gap-2 md:flex">
           {user ? (
-            <ButtonLink to={user.role === 'adopter' ? '/akun' : '/admin'} variant="outline" size="sm">
+            <ButtonLink to={user.role === 'adopter' ? '/akun' : '/admin'} variant="link" size="sm">
               {user.role === 'adopter' ? 'Akun saya' : 'Panel admin'}
             </ButtonLink>
           ) : (
@@ -65,12 +67,19 @@ export function SiteHeader() {
               Masuk
             </ButtonLink>
           )}
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event('cuking:buka-tanya'))}
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-brown-muted hover:text-brown"
+          >
+            Tanya
+          </button>
           {settings.data ? (
             <a
               href={waLink(settings.data.whatsapp_number, 'Halo Bilik Kucing, saya mau reservasi meja.')}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-field)] border border-brown/30 px-3.5 text-sm font-semibold text-brown hover:bg-paper"
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brown underline decoration-brown/30 underline-offset-[6px] hover:decoration-brown"
             >
               <WhatsAppIcon size={16} /> Reservasi
             </a>
