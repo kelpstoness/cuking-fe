@@ -107,7 +107,7 @@ export function ChatWidget() {
                 className={
                   message.role === 'user'
                     ? 'ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-brown px-3.5 py-2.5 text-sm text-cream'
-                    : 'mr-auto max-w-[90%] rounded-2xl rounded-bl-sm bg-cream px-3.5 py-2.5 text-sm text-brown'
+                    : 'mr-auto max-w-[90%] rounded-2xl rounded-bl-sm bg-sand px-3.5 py-2.5 text-sm text-brown'
                 }
               >
                 {message.content}

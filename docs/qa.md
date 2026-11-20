@@ -72,6 +72,8 @@ filter katalog membungkus chip sifat ke tiga baris tanpa terpotong. tabel admin 
 | kuis setelah label diubah | tetap sampai `/hasil`, 3 kartu, label "dari 100" muncul 3 kali |
 | kontras sidebar admin baru | teks brown di paper, item aktif tosca-deep di tosca-soft, semua di atas 7:1 |
 | latar | tidak ada lagi section coklat selebar layar, brown hanya teks, tombol, dan elemen kecil |
+| latar hampir putih | body `#FAF9F5`, kartu `#FFFFFF`, cream brand hanya untuk hover dan badge. brown di base 11.21, brown-muted 5.70 |
+| batas kontrol | tombol outline dan tepi input memakai brown alpha 45 sampai 55 persen supaya batas komponen di atas latar putih tetap 3:1 |
 
 ## temuan yang sudah diperbaiki
 

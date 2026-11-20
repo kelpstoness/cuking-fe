@@ -42,7 +42,7 @@ export function AdminLoginPage() {
   };
 
   return (
-    <div className="grid min-h-dvh bg-cream lg:grid-cols-2">
+    <div className="grid min-h-dvh bg-base lg:grid-cols-2">
       <div className="flex items-center justify-center px-4 py-12 sm:px-8">
         <div className="w-full max-w-sm">
           <img src="/brand/logo-original.png" alt="Bilik Kucing" className="h-10 w-auto" width={1146} height={517} />
