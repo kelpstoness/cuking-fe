@@ -12,8 +12,7 @@ export function ArticlesPage() {
       <header className="max-w-2xl">
         <h1 className="text-5xl text-brown sm:text-6xl">Artikel</h1>
         <p className="mt-3 text-brown-muted">
-          Catatan pengelola kafe soal adopsi, perawatan kucing rescue, dan hal-hal praktis sebelum membawa
-          kucing pulang.
+          Catatan pengelola soal adopsi dan kucing rescue.
         </p>
       </header>
 
@@ -27,7 +26,7 @@ export function ArticlesPage() {
         ) : null}
         {articles.data && articles.data.length === 0 ? (
           <p className="card-flat px-6 py-10 text-center text-brown-muted">
-            Belum ada artikel yang terbit. Pantau Instagram @bilik.kucing untuk kabar terbaru.
+            Belum ada tulisan. Pantau IG @bilik.kucing dulu.
           </p>
         ) : null}
       </div>
@@ -55,7 +54,7 @@ export function ArticlesPage() {
               to={`/artikel/${featured.slug}`}
               className="mt-4 inline-block text-sm font-bold text-brown underline decoration-tosca-mid decoration-2 underline-offset-4"
             >
-              Baca artikel
+              Baca
             </Link>
           </div>
         </article>

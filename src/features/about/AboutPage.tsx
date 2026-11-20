@@ -6,25 +6,25 @@ import { useSiteSettings } from '@/features/site/useSiteSettings';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Input, Textarea } from '@/components/ui/Field';
 import { useToast } from '@/components/ui/Toast';
-import { ClockIcon, InstagramIcon, PinIcon, StarIcon, WhatsAppIcon } from '@/components/ui/icons';
+import { ClockIcon, InstagramIcon, StarIcon, WhatsAppIcon } from '@/components/ui/icons';
 import { waLink } from '@/lib/format';
 
 const alur = [
   {
     title: 'Isi kuis kecocokan',
-    body: 'Enam pertanyaan soal rumah, waktu luang, dan sifat kucing yang kamu cari. Hasilnya tiga kucing dengan alasan kecocokan.',
+    body: 'Enam pertanyaan soal rumah dan kebiasaan. Keluar tiga kucing plus alasannya.',
   },
   {
     title: 'Baca profil kucingnya',
-    body: 'Setiap profil memuat cerita rescue, catatan kesehatan, dan status apakah kucingnya sedang dibuka untuk adopsi.',
+    body: 'Ada cerita, catatan kesehatan, sama status adopsinya.',
   },
   {
     title: 'Kirim pengajuan',
-    body: 'Isi form adopsi dari halaman profil. Jawabanmu masuk ke panel admin dan ditinjau pengelola kafe.',
+    body: 'Isi form dari halaman profil. Masuk ke panel pengelola.',
   },
   {
     title: 'Ngobrol dan ketemu',
-    body: 'Pengelola menghubungi lewat WhatsApp untuk menjadwalkan pertemuan sebelum keputusan akhir.',
+    body: 'Pengelola WA buat atur jadwal ketemu.',
   },
 ];
 
@@ -71,34 +71,31 @@ export function AboutPage() {
       <header className="max-w-3xl">
         <h1 className="text-5xl text-brown sm:text-6xl">Tentang Bilik Kucing</h1>
         <p className="mt-3 text-lg leading-relaxed text-brown-muted">
-          Kafe yang berjalan sejak Januari 2023 di Kukusan, Beji, Depok. Selain menyajikan kopi dan makanan,
-          Bilik Kucing menampung kucing rescue dan dari shelter, lalu membuka adopsi untuk yang sudah siap.
+          Buka sejak Januari 2023 di Kukusan, Beji. Kafe, sekaligus rumah singgah buat kucing rescue.
         </p>
       </header>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
+      <div className="mt-8 grid items-start gap-8 lg:grid-cols-[1.1fr_0.9fr]">
         <div className="flex flex-col gap-6 text-[1.02rem] leading-relaxed text-brown">
           <section>
             <h2 className="text-2xl text-brown">Kenapa ada website</h2>
             <p className="mt-2">
-              Informasi menu, profil kucing, dan reservasi dulu disampaikan lewat Instagram dan WhatsApp. Calon
-              adopter mengisi Google Form, lalu pengelola meninjau satu per satu. Website ini menggantikan alur
-              itu supaya semuanya ada di satu tempat.
+              Dulu menu, profil kucing, dan reservasi nyebar di Instagram sama WhatsApp. Sekarang semuanya di
+              sini.
             </p>
           </section>
           <section>
             <h2 className="text-2xl text-brown">Asal kucing di sini</h2>
             <p className="mt-2">
-              Sebagian ditemukan di jalan, sebagian diserahkan pemilik sebelumnya, dan sebagian diselamatkan dari
-              peternakan yang tidak bertanggung jawab. Beberapa tinggal permanen di kafe karena butuh perawatan
-              khusus atau sudah terlalu nyaman.
+              Ada yang ketemu di jalan, ada yang diserahin pemilik lama, ada yang diselametin dari peternakan.
+              Sebagian tinggal permanen di kafe.
             </p>
           </section>
           <section>
             <h2 className="text-2xl text-brown">Batasan layanan</h2>
             <p className="mt-2">
-              Website tidak memproses pembayaran dan tidak memantau kucing setelah adopsi. Pembayaran dilakukan
-              di kasir kafe, sedangkan pertanyaan setelah adopsi dijawab pengelola lewat WhatsApp.
+              Nggak ada pembayaran di sini, dan kami nggak mantau kucing setelah diadopsi. Semua lewat
+              pengelola.
             </p>
           </section>
           <div className="grid grid-cols-3 gap-3">
@@ -113,7 +110,7 @@ export function AboutPage() {
             <h2 className="text-2xl text-brown">Kontak</h2>
             <dl className="mt-3 space-y-3 text-sm">
               <div className="flex gap-3">
-                <PinIcon size={18} />
+                <img src="/illustrations/pin.webp" alt="" aria-hidden="true" className="mt-0.5 w-4 shrink-0" />
                 <div>
                   <dt className="font-semibold text-brown">Alamat</dt>
                   <dd className="text-brown-muted">
@@ -137,6 +134,7 @@ export function AboutPage() {
               </div>
             </dl>
           </div>
+          <img src="/illustrations/cloud.webp" alt="" aria-hidden="true" className="w-16 opacity-80" />
           <div className="flex flex-wrap gap-2">
             {settings.data ? (
               <a
@@ -189,7 +187,7 @@ export function AboutPage() {
             className="aspect-4/3 w-full rounded-[14px] object-cover"
           />
           <div>
-            <h2 className="text-3xl text-brown">Kerja sama shelter</h2>
+            <h2 className="text-3xl text-brown">Titipan dari shelter</h2>
             <p className="mt-2 font-semibold text-tosca-deep">{shelter.data.name}</p>
             <p className="mt-2 text-sm leading-relaxed text-brown">{shelter.data.story}</p>
             <p className="mt-2 text-sm text-brown-muted">{shelter.data.contact_info}</p>
@@ -198,15 +196,15 @@ export function AboutPage() {
       ) : null}
 
       <section className="mt-14 max-w-2xl" id="ulasan">
-        <h2 className="text-4xl text-brown">Kasih nilai kunjunganmu</h2>
+        <h2 className="text-4xl text-brown">Kasih nilai</h2>
         <p className="mt-2 text-brown-muted">
-          Ulasan dipakai pengelola untuk memperbaiki layanan. Ulasan tidak tampil di halaman publik.
+          Buat kami tahu apa yang perlu dibenerin. Ulasan nggak tampil di sini.
         </p>
 
         {sent ? (
           <div className="mt-5 rounded-[var(--radius-card)] border border-tosca-deep/30 bg-tosca-soft p-5">
             <p className="font-semibold text-brown">Ulasanmu sudah masuk.</p>
-            <p className="mt-1 text-sm text-brown">Terima kasih. Kalau ada keluhan yang perlu cepat ditangani, chat WhatsApp kafe.</p>
+            <p className="mt-1 text-sm text-brown">Makasih. Kalau ada yang urgent, chat WA aja.</p>
             <Button variant="ghost" className="mt-3 px-0" onClick={() => setSent(false)}>
               Kirim ulasan lain
             </Button>
@@ -251,9 +249,9 @@ export function AboutPage() {
       <p className="mt-10 text-xs text-brown-muted">
         Punya pertanyaan soal adopsi?{' '}
         <Link to="/artikel" className="underline underline-offset-4">
-          Baca artikelnya dulu
+          Cek artikelnya
         </Link>
-        , biasanya sudah terjawab di sana.
+        , biasanya udah dijawab di sana.
       </p>
     </div>
   );

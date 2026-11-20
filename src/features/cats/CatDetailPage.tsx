@@ -7,6 +7,7 @@ import { CatStatusPill, TagPill } from '@/components/ui/StatusPill';
 import { ArrowLeftIcon, CheckIcon, WhatsAppIcon } from '@/components/ui/icons';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
 import { waLink } from '@/lib/format';
+import { mascotFor } from '@/lib/mascots';
 
 export function CatDetailPage() {
   const { catId } = useParams();
@@ -51,8 +52,13 @@ export function CatDetailPage() {
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12">
         <div>
-          <div className="arch-frame aspect-square w-full bg-tosca-soft sm:aspect-4/5">
-            <img src={photo} alt={`Foto ${data.name}`} className="size-full object-cover" />
+          <div className="relative">
+            <div className="arch-frame aspect-square w-full bg-tosca-soft sm:aspect-4/5">
+              <img src={photo} alt={`Foto ${data.name}`} className="size-full object-cover" />
+            </div>
+            <span className="absolute bottom-3 right-3 grid size-14 place-items-center rounded-full bg-cream/95 ring-1 ring-brown/10 sm:size-16">
+              <img src={mascotFor(data.id)} alt="" aria-hidden="true" className="max-h-[62%] w-auto" />
+            </span>
           </div>
           {data.photos.length > 1 ? (
             <div className="mt-3 grid grid-cols-4 gap-2">
@@ -88,10 +94,10 @@ export function CatDetailPage() {
           {!adoptable ? (
             <p className="mt-5 rounded-[var(--radius-field)] border border-brown/20 bg-sand px-4 py-3 text-sm text-brown">
               {data.status === 'Diadopsi'
-                ? `${data.name} sudah punya rumah. Masih ada kucing lain yang sedang mencari rumah.`
-                : `${data.name} tinggal permanen di kafe dan belum dibuka untuk adopsi.`}{' '}
+                ? `${data.name} udah punya rumah.`
+                : `${data.name} tinggal di kafe dan nggak dibuka buat adopsi.`}{' '}
               <Link to="/kucing?status=Tersedia" className="font-semibold underline underline-offset-4">
-                Lihat kucing yang bisa diadopsi
+                Lihat yang bisa diadopsi
               </Link>
             </p>
           ) : null}
@@ -118,13 +124,13 @@ export function CatDetailPage() {
           </dl>
 
           <section className="mt-7">
-            <h2 className="text-2xl text-brown">Cerita rescue</h2>
+            <h2 className="text-2xl text-brown">Ceritanya</h2>
             <p className="mt-2 text-[0.95rem] leading-relaxed text-brown">{data.story}</p>
           </section>
 
           {data.health_notes ? (
             <section className="mt-6">
-              <h2 className="text-2xl text-brown">Catatan kesehatan</h2>
+              <h2 className="text-2xl text-brown">Kesehatannya</h2>
               <p className="mt-2 text-[0.95rem] leading-relaxed text-brown">{data.health_notes}</p>
             </section>
           ) : null}
@@ -150,7 +156,7 @@ export function CatDetailPage() {
 
       {others.data && others.data.items.length > 0 ? (
         <section className="mt-16">
-          <h2 className="text-3xl text-brown sm:text-4xl">Kucing lain yang bisa diadopsi</h2>
+          <h2 className="text-3xl text-brown sm:text-4xl">Yang lain</h2>
           <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {others.data.items
               .filter((item) => item.id !== data.id)

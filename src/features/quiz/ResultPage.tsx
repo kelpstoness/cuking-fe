@@ -4,6 +4,7 @@ import { ButtonLink } from '@/components/ui/Button';
 import { CatStatusPill } from '@/components/ui/StatusPill';
 import { scoreLabel } from '@/lib/format';
 import { PawIcon } from '@/components/ui/icons';
+import { mascotFor } from '@/lib/mascots';
 
 export function ResultPage() {
   const snapshot = quizStore.read();
@@ -27,11 +28,11 @@ export function ResultPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <p className="text-sm font-semibold text-brown-muted">Hasil kuis</p>
-      <h1 className="mt-2 text-4xl text-brown sm:text-5xl">Tiga kucing yang paling dekat</h1>
+      <p className="text-sm font-medium text-brown-muted">Hasil kuis</p>
+      <h1 className="mt-2 text-4xl text-brown sm:text-5xl">Ini yang paling cocok</h1>
       <p className="mt-3 max-w-2xl text-brown-muted">
-        Diurutkan dari skor tertinggi. Skor dihitung dari sifat kucing, tingkat energi, dan kondisi rumah yang
-        kamu isi. Keputusan akhir tetap di pengelola kafe setelah pengajuan ditinjau.
+        Urut dari skor tertinggi. Skornya dari sifat kucing, energi, sama kondisi rumahmu. Keputusan akhir
+        tetap di pengelola.
       </p>
 
       <div className="mt-8 flex flex-col gap-5">
@@ -39,8 +40,13 @@ export function ResultPage() {
           const photo = item.cat.photos[0]?.photo_url;
           return (
             <article key={item.cat.id} className="card-flat grid gap-5 p-4 sm:grid-cols-[10rem_1fr] sm:p-5">
-              <div className="arch-frame aspect-square w-full bg-tosca-soft sm:aspect-4/5">
-                {photo ? <img src={photo} alt={`Foto ${item.cat.name}`} className="size-full object-cover" /> : null}
+              <div className="relative">
+                <div className="arch-frame aspect-square w-full bg-tosca-soft sm:aspect-4/5">
+                  {photo ? <img src={photo} alt={`Foto ${item.cat.name}`} className="size-full object-cover" /> : null}
+                </div>
+                <span className="absolute bottom-2 right-2 grid size-14 place-items-center rounded-full bg-cream/95 ring-1 ring-brown/10">
+                  <img src={mascotFor(item.cat.id)} alt="" aria-hidden="true" className="max-h-[62%] w-auto" />
+                </span>
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">

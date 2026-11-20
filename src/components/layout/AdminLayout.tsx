@@ -59,15 +59,15 @@ export function AdminLayout() {
 
   return (
     <div className="min-h-dvh bg-cream md:grid md:grid-cols-[16rem_1fr]">
-      <aside className="hidden border-r border-brown/15 bg-brown text-cream md:flex md:flex-col">
-        <div className="flex h-18 items-center border-b border-cream/15 px-4">
+      <aside className="hidden border-r border-brown/15 bg-paper md:flex md:flex-col">
+        <div className="flex h-18 items-center border-b border-brown/12 px-4">
           <Link to="/admin" className="flex items-center gap-2.5">
-            <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-cream">
+            <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-tosca-soft">
               <img src="/brand/logo-mark.png" alt="" className="h-6 w-6 object-contain" />
             </span>
-            <span className="text-sm font-bold leading-tight text-cream">
+            <span className="text-sm font-bold leading-tight text-brown">
               Bilik Kucing
-              <span className="block text-[0.65rem] font-normal text-cream/60">Panel admin</span>
+              <span className="block text-[0.65rem] font-normal text-brown-muted">Panel admin</span>
             </span>
           </Link>
         </div>
@@ -80,7 +80,7 @@ export function AdminLayout() {
               className={({ isActive }) =>
                 cn(
                   'flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-sm font-semibold transition-colors',
-                  isActive ? 'bg-cream text-brown' : 'text-cream/85 hover:bg-cream/10',
+                  isActive ? 'bg-tosca-soft text-tosca-deep' : 'text-brown hover:bg-cream',
                 )
               }
             >
@@ -94,12 +94,12 @@ export function AdminLayout() {
             </NavLink>
           ))}
         </nav>
-        <div className="border-t border-cream/15 p-3 text-xs">
-          <p className="px-2 pb-2 text-cream/70">{user.full_name}</p>
+        <div className="border-t border-brown/12 p-3 text-xs">
+          <p className="px-2 pb-2 text-brown-muted">{user.full_name}</p>
           <button
             type="button"
             onClick={() => void logout()}
-            className="flex w-full items-center gap-2 rounded-[10px] px-3 py-2 text-sm font-semibold text-cream/85 hover:bg-cream/10"
+            className="flex w-full items-center gap-2 rounded-[10px] px-3 py-2 text-sm font-semibold text-brown hover:bg-cream"
           >
             <LogoutIcon size={18} /> Keluar
           </button>
