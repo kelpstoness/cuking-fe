@@ -68,7 +68,7 @@ export function AdminArticlesPage() {
                       className={
                         row.status === 'Terbit'
                           ? 'rounded-full bg-tosca px-3 py-1 text-xs font-bold text-brown'
-                          : 'rounded-full bg-sand px-3 py-1 text-xs font-bold text-brown-muted'
+                          : 'rounded-full bg-sand px-3 py-1 text-xs font-bold text-brown'
                       }
                     >
                       {row.status}
