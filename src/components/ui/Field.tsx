@@ -23,7 +23,7 @@ export function Input({
   const id = props.id ?? `input-${reactId}`;
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      <label htmlFor={id} className="text-sm font-semibold text-brown">
+      <label htmlFor={id} className="text-sm font-medium text-brown">
         {label}
         {props.required ? <span className="text-clay-deep"> *</span> : null}
       </label>
@@ -55,7 +55,7 @@ export function Textarea({
   const id = props.id ?? `textarea-${reactId}`;
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      <label htmlFor={id} className="text-sm font-semibold text-brown">
+      <label htmlFor={id} className="text-sm font-medium text-brown">
         {label}
         {props.required ? <span className="text-clay-deep"> *</span> : null}
       </label>
@@ -88,7 +88,7 @@ export function Select({
   const id = props.id ?? `select-${reactId}`;
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      <label htmlFor={id} className="text-sm font-semibold text-brown">
+      <label htmlFor={id} className="text-sm font-medium text-brown">
         {label}
       </label>
       {hint ? <p className="text-xs text-brown-muted">{hint}</p> : null}

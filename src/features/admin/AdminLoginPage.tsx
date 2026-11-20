@@ -73,7 +73,7 @@ export function AdminLoginPage() {
           </form>
 
           {isMockMode ? (
-            <p className="mt-5 rounded-[var(--radius-field)] bg-sand px-4 py-3 text-xs text-brown-muted">
+            <p className="mt-5 rounded-[var(--radius-field)] bg-sand px-4 py-3 text-xs text-brown">
               Mode data contoh. Admin: admin@bilikkucing.test / admin123
             </p>
           ) : null}
