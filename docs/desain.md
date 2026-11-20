@@ -10,7 +10,8 @@ Sumber: `Design Guide Bilik Kucing (Digital 2024)`, halaman Main Colors dan Seco
 
 | token | hex | sumber | dipakai untuk |
 | --- | --- | --- | --- |
-| cream | `#F4F1E5` | main color | latar halaman |
+| base | `#FAF9F5` | turunan dari cream | latar halaman |
+| cream | `#F4F1E5` | main color | hover, badge maskot, isi input chat |
 | tosca | `#9FD5C7` | main color | tombol sekunder, badge status, blok kuis |
 | orange | `#F9AF56` | main color | label harga, status baru |
 | brown | `#512E2D` | main color | semua teks utama |
@@ -20,11 +21,13 @@ Sumber: `Design Guide Bilik Kucing (Digital 2024)`, halaman Main Colors dan Seco
 | clay | `#B05C5B` | secondary | garis state gagal |
 | sand | `#EDDAA8` | secondary | badge status, banner informasi, skeleton |
 | brown-muted | `#65635D` | secondary | keterangan sekunder |
-| paper | `#FFFDF8` | turunan | permukaan kartu dan form |
+| paper | `#FFFFFF` | turunan | permukaan kartu dan form |
 | tosca-soft | `#D7ECE5` | turunan | blok lembut, tag sifat |
 | clay-deep | `#8A3B3B` | turunan | teks pesan gagal, perlu rasio AA |
 
-Sepuluh dari tiga belas token adalah warna persis dari guideline. Tiga sisanya turunan dengan alasan: `paper` untuk permukaan yang perlu lebih terang dari cream, `tosca-soft` sebagai tint tosca untuk blok lembut, dan `clay-deep` karena `clay` asli hanya mencapai rasio 4.10 di atas cream sehingga tidak lolos AA untuk teks.
+Sepuluh dari empat belas token adalah warna persis dari guideline. Empat sisanya turunan dengan alasan: `base` karena latar cream terasa terlalu kuning untuk halaman panjang, `paper` untuk permukaan kartu yang perlu lebih terang dari latar, `tosca-soft` sebagai tint tosca untuk blok lembut, dan `clay-deep` karena `clay` asli hanya mencapai rasio 4.10 di atas latar sehingga tidak lolos AA untuk teks.
+
+Batas kontrol (tombol outline dan tepi input) memakai brown dengan alpha 45 sampai 55 persen, karena di atas latar hampir putih alpha 25 persen hanya mencapai 1.59 dan tidak memenuhi syarat 3:1 untuk batas komponen.
 
 Warna guideline yang belum dipakai beserta alasannya:
 
@@ -40,20 +43,21 @@ kontrol kontras (dihitung, bukan dikira):
 
 | pasangan | rasio |
 | --- | --- |
-| brown di cream | 10.44 |
-| cream di brown | 10.44 |
+| brown di base | 11.21 |
+| brown di paper | 11.81 |
+| base di brown | 11.21 |
 | brown di tosca | 7.21 |
 | brown di orange | 6.35 |
 | brown di sand | 8.54 |
 | brown di tosca-soft | 9.57 |
-| tosca-deep di cream | 7.39 |
+| tosca-deep di base | 7.94 |
 | tosca-deep di tosca-soft | 6.78 |
-| brown-muted di cream | 5.31 |
-| brown-muted di paper | 5.91 |
+| brown-muted di base | 5.70 |
+| brown-muted di paper | 6.01 |
 | brown-muted di tosca-soft | 4.87 |
-| clay-deep di cream | 6.70 |
+| clay-deep di base | 7.20 |
 
-tosca dan orange tidak pernah dipakai sebagai warna teks di atas cream, karena rasionya 1.45 dan 1.64. brown-muted juga tidak dipakai di atas sand, karena rasionya 4.35.
+tosca dan orange tidak pernah dipakai sebagai warna teks di atas latar, karena rasionya 1.56 dan 1.76. brown-muted juga tidak dipakai di atas sand, karena rasionya 4.35.
 
 ## dial
 

@@ -23,17 +23,17 @@ export function CatCard({ cat }: { cat: Cat }) {
             />
           ) : null}
         </Link>
-        <span className="pointer-events-none absolute -bottom-5 left-4 grid size-16 place-items-center rounded-full bg-cream ring-1 ring-brown/12 sm:size-20">
+        <span className="pointer-events-none absolute bottom-3 left-3 grid size-14 place-items-center rounded-full bg-cream/95 ring-1 ring-brown/10 sm:size-16">
           <img
             src={mascotFor(cat.id)}
             alt=""
             aria-hidden="true"
-            className="max-h-[68%] w-auto transition-transform duration-300 group-hover:-translate-y-0.5"
+            className="max-h-[62%] w-auto transition-transform duration-300 group-hover:-translate-y-0.5"
           />
         </span>
       </div>
 
-      <div className="mt-7 flex items-start justify-between gap-3">
+      <div className="mt-4 flex items-start justify-between gap-3">
         <div>
           <h3 className="text-2xl text-brown">
             <Link to={`/kucing/${cat.id}`} className="hover:underline decoration-tosca-mid underline-offset-4">

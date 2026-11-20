@@ -12,7 +12,7 @@ const variants: Record<Variant, string> = {
   secondary:
     'bg-tosca text-brown border border-brown/20 hover:bg-tosca-mid hover:text-brown active:translate-y-px',
   outline:
-    'bg-transparent text-brown border border-brown/30 hover:bg-paper hover:border-brown/50 active:translate-y-px',
+    'bg-transparent text-brown border border-brown/55 hover:bg-paper hover:border-brown/70 active:translate-y-px',
   ghost: 'bg-transparent text-brown border border-transparent hover:bg-sand',
   danger: 'bg-clay-deep text-cream border border-transparent hover:bg-[#7a3333]',
 };
