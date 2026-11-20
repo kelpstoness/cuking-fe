@@ -1,0 +1,78 @@
+# QA
+
+Dijalankan 20 November 2026 pada `http://127.0.0.1:5173` dengan `VITE_API_MODE=mock`, Node 22.23.1.
+
+## perintah dan hasil
+
+| perintah | hasil |
+| --- | --- |
+| `npx tsc -b` | lolos, tanpa error |
+| `npx eslint .` | 0 error, 3 warning (react-refresh pada berkas provider dan hook) |
+| `npm run build` | lolos, 1.51 detik |
+
+potongan keluaran build:
+
+```text
+dist/assets/query-F6YQJ1dg.js      35.58 kB │ gzip: 10.48 kB
+dist/assets/router-CT36htBj.js     92.53 kB │ gzip: 31.31 kB
+dist/assets/forms-CQEHeeOd.js     121.46 kB │ gzip: 37.56 kB
+dist/assets/index-DCdsIyTn.js     127.95 kB │ gzip: 33.22 kB
+dist/assets/react-DGKvP9Ja.js     218.45 kB │ gzip: 67.83 kB
+```
+
+halaman admin dimuat terpisah (3 sampai 7 kB per halaman), jadi halaman publik tidak membawa kode admin.
+
+## uji klik per elemen
+
+| langkah | hasil nyata |
+| --- | --- |
+| beranda | 8 profil kucing terbaca, 5 di antaranya berstatus Tersedia |
+| katalog, filter sifat `Manja` | daftar menyempit, jumlah ikut berubah |
+| katalog `?q=zzz` | state kosong "Belum ada kucing yang cocok dengan filter ini" dan tombol hapus filter |
+| katalog `?gagal=1` | state error "Daftar kucing gagal dimuat" dengan tombol coba muat ulang |
+| profil Tuna (Hanya di Kafe) | muncul keterangan belum dibuka untuk adopsi, tombol ajukan adopsi tidak dirender |
+| kuis langkah 1 | tombol Lanjut nonaktif sampai satu opsi dipilih |
+| kuis 6 langkah | pindah ke `/hasil`, 3 kartu dengan skor 80.0, 75.0, dan 74.0, alasan berbeda per kucing |
+| form adopsi, submit kosong | 4 pesan validasi muncul termasuk persetujuan data |
+| form adopsi lengkap | halaman "Pengajuan terkirim" status Baru, nomor WhatsApp ikut tampil |
+| login admin | `admin@bilikkucing.test` masuk ke `/admin` |
+| `/admin/pengajuan` | 2 baris, klik Tinjau membuka detail |
+| ubah status ke Ditinjau | toast "Status pengajuan diperbarui." |
+| `/admin/kucing` | 8 baris, ubah nama Tuna menjadi Tuna Uji, tersimpan dan langsung tampil di katalog publik |
+| `/admin/menu` tambah "Es Kopi Uji" | 25 baris, item muncul di halaman menu publik |
+| `/admin/promo` aktifkan promo | kartu promo muncul di halaman menu publik |
+| `/admin/artikel` simpan draf | tidak tampil di `/artikel` |
+| terbitkan artikel | tampil di `/artikel` |
+| ulasan di `/tentang` | kirim 4 bintang, muncul "Ulasanmu sudah masuk", masuk ke `/admin/ulasan` |
+| sesi bertahan | reload dan pindah halaman tetap login |
+
+## responsif
+
+viewport 390 x 844, diukur dengan `document.documentElement.scrollWidth - window.innerWidth`:
+
+| halaman | luapan horizontal |
+| --- | --- |
+| beranda | 0 px |
+| katalog | 0 px |
+| profil kucing | 0 px |
+| menu | 0 px |
+| kuis | 0 px |
+
+filter katalog membungkus chip sifat ke tiga baris tanpa terpotong. tabel admin memakai `overflow-x-auto` pada layar sempit.
+
+## temuan yang sudah diperbaiki
+
+1. query berhenti pada status `paused` saat tab tidak fokus, sehingga area data kosong tanpa keterangan. sekarang state memuat memakai `isPending`, dan `onlineManager` disinkronkan saat start.
+2. tombol kuis bisa ditekan tanpa memilih jawaban, sekarang nonaktif dengan petunjuk singkat.
+3. label "Sedang dibuka" pada beranda ambigu untuk jumlah kucing, diganti "Sedang mencari rumah".
+4. status "belum dibuka untuk adopsi" sebelumnya hanya di bagian bawah profil, sekarang tampil tepat di bawah nama.
+5. harga dan judul promo tidak konsisten antara navigasi dan judul halaman, diseragamkan menjadi "Menu & promo".
+6. berkas logo putih ternyata tanpa teks, sidebar admin sekarang memakai lambang di kotak cream plus nama kafe.
+
+## batasan yang belum dikerjakan
+
+- unggah foto kucing masih berupa URL, belum ada pemilih berkas.
+- endpoint non-auth belum ada di `cuking-be`, jadi mode live baru bisa untuk auth.
+- reset kata sandi, verifikasi email, dan notifikasi WhatsApp belum ada.
+- belum ada unit test otomatis. verifikasi dilakukan manual lewat klik dan build.
+- ukuran berkas gambar total 2.4 MB di `public/`, belum pakai CDN.
