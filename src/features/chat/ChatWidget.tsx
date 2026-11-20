@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
-import { ChatIcon, CloseIcon } from '@/components/ui/icons';
+import { CloseIcon } from '@/components/ui/icons';
 import { waLink } from '@/lib/format';
 import type { ChatMessage } from '@/types/domain';
 
@@ -75,9 +75,13 @@ export function ChatWidget() {
         aria-expanded={open}
         aria-controls="panel-tanya"
         aria-label={open ? 'Tutup panel tanya' : 'Buka panel tanya Bilik Kucing'}
-        className="fixed bottom-4 right-3 z-40 inline-flex size-12 items-center justify-center gap-2 rounded-full bg-brown text-sm font-bold text-cream shadow-[0_10px_24px_-14px_rgba(21,13,13,0.6)] hover:bg-[#3d211f] sm:right-6 sm:size-auto sm:min-h-12 sm:px-4"
+        className="fixed bottom-4 right-3 z-40 inline-flex size-14 items-center justify-center gap-2 rounded-full bg-brown text-sm font-bold text-cream shadow-[0_12px_26px_-14px_rgba(21,13,13,0.6)] transition-transform duration-200 hover:-translate-y-0.5 hover:bg-[#3d211f] sm:right-6 sm:size-auto sm:min-h-12 sm:px-4"
       >
-        {open ? <CloseIcon size={18} /> : <ChatIcon size={18} />}
+        {open ? (
+          <CloseIcon size={18} />
+        ) : (
+          <img src="/illustrations/bubble.webp" alt="" aria-hidden="true" className="size-7 sm:size-6" />
+        )}
         <span className="hidden sm:inline">{open ? 'Tutup' : 'Tanya'}</span>
       </button>
 
@@ -88,9 +92,12 @@ export function ChatWidget() {
           aria-label="Tanya Bilik Kucing"
           className="fixed bottom-20 right-3 z-40 flex max-h-[70dvh] w-[calc(100vw-1.5rem)] max-w-sm flex-col overflow-hidden rounded-[var(--radius-card)] border border-brown/20 bg-paper shadow-[0_20px_45px_-20px_rgba(21,13,13,0.5)] sm:right-6"
         >
-          <div className="border-b border-brown/15 bg-tosca-soft px-4 py-3">
-            <p className="font-bold text-brown">Tanya Bilik Kucing</p>
-            <p className="text-xs text-brown-muted">Jawaban diambil dari data menu, jadwal, dan info adopsi.</p>
+          <div className="flex items-center gap-3 border-b border-brown/15 bg-tosca-soft px-4 py-3">
+            <img src="/illustrations/cat-face.webp" alt="" aria-hidden="true" className="w-9" />
+            <div>
+              <p className="font-bold text-brown">Tanya Bilik Kucing</p>
+              <p className="text-xs text-brown-muted">Jawabannya dari menu, jadwal, dan info adopsi.</p>
+            </div>
           </div>
 
           <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4">

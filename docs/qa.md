@@ -60,6 +60,19 @@ viewport 390 x 844, diukur dengan `document.documentElement.scrollWidth - window
 
 filter katalog membungkus chip sifat ke tiga baris tanpa terpotong. tabel admin memakai `overflow-x-auto` pada layar sempit.
 
+## pemeriksaan lapisan visual baru
+
+| hal | hasil |
+| --- | --- |
+| aset ilustrasi | 8 maskot kucing plus 8 aset dekorasi, 404 KB di `public/illustrations` |
+| reveal saat scroll | di tab aktif: 4 elemen di atas lipatan langsung opacity 1, sisanya 0 lalu jadi 1 setelah digulir. tidak ada konten yang tertinggal tersembunyi |
+| parallax hero | `translate3d(0, 12.8px, 0)` pada scroll 320px |
+| konten di atas lipatan | memakai `reveal-instant`, tanpa transisi, jadi tidak ada frame pudar saat halaman dibuka |
+| luapan horizontal 390px | beranda, katalog, profil kucing: 0 px |
+| kuis setelah label diubah | tetap sampai `/hasil`, 3 kartu, label "dari 100" muncul 3 kali |
+| kontras sidebar admin baru | teks brown di paper, item aktif tosca-deep di tosca-soft, semua di atas 7:1 |
+| latar | tidak ada lagi section coklat selebar layar, brown hanya teks, tombol, dan elemen kecil |
+
 ## temuan yang sudah diperbaiki
 
 1. query berhenti pada status `paused` saat tab tidak fokus, sehingga area data kosong tanpa keterangan. sekarang state memuat memakai `isPending`, dan `onlineManager` disinkronkan saat start.
@@ -68,6 +81,8 @@ filter katalog membungkus chip sifat ke tiga baris tanpa terpotong. tabel admin 
 4. status "belum dibuka untuk adopsi" sebelumnya hanya di bagian bawah profil, sekarang tampil tepat di bawah nama.
 5. harga dan judul promo tidak konsisten antara navigasi dan judul halaman, diseragamkan menjadi "Menu & promo".
 6. berkas logo putih ternyata tanpa teks, sidebar admin sekarang memakai lambang di kotak cream plus nama kafe.
+7. copy terlalu panjang dan menjelaskan hal yang tidak perlu, diganti kalimat pendek dengan nada santai Jakarta.
+8. ilustrasi brand tidak terpakai, sekarang jadi maskot per kucing, latar blob, tombol tanya, pin alamat, dan halaman 404.
 
 ## batasan yang belum dikerjakan
 

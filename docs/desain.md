@@ -57,11 +57,47 @@ tosca dan orange tidak pernah dipakai sebagai warna teks di atas cream, karena r
 
 ## dial
 
-Reading this as: cat cafe + adoption site for Depok visitors, warm editorial language, dial ENERGY 2 / RHYTHM 2 / MOTION 1.
+Reading this as: cat cafe + adoption site for Depok visitors, warm playful language, dial ENERGY 2 / RHYTHM 2 / MOTION 2.
 
-- ENERGY 2: warna berani di dua blok besar saja (hero dan blok kuis), sisanya cream tenang.
-- RHYTHM 2: bagian berganti komposisi (dua kolom, daftar bergaris, blok warna penuh), tidak semuanya grid kartu.
-- MOTION 1: hanya hover dan transisi warna. tidak ada animasi masuk atau loop.
+- ENERGY 2: satu blok tosca besar (kuis) dan satu blob besar di hero. sisanya cream tenang.
+- RHYTHM 2: komposisi berganti tiap bagian: dua kolom, grid kartu, daftar bergaris, blok tosca penuh.
+- MOTION 2: reveal saat scroll, hover lift, satu maskot mengambang, parallax tipis. tidak ada loop dekoratif di luar maskot.
+
+tidak ada section coklat selebar layar. brown dipakai untuk teks, tombol utama, dan elemen kecil. latar bergantian antara cream, paper, dan tosca-soft saja.
+
+## ilustrasi
+
+Sumber: `Content/06 ILLUSTRATIONS` dari paket brand. delapan pose kucing dipakai sebagai maskot per kucing di katalog, dengan penempatan sebagai badge lingkaran di sudut foto.
+
+| berkas | asal | dipakai untuk |
+| --- | --- | --- |
+| `tuna.webp` | Tuna 1 | Tuna, maskot hero |
+| `micah.webp` | Tuna 2 | Micah |
+| `merry.webp` | Loki 1, warna diubah ke oranye | Merry |
+| `loki.webp` | Loki 3 | Loki, blok kuis |
+| `boncil.webp` | Dusty 1 | Boncil |
+| `dusty.webp` | Dusty 2 | Dusty |
+| `maya.webp` | Pichi 1 | Maya, kartu kunjungan |
+| `petsy.webp` | Pichi 2, warna diubah ke coklat | Petsy, halaman 404 |
+
+Catatan: tiga pose diwarnai ulang dengan ImageMagick karena paket hanya punya pose oranye, hitam, dan kelabu. warnanya disesuaikan dengan warna bulu kucing masing-masing. semua berkas transparan, webp lossless, total 404 KB untuk 16 aset.
+
+Aset lain: `blob-1`, `blob-2` untuk latar lembut, `cloud` sebagai aksen, `bubble` untuk tombol tanya, `pin` untuk alamat, `stamp` dan `cat-face` sebagai stiker, `goodies` untuk merchandise.
+
+Alasan bentuk badge lingkaran: menyatukan pose yang berbeda siluet tanpa menutupi wajah kucing di foto.
+
+## gerak
+
+| gerak | nilai | dipakai di |
+| --- | --- | --- |
+| reveal | opacity 0 ke 1, naik 14px, 500ms, cubic-bezier(.22,.61,.36,1) | judul bagian, kartu, artikel |
+| jeda antar item | 60 sampai 80ms | grid kartu dan daftar |
+| hover lift | naik 4px, 250ms | kartu kucing |
+| zoom foto | scale 1.04, 500ms | foto kartu saat hover |
+| maskot mengambang | naik turun 10px, 7 detik | hero dan blok kuis saja |
+| parallax | 0.04 kali scroll, maksimal 26px | foto hero |
+
+Semua dimatikan saat `prefers-reduced-motion: reduce`. reveal punya timer pengaman 1.4 detik supaya konten tidak pernah tertinggal tak terlihat kalau observer gagal jalan.
 
 ## motif identitas
 

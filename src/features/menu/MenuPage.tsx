@@ -25,8 +25,7 @@ export function MenuPage() {
       <header className="max-w-2xl">
         <h1 className="text-5xl text-brown sm:text-6xl">Menu &amp; promo</h1>
         <p className="mt-3 text-brown-muted">
-          Harga mengikuti papan menu di kafe. Semua topping tambahan {rupiah(4000)}. Kalau ada menu yang habis,
-          biasanya kami kabari lewat Instagram.
+          Harga sama kayak di papan menu. Semua topping {rupiah(4000)}.
         </p>
       </header>
 
@@ -101,8 +100,7 @@ export function MenuPage() {
             {promos.data && promos.data.length === 0 ? (
               <div className="mt-3">
                 <p className="text-sm leading-relaxed text-brown">
-                  Belum ada promo aktif yang dicatat di website. Promo terbaru biasanya diumumkan di Instagram
-                  dan WhatsApp kafe.
+                  Belum ada promo. Biasanya diumumin di IG sama WA.
                 </p>
                 <div className="mt-4 flex flex-wrap gap-4">
                   {settings.data ? (
@@ -148,8 +146,7 @@ export function MenuPage() {
               <BowlIcon size={20} /> Reservasi meja
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-brown">
-              Meja tidak bisa dipesan dari website. Reservasi lewat WhatsApp, sebutkan tanggal, jam, dan jumlah
-              orang.
+              Meja nggak bisa dipesen dari sini. Chat WA, sebut tanggal, jam, jumlah orang.
             </p>
             {settings.data ? (
               <a
@@ -171,10 +168,9 @@ export function MenuPage() {
       </div>
 
       <section className="mt-12 rounded-[var(--radius-card)] border border-brown/15 bg-paper p-6">
-        <h2 className="text-2xl text-brown">Soal harga dan porsi</h2>
+        <h2 className="text-2xl text-brown">Soal porsi</h2>
         <p className="mt-2 text-sm leading-relaxed text-brown-muted">
-          Harga di website sama dengan papan menu di kafe. Porsi makanan cukup untuk satu orang, kecuali
-          disebut lain. Pembayaran dilakukan di kasir, website ini tidak memproses pembayaran.
+          Cukup buat satu orang, kecuali disebut lain. Bayar di kasir.
         </p>
       </section>
     </div>
