@@ -16,13 +16,13 @@ export function Pagination({
 
   return (
     <nav className="mt-8 flex items-center justify-between gap-3" aria-label="Navigasi halaman">
-      <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onChange(page - 1)}>
+      <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => onChange(page - 1)}>
         Sebelumnya
       </Button>
       <p className="text-sm text-brown-muted">
         Halaman {page} dari {lastPage}
       </p>
-      <Button variant="outline" size="sm" disabled={page >= lastPage} onClick={() => onChange(page + 1)}>
+      <Button variant="ghost" size="sm" disabled={page >= lastPage} onClick={() => onChange(page + 1)}>
         Berikutnya
       </Button>
     </nav>

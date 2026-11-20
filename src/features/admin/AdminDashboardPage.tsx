@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api, isMockMode } from '@/lib/api';
 import { PageHeader } from '@/features/admin/AdminUI';
-import { ApplicationStatusPill } from '@/components/ui/StatusPill';
+import { ApplicationStatusLabel } from '@/components/ui/StatusPill';
 import { ErrorState, LoadingState } from '@/components/ui/States';
 import { ButtonLink } from '@/components/ui/Button';
 import { tanggalSingkat } from '@/lib/format';
@@ -73,7 +73,7 @@ export function AdminDashboardPage() {
                         {row.is_simulated ? ' · data simulasi' : ''}
                       </p>
                     </div>
-                    <ApplicationStatusPill status={row.status} />
+                    <ApplicationStatusLabel status={row.status} />
                     <Link
                       to={`/admin/pengajuan/${row.id}`}
                       className="text-sm font-semibold text-brown underline underline-offset-4"
@@ -87,40 +87,33 @@ export function AdminDashboardPage() {
           </div>
         </section>
 
-        <section className="flex flex-col gap-4">
-          <div className="card-flat p-5">
-            <h2 className="text-xl text-brown">Data kucing</h2>
-            <p className="mt-2 text-3xl text-brown tabular-nums">{cats.data?.total ?? 0}</p>
-            <p className="text-sm text-brown-muted">total profil, {available} dibuka untuk adopsi</p>
-            <Link to="/admin/kucing" className="mt-3 inline-block text-sm font-semibold text-brown underline underline-offset-4">
+        <section className="card-flat flex flex-col gap-5 p-5">
+          <dl className="flex flex-col gap-3 text-sm">
+            <div className="flex items-baseline justify-between gap-3 border-b border-brown/10 pb-2">
+              <dt className="text-brown-muted">Profil kucing</dt>
+              <dd className="font-semibold tabular-nums text-brown">
+                {cats.data?.total ?? 0} · {available} dibuka
+              </dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-3 border-b border-brown/10 pb-2">
+              <dt className="text-brown-muted">Ulasan</dt>
+              <dd className="font-semibold tabular-nums text-brown">
+                {avgRating === null ? 'belum ada' : `${avgRating.toFixed(1)} dari ${feedback.data?.length ?? 0}`}
+              </dd>
+            </div>
+          </dl>
+
+          <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-brown">
+            <Link to="/admin/kucing" className="underline decoration-brown/30 underline-offset-4 hover:decoration-brown">
               Kelola kucing
             </Link>
-          </div>
-
-          <div className="card-flat p-5">
-            <h2 className="text-xl text-brown">Ulasan pelanggan</h2>
-            {avgRating === null ? (
-              <p className="mt-2 text-sm text-brown-muted">
-                Belum ada ulasan. Form penilaian ada di halaman Tentang.
-              </p>
-            ) : (
-              <>
-                <p className="mt-2 text-3xl text-brown tabular-nums">{avgRating.toFixed(1)}</p>
-                <p className="text-sm text-brown-muted">
-                  rata-rata dari {feedback.data?.length ?? 0} ulasan
-                </p>
-              </>
-            )}
-            <Link to="/admin/ulasan" className="mt-3 inline-block text-sm font-semibold text-brown underline underline-offset-4">
+            <Link to="/admin/ulasan" className="underline decoration-brown/30 underline-offset-4 hover:decoration-brown">
               Lihat ulasan
             </Link>
           </div>
 
           {isMockMode ? (
-            <p className="rounded-[var(--radius-field)] border border-brown/15 bg-paper px-4 py-3 text-xs text-brown-muted">
-              Data di panel ini berasal dari penyimpanan lokal browser (mode contoh). Angka berubah sesuai isi
-              data contoh, bukan data produksi.
-            </p>
+            <p className="text-xs text-brown-muted">Data contoh dari penyimpanan browser, bukan produksi.</p>
           ) : null}
         </section>
       </div>

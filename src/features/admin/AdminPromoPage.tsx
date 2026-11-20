@@ -96,7 +96,7 @@ export function AdminPromoPage() {
       {promos.data && promos.data.length > 0 ? (
         <ul className="grid gap-4 sm:grid-cols-2">
           {promos.data.map((row) => (
-            <li key={row.id} className="card-flat overflow-hidden">
+            <li key={row.id} className="overflow-hidden rounded-[10px] border border-brown/12 bg-paper">
               <img src={row.image_url} alt="" className="aspect-video w-full object-cover" />
               <div className="p-4">
                 <p className="font-semibold text-brown">{row.title}</p>
@@ -109,8 +109,8 @@ export function AdminPromoPage() {
                     onClick={() => toggle.mutate(row)}
                     className={
                       row.is_active
-                        ? 'min-h-10 rounded-full bg-tosca px-3 text-xs font-bold text-brown'
-                        : 'min-h-10 rounded-full bg-sand px-3 text-xs font-bold text-brown'
+                        ? 'min-h-10 rounded-[4px] bg-tosca px-3 text-xs font-bold text-brown'
+                        : 'min-h-10 rounded-[4px] bg-sand px-3 text-xs font-bold text-brown'
                     }
                   >
                     {row.is_active ? 'Aktif' : 'Nonaktif'}

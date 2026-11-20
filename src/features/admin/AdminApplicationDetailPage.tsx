@@ -5,7 +5,7 @@ import { api } from '@/lib/api';
 import { PageHeader } from '@/features/admin/AdminUI';
 import { useToast } from '@/components/ui/Toast';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
-import { ApplicationStatusPill } from '@/components/ui/StatusPill';
+import { ApplicationStatusLabel } from '@/components/ui/StatusPill';
 import { Button } from '@/components/ui/Button';
 import { Select, Textarea } from '@/components/ui/Field';
 import { ErrorState, LoadingState } from '@/components/ui/States';
@@ -63,9 +63,9 @@ export function AdminApplicationDetailPage() {
         <div className="card-flat p-5">
           <div className="flex flex-wrap items-center gap-3">
             <h2 className="text-2xl text-brown">{row.applicant_name}</h2>
-            <ApplicationStatusPill status={row.status} />
+            <ApplicationStatusLabel status={row.status} />
             {row.is_simulated ? (
-              <span className="rounded-full bg-brown/10 px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wide text-brown-muted">
+              <span className="rounded-[3px] bg-brown/10 px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wide text-brown-muted">
                 Data simulasi
               </span>
             ) : null}

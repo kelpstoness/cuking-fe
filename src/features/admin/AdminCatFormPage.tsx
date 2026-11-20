@@ -158,8 +158,8 @@ export function AdminCatFormPage() {
                     aria-pressed={active}
                     className={
                       active
-                        ? 'min-h-11 rounded-full bg-brown px-3 text-xs font-bold text-cream'
-                        : 'min-h-11 rounded-full border border-brown/25 px-3 text-xs font-semibold text-brown hover:bg-cream'
+                        ? 'min-h-11 rounded-[4px] bg-brown px-3 text-xs font-bold text-cream'
+                        : 'min-h-11 rounded-[4px] border border-brown/25 px-3 text-xs font-semibold text-brown hover:border-brown/50'
                     }
                   >
                     {tag}

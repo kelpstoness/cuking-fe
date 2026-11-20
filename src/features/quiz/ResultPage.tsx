@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { quizStore } from '@/features/quiz/quizStore';
 import { ButtonLink } from '@/components/ui/Button';
-import { CatStatusPill } from '@/components/ui/StatusPill';
+import { StatusLabel } from '@/components/ui/StatusPill';
 import { scoreLabel } from '@/lib/format';
 import { PawIcon } from '@/components/ui/icons';
 import { mascotFor } from '@/lib/mascots';
@@ -54,7 +54,7 @@ export function ResultPage() {
                     {item.rank_order}
                   </span>
                   <h2 className="text-3xl text-brown">{item.cat.name}</h2>
-                  <CatStatusPill status={item.cat.status} />
+                  <StatusLabel status={item.cat.status} />
                 </div>
                 <p className="mt-1 text-sm text-brown-muted">
                   {item.cat.gender} · {item.cat.age_display} · {item.cat.personality_tags.join(', ')}
