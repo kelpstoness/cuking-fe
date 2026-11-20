@@ -99,7 +99,7 @@ export function ErrorState({
       <h3 className="text-2xl text-clay-deep">{title}</h3>
       <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-brown">{description}</p>
       {onRetry ? (
-        <Button variant="outline" className="mt-4" onClick={onRetry}>
+        <Button variant="link" className="mt-4" onClick={onRetry}>
           Coba muat ulang
         </Button>
       ) : null}

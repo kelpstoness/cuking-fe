@@ -89,7 +89,7 @@ export function AdoptionPage() {
         </p>
         <div className="mt-6 flex justify-center gap-3">
           <ButtonLink to={`/masuk?lanjut=/adopsi/${catId}`}>Masuk</ButtonLink>
-          <ButtonLink to={`/daftar?lanjut=/adopsi/${catId}`} variant="outline">
+          <ButtonLink to={`/daftar?lanjut=/adopsi/${catId}`} variant="link">
             Buat akun
           </ButtonLink>
         </div>
@@ -145,7 +145,7 @@ export function AdoptionPage() {
                 <WhatsAppIcon size={18} /> Kabari pengelola
               </a>
             ) : null}
-            <ButtonLink to="/akun" variant="outline">
+            <ButtonLink to="/akun" variant="link">
               Cek status
             </ButtonLink>
           </div>

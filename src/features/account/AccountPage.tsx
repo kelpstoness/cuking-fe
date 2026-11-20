@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/features/auth/AuthContext';
 import { api } from '@/lib/api';
 import { useToast } from '@/components/ui/Toast';
-import { ApplicationStatusPill } from '@/components/ui/StatusPill';
+import { ApplicationStatusLabel } from '@/components/ui/StatusPill';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Field';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
@@ -115,7 +115,7 @@ export function AccountPage() {
                         Diajukan {tanggal(application.created_at)} · {application.city_or_address}
                       </p>
                     </div>
-                    <ApplicationStatusPill status={application.status} />
+                    <ApplicationStatusLabel status={application.status} />
                   </li>
                 ))}
               </ul>

@@ -173,7 +173,7 @@ export function AboutPage() {
         </ol>
         <div className="mt-6 flex flex-wrap gap-3">
           <ButtonLink to="/kuis">Mulai dari kuis</ButtonLink>
-          <ButtonLink to="/kucing" variant="outline">
+          <ButtonLink to="/kucing" variant="link">
             Lihat kucing dulu
           </ButtonLink>
         </div>

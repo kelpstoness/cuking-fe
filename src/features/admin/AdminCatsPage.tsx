@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { PageHeader, ConfirmDelete, Th, Td } from '@/features/admin/AdminUI';
 import { useToast } from '@/components/ui/Toast';
-import { CatStatusPill } from '@/components/ui/StatusPill';
+import { StatusLabel } from '@/components/ui/StatusPill';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Input, Select } from '@/components/ui/Field';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
@@ -101,7 +101,7 @@ export function AdminCatsPage() {
                     </div>
                   </Td>
                   <Td>
-                    <CatStatusPill status={cat.status} />
+                    <StatusLabel status={cat.status} />
                   </Td>
                   <Td>{cat.age_display}</Td>
                   <Td className="tabular-nums">{cat.energy_score}/5</Td>

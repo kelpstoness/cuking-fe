@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { PageHeader, Th, Td } from '@/features/admin/AdminUI';
-import { ApplicationStatusPill } from '@/components/ui/StatusPill';
+import { ApplicationStatusLabel } from '@/components/ui/StatusPill';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { tanggalSingkat } from '@/lib/format';
 import { TicketIcon } from '@/components/ui/icons';
@@ -35,8 +35,8 @@ export function AdminApplicationsPage() {
             onClick={() => setStatus(item)}
             className={
               status === item
-                ? 'min-h-11 rounded-full bg-brown px-4 text-sm font-bold text-cream'
-                : 'min-h-11 rounded-full border border-brown/25 px-4 text-sm font-semibold text-brown hover:bg-paper'
+                ? 'min-h-11 rounded-[4px] bg-brown px-4 text-sm font-bold text-cream'
+                : 'min-h-11 rounded-[4px] border border-brown/25 px-4 text-sm font-semibold text-brown hover:border-brown/50'
             }
           >
             {item === 'semua' ? 'Semua' : item}
@@ -82,9 +82,9 @@ export function AdminApplicationsPage() {
                     <Td>{tanggalSingkat(row.created_at)}</Td>
                     <Td>
                       <div className="flex items-center gap-2">
-                        <ApplicationStatusPill status={row.status} />
+                        <ApplicationStatusLabel status={row.status} />
                         {row.is_simulated ? (
-                          <span className="rounded-full bg-brown/10 px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wide text-brown-muted">
+                          <span className="rounded-[3px] bg-brown/10 px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wide text-brown-muted">
                             Simulasi
                           </span>
                         ) : null}
