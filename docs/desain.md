@@ -6,16 +6,35 @@
 
 ## palet
 
-| peran | nama | hex | dipakai untuk |
+Sumber: `Design Guide Bilik Kucing (Digital 2024)`, halaman Main Colors dan Secondary Color Palette.
+
+| token | hex | sumber | dipakai untuk |
 | --- | --- | --- | --- |
-| dasar | cream | `#F4F1E5` | latar halaman |
-| permukaan | paper | `#FFFDF8` | kartu, form |
-| merek | tosca | `#9FD5C7` | tombol sekunder, badge status, blok kuis |
-| merek gelap | tosca deep | `#24564C` | tautan, fokus, aksen teks |
-| teks | brown | `#512E2D` | semua teks utama |
-| teks lembut | brown muted | `#6B5453` | keterangan sekunder |
-| aksen | orange | `#F9AF56` | label harga, status baru |
-| error | clay deep | `#8A3B3B` | pesan gagal |
+| cream | `#F4F1E5` | main color | latar halaman |
+| tosca | `#9FD5C7` | main color | tombol sekunder, badge status, blok kuis |
+| orange | `#F9AF56` | main color | label harga, status baru |
+| brown | `#512E2D` | main color | semua teks utama |
+| tosca-mid | `#69B5AB` | secondary | hover tombol sekunder |
+| tosca-deep | `#24564C` | secondary | tautan, fokus, aksen teks |
+| orange-deep | `#C57C25` | secondary | bintang rating |
+| clay | `#B05C5B` | secondary | garis state gagal |
+| sand | `#EDDAA8` | secondary | badge status, banner informasi, skeleton |
+| brown-muted | `#65635D` | secondary | keterangan sekunder |
+| paper | `#FFFDF8` | turunan | permukaan kartu dan form |
+| tosca-soft | `#D7ECE5` | turunan | blok lembut, tag sifat |
+| clay-deep | `#8A3B3B` | turunan | teks pesan gagal, perlu rasio AA |
+
+Sepuluh dari tiga belas token adalah warna persis dari guideline. Tiga sisanya turunan dengan alasan: `paper` untuk permukaan yang perlu lebih terang dari cream, `tosca-soft` sebagai tint tosca untuk blok lembut, dan `clay-deep` karena `clay` asli hanya mencapai rasio 4.10 di atas cream sehingga tidak lolos AA untuk teks.
+
+Warna guideline yang belum dipakai beserta alasannya:
+
+| warna | alasan belum dipakai |
+| --- | --- |
+| `#FFFFA9` kuning pucat | terlalu terang untuk teks, dan belum ada permukaan yang butuh kuning |
+| `#427EBC` biru | tidak ada elemen biru di antarmuka, menambah warna tanpa fungsi |
+| `#905007` coklat tua | perannya untuk teks di atas orange, sedangkan brown sudah 6.35 di atas orange |
+| `#B5B3AB` abu netral | `brown-muted` lebih hangat dan sudah lolos AA |
+| `#150D0D` hitam | teks memakai brown, hitam tidak dibutuhkan |
 
 kontrol kontras (dihitung, bukan dikira):
 
@@ -25,16 +44,16 @@ kontrol kontras (dihitung, bukan dikira):
 | cream di brown | 10.44 |
 | brown di tosca | 7.21 |
 | brown di orange | 6.35 |
-| tosca deep di cream | 7.39 |
-| brown muted di cream | 6.15 |
-| clay deep di cream | 7.6 |
+| brown di sand | 8.54 |
+| brown di tosca-soft | 9.57 |
+| tosca-deep di cream | 7.39 |
+| tosca-deep di tosca-soft | 6.78 |
+| brown-muted di cream | 5.31 |
+| brown-muted di paper | 5.91 |
+| brown-muted di tosca-soft | 4.87 |
+| clay-deep di cream | 6.70 |
 
-tosca dan orange tidak pernah dipakai sebagai warna teks di atas cream, karena rasionya 1.45 dan 1.64.
-
-## huruf
-
-- headline: `Capuche` (dari folder brand), khusus ukuran besar: judul halaman, nama kucing, harga. tidak dipakai untuk teks panjang karena dekoratif.
-- teks: `Noto Sans` reguler dan bold, sesuai design guide.
+tosca dan orange tidak pernah dipakai sebagai warna teks di atas cream, karena rasionya 1.45 dan 1.64. brown-muted juga tidak dipakai di atas sand, karena rasionya 4.35.
 
 ## dial
 

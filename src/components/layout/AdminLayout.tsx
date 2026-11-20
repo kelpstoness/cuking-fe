@@ -119,7 +119,7 @@ export function AdminLayout() {
           </button>
           <div className="ml-auto flex items-center gap-2">
             {isMockMode ? (
-              <span className="hidden rounded-full bg-sand px-3 py-1 text-xs font-semibold text-brown-muted sm:inline">
+              <span className="hidden rounded-full bg-sand px-3 py-1 text-xs font-semibold text-brown sm:inline">
                 Mode data contoh
               </span>
             ) : null}

@@ -110,7 +110,7 @@ export function AdminPromoPage() {
                     className={
                       row.is_active
                         ? 'min-h-10 rounded-full bg-tosca px-3 text-xs font-bold text-brown'
-                        : 'min-h-10 rounded-full bg-sand px-3 text-xs font-bold text-brown-muted'
+                        : 'min-h-10 rounded-full bg-sand px-3 text-xs font-bold text-brown'
                     }
                   >
                     {row.is_active ? 'Aktif' : 'Nonaktif'}
