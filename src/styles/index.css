@@ -1,0 +1,137 @@
+@import 'tailwindcss';
+
+/* Token warna dan huruf diambil dari Design Guide Bilik Kucing 2024, bukan dari selera default. */
+@theme {
+  --color-cream: #f4f1e5;
+  --color-paper: #fffdf8;
+  --color-sand: #ece5d3;
+  --color-tosca: #9fd5c7;
+  --color-tosca-soft: #d7ece5;
+  --color-tosca-mid: #69b5ab;
+  --color-tosca-deep: #24564c;
+  --color-orange: #f9af56;
+  --color-orange-deep: #c57c25;
+  --color-brown: #512e2d;
+  --color-brown-muted: #6b5453;
+  --color-clay: #b05c5b;
+  --color-clay-deep: #8a3b3b;
+
+  --font-display: 'Capuche', 'Trebuchet MS', ui-rounded, sans-serif;
+  --font-sans: 'Noto Sans', system-ui, -apple-system, sans-serif;
+
+  --radius-card: 18px;
+  --radius-field: 12px;
+  --radius-arch: 170px 170px var(--radius-card) var(--radius-card);
+}
+
+@layer base {
+  @font-face {
+    font-family: 'Capuche';
+    src: url('/fonts/capuche.otf') format('opentype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  @font-face {
+    font-family: 'Noto Sans';
+    src: url('/fonts/NotoSans-Regular.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  @font-face {
+    font-family: 'Noto Sans';
+    src: url('/fonts/NotoSans-Bold.ttf') format('truetype');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-cream);
+    color: var(--color-brown);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  .display {
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: 0.005em;
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Fokus selalu terlihat. Aturan antislop R-32. */
+  :focus-visible {
+    outline: 3px solid var(--color-tosca-deep);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  ::selection {
+    background-color: var(--color-tosca);
+    color: var(--color-brown);
+  }
+}
+
+@layer components {
+  /* Bingkai foto melengkung meniru potret kucing di feed @bilik.kucing. */
+  .arch-frame {
+    border-radius: var(--radius-arch);
+    overflow: hidden;
+    background-color: var(--color-tosca-soft);
+  }
+
+  .card-flat {
+    background-color: var(--color-paper);
+    border: 1px solid color-mix(in srgb, var(--color-brown) 14%, transparent);
+    border-radius: var(--radius-card);
+  }
+
+  .rule {
+    border-top: 1px solid color-mix(in srgb, var(--color-brown) 16%, transparent);
+  }
+
+  /* Harga di papan menu: lingkaran pastel seperti menuboard asli. */
+  .price-tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 3rem;
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    background-color: var(--color-orange);
+    color: var(--color-brown);
+    font-weight: 700;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
