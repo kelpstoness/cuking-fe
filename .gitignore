@@ -1,0 +1,15 @@
+node_modules
+dist
+dist-ssr
+.vite
+*.local
+.env
+.env.local
+.env.*.local
+.env.server
+*.tsbuildinfo
+.DS_Store
+coverage
+playwright-report
+test-results
+*.log
