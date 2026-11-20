@@ -72,9 +72,7 @@ export function AccountPage() {
       <div className="mt-8 grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
         <form onSubmit={save} className="card-flat flex flex-col gap-4 p-5">
           <h2 className="text-2xl text-brown">Data kontak</h2>
-          <p className="-mt-2 text-sm text-brown-muted">
-            Data ini dipakai untuk mengisi otomatis form adopsi.
-          </p>
+          <p className="-mt-2 text-sm text-brown-muted">Kepake buat isi form adopsi otomatis.</p>
           <Input label="Nama lengkap" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
           <Input
             label="Nomor WhatsApp"
@@ -90,7 +88,7 @@ export function AccountPage() {
         </form>
 
         <section>
-          <h2 className="text-2xl text-brown">Pengajuan adopsi</h2>
+          <h2 className="text-2xl text-brown">Pengajuan kamu</h2>
           <div className="mt-4">
             {applications.isPending ? <LoadingState label="Memuat pengajuan" rows={2} /> : null}
             {applications.isError ? (
@@ -103,7 +101,7 @@ export function AccountPage() {
               <EmptyState
                 icon={<TicketIcon size={36} />}
                 title="Belum ada pengajuan"
-                description="Mulai dari kuis kecocokan, lalu ajukan adopsi dari profil kucing yang cocok."
+                description="Isi kuis dulu, terus ajukan dari profil kucing yang muncul."
                 action={<ButtonLink to="/kuis">Isi kuis kecocokan</ButtonLink>}
               />
             ) : null}

@@ -45,11 +45,8 @@ export function RegisterPage() {
   return (
     <div className="mx-auto grid max-w-5xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-2 lg:items-center">
       <div>
-        <h1 className="text-4xl text-brown sm:text-5xl">Buat akun adopter</h1>
-        <p className="mt-3 text-brown-muted">
-          Cukup nama, email, dan kata sandi. Setelah masuk, kamu bisa menyimpan hasil kuis dan mengajukan
-          adopsi.
-        </p>
+        <h1 className="text-4xl text-brown sm:text-5xl">Buat akun</h1>
+        <p className="mt-3 text-brown-muted">Cuma nama, email, sama password.</p>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="card-flat flex flex-col gap-5 p-6" noValidate>

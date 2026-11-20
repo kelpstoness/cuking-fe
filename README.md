@@ -55,7 +55,7 @@ mode default `VITE_API_MODE=mock`, jadi aplikasi jalan tanpa backend. akun conto
 | `src/lib/api/` | klien HTTP, pemilih mode mock atau live |
 | `src/mocks/` | data awal dan API tiruan dengan penyimpanan lokal |
 | `src/types/` | tipe domain mengikuti `Bilik Kucing.sql` |
-| `public/` | font merek, logo, foto kucing dan kafe |
+| `public/` | font merek, logo, foto kucing dan kafe, ilustrasi maskot |
 | `docs/` | catatan produk, kontrak API, desain, data, alur kerja, QA |
 
 ## mode data
@@ -67,7 +67,7 @@ mode default `VITE_API_MODE=mock`, jadi aplikasi jalan tanpa backend. akun conto
 
 - `docs/produk.md`: masalah, pengguna, alur, peta halaman
 - `docs/kontrak-api.md`: bentuk respons BE, endpoint, pemetaan ke skema
-- `docs/desain.md`: sumber warna dan huruf, token, keputusan desain
+- `docs/desain.md`: sumber warna dan huruf, token, ilustrasi, gerak, keputusan desain
 - `docs/data-awal.md`: asal data contoh dan mana yang masih contoh
 - `docs/kerja-dev.md`: branch, commit, PR, env
 - `docs/qa.md`: hasil uji, temuan, dan batasan
