@@ -34,8 +34,8 @@ export function AdminLayout() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
   const { data: applications } = useQuery({
-    queryKey: ['applications', 'Baru'],
-    queryFn: () => api.applications.list('Baru'),
+    queryKey: ['applications', 'semua'],
+    queryFn: () => api.applications.list('semua'),
     enabled: Boolean(user),
   });
 
@@ -54,7 +54,8 @@ export function AdminLayout() {
   if (!user) return <Navigate to="/admin/masuk" replace state={{ from: location.pathname }} />;
   if (user.role === 'adopter') return <Navigate to="/akun" replace />;
 
-  const newCount = applications?.length ?? 0;
+  const newCount =
+    applications?.filter((row) => row.status === 'Baru' || row.status === 'Ditinjau').length ?? 0;
 
   return (
     <div className="min-h-dvh bg-cream md:grid md:grid-cols-[16rem_1fr]">
@@ -116,7 +117,6 @@ export function AdminLayout() {
           >
             {open ? <CloseIcon size={20} /> : <MenuIcon size={20} />}
           </button>
-          <p className="hidden text-sm font-semibold text-brown-muted md:block">Panel admin</p>
           <div className="ml-auto flex items-center gap-2">
             {isMockMode ? (
               <span className="hidden rounded-full bg-sand px-3 py-1 text-xs font-semibold text-brown-muted sm:inline">
