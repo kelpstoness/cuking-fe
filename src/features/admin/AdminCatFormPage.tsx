@@ -1,0 +1,284 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { api } from '@/lib/api';
+import { PageHeader } from '@/features/admin/AdminUI';
+import { useToast } from '@/components/ui/Toast';
+import { Button } from '@/components/ui/Button';
+import { Checkbox, Input, Select, Textarea } from '@/components/ui/Field';
+import { ErrorState, LoadingState } from '@/components/ui/States';
+import type { AgeCategory, CatDraft, CatStatus } from '@/types/domain';
+
+const tagOptions = ['Ramah', 'Manja', 'Kalem', 'Pemalu', 'Suka Bermain', 'Soliter', 'Vokal', 'Rakus'];
+
+const empty: CatDraft = {
+  shelter_id: 'shl-01',
+  name: '',
+  age_display: 'Dewasa',
+  age_months: 24,
+  age_category: 'Dewasa',
+  gender: 'Jantan',
+  story: '',
+  personality_tags: [],
+  health_notes: '',
+  status: 'Tersedia',
+  is_vaccinated: true,
+  is_sterilized: false,
+  is_hypoallergenic: false,
+  energy_score: 3,
+  sociability_score: 3,
+  is_simulated: false,
+  photo_url: '/media/cats/tuna.webp',
+};
+
+export function AdminCatFormPage() {
+  const { catId } = useParams();
+  const editing = Boolean(catId);
+  const navigate = useNavigate();
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const [draft, setDraft] = useState<CatDraft>(empty);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const existing = useQuery({
+    queryKey: ['cat', catId],
+    queryFn: () => api.cats.get(catId as string),
+    enabled: editing,
+  });
+
+  useEffect(() => {
+    if (!existing.data) return;
+    const { id: _id, created_at: _c, updated_at: _u, photos, shelter: _s, ...rest } = existing.data;
+    setDraft({ ...rest, photo_url: photos[0]?.photo_url ?? empty.photo_url });
+  }, [existing.data]);
+
+  const set = <K extends keyof CatDraft>(key: K, value: CatDraft[K]) =>
+    setDraft((prev) => ({ ...prev, [key]: value }));
+
+  const toggleTag = (tag: string) =>
+    setDraft((prev) => ({
+      ...prev,
+      personality_tags: prev.personality_tags.includes(tag)
+        ? prev.personality_tags.filter((item) => item !== tag)
+        : [...prev.personality_tags, tag],
+    }));
+
+  const save = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    if (draft.name.trim().length < 2) {
+      setError('Nama kucing minimal 2 karakter.');
+      return;
+    }
+    if (draft.personality_tags.length === 0) {
+      setError('Pilih minimal satu sifat supaya filter katalog berguna.');
+      return;
+    }
+    setSaving(true);
+    try {
+      if (editing) await api.cats.update(catId as string, draft);
+      else await api.cats.create(draft);
+      toast.show(editing ? 'Perubahan tersimpan.' : 'Kucing baru ditambahkan.');
+      void queryClient.invalidateQueries({ queryKey: ['cats'] });
+      navigate('/admin/kucing');
+    } catch {
+      setError('Gagal menyimpan. Coba lagi.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (editing && existing.isPending) return <LoadingState label="Memuat data kucing" rows={5} />;
+  if (editing && existing.isError) {
+    return <ErrorState description="Data kucing tidak bisa dimuat." onRetry={() => void existing.refetch()} />;
+  }
+
+  return (
+    <div>
+      <PageHeader
+        title={editing ? `Ubah data ${existing.data?.name ?? 'kucing'}` : 'Tambah kucing'}
+        description="Isian ini langsung tampil di halaman publik setelah disimpan."
+        action={
+          <Link to="/admin/kucing" className="text-sm font-semibold text-brown underline underline-offset-4">
+            Kembali
+          </Link>
+        }
+      />
+
+      <form onSubmit={save} className="grid gap-5 lg:grid-cols-2" noValidate>
+        <div className="card-flat flex flex-col gap-4 p-5">
+          <h2 className="text-xl text-brown">Identitas</h2>
+          <Input label="Nama" required value={draft.name} onChange={(e) => set('name', e.target.value)} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Select
+              label="Status"
+              value={draft.status}
+              onChange={(e) => set('status', e.target.value as CatStatus)}
+            >
+              <option value="Tersedia">Tersedia</option>
+              <option value="Hanya di Kafe">Hanya di kafe</option>
+              <option value="Diadopsi">Diadopsi</option>
+            </Select>
+            <Select
+              label="Jenis kelamin"
+              value={draft.gender}
+              onChange={(e) => set('gender', e.target.value as 'Jantan' | 'Betina')}
+            >
+              <option value="Jantan">Jantan</option>
+              <option value="Betina">Betina</option>
+            </Select>
+            <Select
+              label="Kategori usia"
+              value={draft.age_category}
+              onChange={(e) => set('age_category', e.target.value as AgeCategory)}
+            >
+              <option value="Kitten">Kitten</option>
+              <option value="Dewasa">Dewasa</option>
+              <option value="Senior">Senior</option>
+            </Select>
+            <Input
+              label="Usia tampil"
+              hint="Contoh: Kitten, Dewasa, atau 8 bulan"
+              value={draft.age_display}
+              onChange={(e) => set('age_display', e.target.value)}
+            />
+          </div>
+
+          <fieldset>
+            <legend className="text-sm font-semibold text-brown">Sifat</legend>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {tagOptions.map((tag) => {
+                const active = draft.personality_tags.includes(tag);
+                return (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => toggleTag(tag)}
+                    aria-pressed={active}
+                    className={
+                      active
+                        ? 'min-h-11 rounded-full bg-brown px-3 text-xs font-bold text-cream'
+                        : 'min-h-11 rounded-full border border-brown/25 px-3 text-xs font-semibold text-brown hover:bg-cream'
+                    }
+                  >
+                    {tag}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          <Textarea
+            label="Cerita rescue"
+            rows={5}
+            value={draft.story ?? ''}
+            onChange={(e) => set('story', e.target.value)}
+          />
+          <Textarea
+            label="Catatan kesehatan"
+            value={draft.health_notes ?? ''}
+            onChange={(e) => set('health_notes', e.target.value)}
+          />
+        </div>
+
+        <div className="flex flex-col gap-5">
+          <div className="card-flat flex flex-col gap-4 p-5">
+            <h2 className="text-xl text-brown">Skor dan kelengkapan</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Select
+                label="Tingkat energi"
+                value={draft.energy_score}
+                onChange={(e) => set('energy_score', Number(e.target.value))}
+              >
+                {[1, 2, 3, 4, 5].map((score) => (
+                  <option key={score} value={score}>
+                    {score} dari 5
+                  </option>
+                ))}
+              </Select>
+              <Select
+                label="Sosialisasi"
+                value={draft.sociability_score}
+                onChange={(e) => set('sociability_score', Number(e.target.value))}
+              >
+                {[1, 2, 3, 4, 5].map((score) => (
+                  <option key={score} value={score}>
+                    {score} dari 5
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <Input
+              label="Usia dalam bulan"
+              type="number"
+              min={1}
+              value={draft.age_months}
+              onChange={(e) => set('age_months', Number(e.target.value))}
+              hint="Dipakai untuk filter dan perhitungan kecocokan."
+            />
+            <div className="flex flex-col gap-3">
+              <Checkbox
+                label="Sudah vaksin"
+                checked={draft.is_vaccinated}
+                onChange={(e) => set('is_vaccinated', e.target.checked)}
+              />
+              <Checkbox
+                label="Sudah steril"
+                checked={draft.is_sterilized}
+                onChange={(e) => set('is_sterilized', e.target.checked)}
+              />
+              <Checkbox
+                label="Bulu relatif aman untuk alergi"
+                checked={draft.is_hypoallergenic}
+                onChange={(e) => set('is_hypoallergenic', e.target.checked)}
+              />
+              <Checkbox
+                label="Tandai sebagai data simulasi"
+                description="Dipakai tim data untuk membedakan data latihan."
+                checked={draft.is_simulated}
+                onChange={(e) => set('is_simulated', e.target.checked)}
+              />
+            </div>
+          </div>
+
+          <div className="card-flat flex flex-col gap-4 p-5">
+            <h2 className="text-xl text-brown">Foto dan asal</h2>
+            <Select
+              label="Shelter"
+              value={draft.shelter_id ?? ''}
+              onChange={(e) => set('shelter_id', e.target.value || null)}
+            >
+              <option value="">Tanpa shelter</option>
+              <option value="shl-01">Foster home Bilik Kucing</option>
+            </Select>
+            <Input
+              label="URL foto utama"
+              value={draft.photo_url ?? ''}
+              onChange={(e) => set('photo_url', e.target.value)}
+              hint="Sementara berupa path aset atau URL gambar. Unggah berkas menyusul di BE."
+            />
+            {draft.photo_url ? (
+              <img src={draft.photo_url} alt="Pratinjau foto" className="aspect-4/3 w-full rounded-[14px] object-cover" />
+            ) : null}
+          </div>
+
+          {error ? (
+            <p role="alert" className="text-sm font-semibold text-clay-deep">
+              {error}
+            </p>
+          ) : null}
+
+          <div className="flex gap-3">
+            <Button type="submit" disabled={saving}>
+              {saving ? 'Menyimpan' : 'Simpan'}
+            </Button>
+            <Button type="button" variant="ghost" onClick={() => navigate('/admin/kucing')}>
+              Batal
+            </Button>
+          </div>
+        </div>
+      </form>
+    </div>
+  );
+}
