@@ -40,7 +40,7 @@ export function AdminDashboardPage() {
         />
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[1.35fr_0.65fr]">
+      <div className="grid items-start gap-6 lg:grid-cols-[1.35fr_0.65fr]">
         <section className="card-flat p-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-2xl text-brown">Menunggu keputusan</h2>
@@ -99,12 +99,18 @@ export function AdminDashboardPage() {
 
           <div className="card-flat p-5">
             <h2 className="text-xl text-brown">Ulasan pelanggan</h2>
-            <p className="mt-2 text-3xl text-brown tabular-nums">
-              {avgRating === null ? '-' : avgRating.toFixed(1)}
-            </p>
-            <p className="text-sm text-brown-muted">
-              {feedback.data?.length ?? 0} ulasan masuk, rata-rata bintang
-            </p>
+            {avgRating === null ? (
+              <p className="mt-2 text-sm text-brown-muted">
+                Belum ada ulasan. Form penilaian ada di halaman Tentang.
+              </p>
+            ) : (
+              <>
+                <p className="mt-2 text-3xl text-brown tabular-nums">{avgRating.toFixed(1)}</p>
+                <p className="text-sm text-brown-muted">
+                  rata-rata dari {feedback.data?.length ?? 0} ulasan
+                </p>
+              </>
+            )}
             <Link to="/admin/ulasan" className="mt-3 inline-block text-sm font-semibold text-brown underline underline-offset-4">
               Lihat ulasan
             </Link>
