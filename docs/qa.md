@@ -76,3 +76,4 @@ filter katalog membungkus chip sifat ke tiga baris tanpa terpotong. tabel admin 
 - reset kata sandi, verifikasi email, dan notifikasi WhatsApp belum ada.
 - belum ada unit test otomatis. verifikasi dilakukan manual lewat klik dan build.
 - ukuran berkas gambar total 2.4 MB di `public/`, belum pakai CDN.
+- jam buka baru tersedia dalam bentuk hari (Selasa sampai Minggu, Senin tutup). jam pastinya belum ada di materi UMKM, jadi tidak ditampilkan supaya tidak mengarang.
