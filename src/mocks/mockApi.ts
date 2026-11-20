@@ -1,0 +1,691 @@
+import type {
+  AdoptionApplication,
+  ApplicationStatus,
+  Article,
+  Cat,
+  CatQuery,
+  CatDraft,
+  ChatMessage,
+  Feedback,
+  MenuDraft,
+  PromoDraft,
+  Menu,
+  Paginated,
+  PreferenceResult,
+  Promo,
+  Recommendation,
+  SiteSettings,
+  User,
+} from '@/types/domain';
+import type {
+  AdoptionApplicationPayload,
+  UserPreferencePayload,
+} from '@/types/domain';
+import { ApiError } from '@/types/api';
+import {
+  applicationSeed,
+  articleSeed,
+  catSeed,
+  feedbackSeed,
+  menuSeed,
+  promoSeed,
+  settingsSeed,
+  shelterSeed,
+  userSeed,
+} from '@/mocks/seed';
+
+/* ------------------------------------------------------------------ */
+/* Penyimpanan                                                         */
+/* ------------------------------------------------------------------ */
+
+interface MockState {
+  cats: Cat[];
+  menus: Menu[];
+  promos: Promo[];
+  articles: Article[];
+  applications: AdoptionApplication[];
+  feedback: Feedback[];
+  settings: SiteSettings;
+  users: (User & { password: string })[];
+  session: string | null;
+}
+
+const STORAGE_KEY = 'cuking-mock-v1';
+
+const freshState = (): MockState => ({
+  cats: structuredClone(catSeed),
+  menus: structuredClone(menuSeed),
+  promos: structuredClone(promoSeed),
+  articles: structuredClone(articleSeed),
+  applications: structuredClone(applicationSeed),
+  feedback: structuredClone(feedbackSeed),
+  settings: structuredClone(settingsSeed),
+  users: [
+    ...structuredClone(userSeed).map((u) => ({
+      ...u,
+      password: u.role === 'admin' ? 'admin123' : 'adopter123',
+    })),
+  ],
+  session: null,
+});
+
+let state: MockState = load();
+
+function load(): MockState {
+  if (typeof localStorage === 'undefined') return freshState();
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return freshState();
+    return { ...freshState(), ...(JSON.parse(raw) as MockState) };
+  } catch {
+    return freshState();
+  }
+}
+
+function save() {
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+}
+
+export function resetMockData() {
+  state = freshState();
+  save();
+}
+
+/* ------------------------------------------------------------------ */
+/* Utilitas                                                            */
+/* ------------------------------------------------------------------ */
+
+const wait = (ms = 320) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const uid = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 9)}`;
+
+const nowIso = () => new Date().toISOString();
+
+/** Dipakai untuk menguji state error tanpa mematikan jaringan. */
+function shouldFail() {
+  if (typeof window === 'undefined') return false;
+  return new URLSearchParams(window.location.search).get('gagal') === '1';
+}
+
+const slugify = (value: string) =>
+  value
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .slice(0, 80);
+
+const withShelter = (cat: Cat): Cat => ({
+  ...cat,
+  shelter: cat.shelter_id ? shelterSeed : null,
+});
+
+const currentUser = () => {
+  if (!state.session) return null;
+  return state.users.find((u) => u.id === state.session) ?? null;
+};
+
+const publicUser = (user: User & { password: string }): User => {
+  const { password: _password, ...rest } = user;
+  return rest;
+};
+
+/* ------------------------------------------------------------------ */
+/* Kuis kecocokan (contoh aturan skor)                                 */
+/* ------------------------------------------------------------------ */
+
+const energyFromFreeTime: Record<string, number> = {
+  'Kurang dari 2 jam': 2,
+  '2 sampai 4 jam': 3,
+  'Lebih dari 4 jam': 4,
+};
+
+const socialFromExperience: Record<string, number> = {
+  'Belum pernah': 3,
+  'Pernah dengan kucing keluarga': 4,
+  'Pernah merawat sendiri': 5,
+};
+
+function scoreCat(cat: Cat, prefs: UserPreferencePayload) {
+  let score = 58;
+  const reasons: string[] = [];
+
+  const overlap = cat.personality_tags.filter((tag) => prefs.preferred_traits.includes(tag));
+  score += overlap.length * 9;
+  if (overlap.length > 0) {
+    reasons.push(`punya sifat ${overlap.join(' dan ').toLowerCase()} yang kamu cari`);
+  }
+
+  const targetEnergy = energyFromFreeTime[prefs.daily_free_time] ?? 3;
+  const energyGap = Math.abs(cat.energy_score - targetEnergy);
+  score += energyGap === 0 ? 8 : energyGap === 1 ? 3 : -7;
+  if (energyGap === 0) {
+    reasons.push(`energinya ${cat.energy_score} dari 5 pas dengan waktu luangmu`);
+  } else if (energyGap === 1) {
+    reasons.push(`energinya ${cat.energy_score} dari 5 masih dekat dengan rutinitasmu`);
+  }
+
+  const targetSocial = socialFromExperience[prefs.cat_experience] ?? 3;
+  if (cat.sociability_score >= targetSocial) {
+    score += 5;
+    reasons.push(`sosialisasinya ${cat.sociability_score} dari 5 cocok untuk pengalamanmu`);
+  } else {
+    score -= 4;
+    reasons.push(`sosialisasinya ${cat.sociability_score} dari 5 perlu penyesuaian di awal`);
+  }
+
+  if (prefs.allergy_status !== 'Tidak ada yang alergi' && !cat.is_hypoallergenic) {
+    score -= 8;
+  }
+
+  if (prefs.family_permission !== 'Sudah dapat izin') {
+    score -= 6;
+  }
+
+  if (prefs.living_condition === 'Kos atau apartemen kecil' && cat.energy_score >= 4) {
+    score -= 6;
+  }
+
+  const finalScore = Math.max(41, Math.min(97, Math.round(score * 10) / 10));
+  const reason =
+    reasons.length > 0
+      ? `Cocok karena ${reasons.slice(0, 2).join(', ')}.`
+      : 'Masih bisa dipertimbangkan, tapi perlu ngobrol dulu soal rutinitas di rumahmu.';
+
+  return { score: finalScore, reason };
+}
+
+/* ------------------------------------------------------------------ */
+/* Chatbot informasi                                                   */
+/* ------------------------------------------------------------------ */
+
+const chatKnowledge = () => {
+  const hours = state.settings.opening_hours;
+  const menuSample = state.menus
+    .slice(0, 4)
+    .map((m) => `${m.name} Rp${m.price.toLocaleString('id-ID')}`)
+    .join(', ');
+  return [
+    {
+      keys: ['jam', 'buka', 'tutup', 'operasional'],
+      answer: `Bilik Kucing buka ${hours}. Kalau mau memastikan sebelum berangkat, chat WhatsApp ${state.settings.whatsapp_number} dulu.`,
+    },
+    {
+      keys: ['alamat', 'lokasi', 'dimana', 'di mana', 'maps'],
+      answer: `Alamatnya ${state.settings.address}. Patokannya dekat Kukusan, Beji.`,
+    },
+    {
+      keys: ['menu', 'makan', 'minum', 'harga', 'kopi'],
+      answer: `Contoh yang ada di papan menu: ${menuSample}. Daftar lengkap ada di halaman Menu & Promo.`,
+    },
+    {
+      keys: ['adopsi', 'adopt', 'ambil kucing', 'syarat'],
+      answer:
+        'Alurnya: isi kuis kecocokan, lihat hasil saran, lalu ajukan adopsi di profil kucing. Pengajuan ditinjau pengelola lewat WhatsApp dan bisa diterima atau ditolak.',
+    },
+    {
+      keys: ['reservasi', 'booking', 'meja', 'datang'],
+      answer: `Reservasi meja lewat WhatsApp ${state.settings.whatsapp_number}. Sebutkan tanggal, jam, dan jumlah orang.`,
+    },
+    {
+      keys: ['bayar', 'pembayaran', 'cash', 'qris'],
+      answer:
+        'Pembayaran di kafe langsung di kasir. Website ini tidak memproses pembayaran.',
+    },
+    {
+      keys: ['kucing', 'profil', 'siapa saja'],
+      answer: `Saat ini ada ${state.cats.length} kucing di data kami, ${state.cats.filter((c) => c.status === 'Tersedia').length} di antaranya sedang dibuka untuk adopsi. Cek halaman Kucing untuk profil lengkap.`,
+    },
+  ];
+};
+
+function answerChat(message: string) {
+  const text = message.toLowerCase();
+  const hit = chatKnowledge().find((entry) => entry.keys.some((key) => text.includes(key)));
+  if (hit) return hit.answer;
+  return `Aku belum punya jawaban untuk itu. Coba tanya soal menu, jam buka, alamat, reservasi, atau cara adopsi. Kalau tetap tidak ketemu, WhatsApp ${state.settings.whatsapp_number}.`;
+}
+
+/* ------------------------------------------------------------------ */
+/* API                                                                 */
+/* ------------------------------------------------------------------ */
+
+export const mockApi = {
+  auth: {
+    async login(email: string, password: string) {
+      await wait(360);
+      const user = state.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
+      if (!user || user.password !== password) {
+        throw new ApiError('Email atau kata sandi salah.', 401);
+      }
+      state.session = user.id;
+      save();
+      return { user: publicUser(user), token: `mock.${user.id}` };
+    },
+
+    async register(payload: { full_name: string; email: string; password: string }) {
+      await wait(420);
+      if (state.users.some((u) => u.email.toLowerCase() === payload.email.toLowerCase())) {
+        throw new ApiError('Email sudah terdaftar.', 409, { email: 'Email sudah terdaftar.' });
+      }
+      const user = {
+        id: uid('usr'),
+        full_name: payload.full_name,
+        email: payload.email,
+        whatsapp_number: null,
+        city_or_address: null,
+        avatar_url: null,
+        role: 'adopter' as const,
+        is_simulated: false,
+        created_at: nowIso(),
+        password: payload.password,
+      };
+      state.users.push(user);
+      state.session = user.id;
+      save();
+      return { user: publicUser(user), token: `mock.${user.id}` };
+    },
+
+    async googleLogin(idToken: string) {
+      await wait(420);
+      if (!idToken) throw new ApiError('Token Google kosong.', 400);
+      const user = state.users.find((u) => u.email === 'adopter@bilikkucing.test');
+      if (!user) throw new ApiError('Akun Google belum terhubung.', 401);
+      state.session = user.id;
+      save();
+      return { user: publicUser(user), token: `mock.${user.id}` };
+    },
+
+    async me() {
+      await wait(120);
+      const user = currentUser();
+      if (!user) throw new ApiError('Belum masuk.', 401);
+      return publicUser(user);
+    },
+
+    async updateProfile(payload: Partial<Pick<User, 'full_name' | 'whatsapp_number' | 'city_or_address'>>) {
+      await wait(300);
+      const user = currentUser();
+      if (!user) throw new ApiError('Belum masuk.', 401);
+      Object.assign(user, payload);
+      save();
+      return publicUser(user);
+    },
+
+    async logout() {
+      await wait(100);
+      state.session = null;
+      save();
+      return { ok: true };
+    },
+  },
+
+  site: {
+    async get(): Promise<SiteSettings> {
+      await wait(180);
+      if (shouldFail()) throw new ApiError('Pengaturan situs gagal dimuat.', 500);
+      return structuredClone(state.settings);
+    },
+    async update(payload: Partial<SiteSettings>) {
+      await wait(300);
+      state.settings = { ...state.settings, ...payload, updated_at: nowIso() };
+      save();
+      return structuredClone(state.settings);
+    },
+  },
+
+  cats: {
+    async list(query: CatQuery = {}): Promise<Paginated<Cat>> {
+      await wait(340);
+      if (shouldFail()) throw new ApiError('Data kucing gagal dimuat.', 500);
+      const {
+        q = '',
+        status = 'semua',
+        gender = 'semua',
+        age_category = 'semua',
+        personality = 'semua',
+        sort = 'terbaru',
+        page = 1,
+        per_page = 6,
+      } = query;
+
+      let rows = state.cats.map(withShelter);
+      if (q.trim()) {
+        const needle = q.trim().toLowerCase();
+        rows = rows.filter(
+          (cat) =>
+            cat.name.toLowerCase().includes(needle) ||
+            cat.personality_tags.join(' ').toLowerCase().includes(needle),
+        );
+      }
+      if (status !== 'semua') rows = rows.filter((cat) => cat.status === status);
+      if (gender !== 'semua') rows = rows.filter((cat) => cat.gender === gender);
+      if (age_category !== 'semua') rows = rows.filter((cat) => cat.age_category === age_category);
+      if (personality !== 'semua')
+        rows = rows.filter((cat) => cat.personality_tags.includes(personality));
+
+      if (sort === 'nama') rows = [...rows].sort((a, b) => a.name.localeCompare(b.name));
+      else rows = [...rows].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+
+      const total = rows.length;
+      const start = (page - 1) * per_page;
+      return { items: rows.slice(start, start + per_page), total, page, per_page };
+    },
+
+    async get(id: string): Promise<Cat> {
+      await wait(280);
+      if (shouldFail()) throw new ApiError('Profil kucing gagal dimuat.', 500);
+      const found = state.cats.find((cat) => cat.id === id);
+      if (!found) throw new ApiError('Kucing tidak ditemukan.', 404);
+      return withShelter(structuredClone(found));
+    },
+
+    async create(payload: CatDraft) {
+      await wait(320);
+      const { photo_url, ...catFields } = payload;
+      const cat: Cat = {
+        ...catFields,
+        id: uid('cat'),
+        created_at: nowIso(),
+        updated_at: nowIso(),
+        photos: [
+          {
+            id: uid('ph'),
+            cat_id: 'pending',
+            photo_url: photo_url ?? '/media/cats/tuna.webp',
+            is_primary: true,
+            display_order: 1,
+          },
+        ],
+      };
+      state.cats.unshift(cat);
+      save();
+      return structuredClone(cat);
+    },
+
+    async update(id: string, payload: Partial<Cat>) {
+      await wait(300);
+      const index = state.cats.findIndex((cat) => cat.id === id);
+      if (index < 0) throw new ApiError('Kucing tidak ditemukan.', 404);
+      state.cats[index] = { ...state.cats[index], ...payload, updated_at: nowIso() };
+      save();
+      return structuredClone(state.cats[index]);
+    },
+
+    async remove(id: string) {
+      await wait(240);
+      state.cats = state.cats.filter((cat) => cat.id !== id);
+      save();
+      return { ok: true };
+    },
+  },
+
+  menus: {
+    async list(): Promise<Menu[]> {
+      await wait(260);
+      if (shouldFail()) throw new ApiError('Menu gagal dimuat.', 500);
+      return structuredClone(state.menus);
+    },
+    async create(payload: MenuDraft) {
+      await wait(280);
+      const row: Menu = {
+        ...payload,
+        id: uid('mn'),
+        created_at: nowIso(),
+        updated_at: nowIso(),
+      };
+      state.menus.push(row);
+      save();
+      return structuredClone(row);
+    },
+    async update(id: string, payload: Partial<Menu>) {
+      await wait(260);
+      const index = state.menus.findIndex((row) => row.id === id);
+      if (index < 0) throw new ApiError('Menu tidak ditemukan.', 404);
+      state.menus[index] = { ...state.menus[index], ...payload, updated_at: nowIso() };
+      save();
+      return structuredClone(state.menus[index]);
+    },
+    async remove(id: string) {
+      await wait(220);
+      state.menus = state.menus.filter((row) => row.id !== id);
+      save();
+      return { ok: true };
+    },
+  },
+
+  promos: {
+    async list(onlyActive = true): Promise<Promo[]> {
+      await wait(240);
+      if (shouldFail()) throw new ApiError('Promo gagal dimuat.', 500);
+      const today = new Date().toISOString().slice(0, 10);
+      return structuredClone(
+        state.promos.filter(
+          (promo) => !onlyActive || (promo.is_active && promo.end_date >= today),
+        ),
+      );
+    },
+    async create(payload: PromoDraft) {
+      await wait(260);
+      const row: Promo = {
+        ...payload,
+        id: uid('pr'),
+        created_at: nowIso(),
+        updated_at: nowIso(),
+      };
+      state.promos.unshift(row);
+      save();
+      return structuredClone(row);
+    },
+    async update(id: string, payload: Partial<Promo>) {
+      await wait(240);
+      const index = state.promos.findIndex((row) => row.id === id);
+      if (index < 0) throw new ApiError('Promo tidak ditemukan.', 404);
+      state.promos[index] = { ...state.promos[index], ...payload, updated_at: nowIso() };
+      save();
+      return structuredClone(state.promos[index]);
+    },
+    async remove(id: string) {
+      await wait(200);
+      state.promos = state.promos.filter((row) => row.id !== id);
+      save();
+      return { ok: true };
+    },
+  },
+
+  articles: {
+    async list(): Promise<Article[]> {
+      await wait(280);
+      if (shouldFail()) throw new ApiError('Artikel gagal dimuat.', 500);
+      return structuredClone(
+        state.articles
+          .filter((article) => article.status === 'Terbit')
+          .sort((a, b) => (a.published_at ?? '') < (b.published_at ?? '') ? 1 : -1),
+      );
+    },
+    async listAll(): Promise<Article[]> {
+      await wait(240);
+      return structuredClone(
+        [...state.articles].sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1)),
+      );
+    },
+    async get(slug: string): Promise<Article> {
+      await wait(220);
+      if (shouldFail()) throw new ApiError('Artikel gagal dimuat.', 500);
+      const found = state.articles.find((article) => article.slug === slug);
+      if (!found) throw new ApiError('Artikel tidak ditemukan.', 404);
+      return structuredClone(found);
+    },
+    async create(payload: Partial<Article> & Pick<Article, 'title' | 'content'>) {
+      await wait(300);
+      const row: Article = {
+        id: uid('ar'),
+        author_id: state.session,
+        title: payload.title,
+        slug: payload.slug?.trim() ? slugify(payload.slug) : slugify(payload.title),
+        cover_image_url: payload.cover_image_url ?? null,
+        excerpt: payload.excerpt ?? null,
+        content: payload.content,
+        status: payload.status ?? 'Draf',
+        meta_title: payload.meta_title ?? null,
+        meta_description: payload.meta_description ?? null,
+        published_at: payload.status === 'Terbit' ? nowIso() : null,
+        created_at: nowIso(),
+        updated_at: nowIso(),
+      };
+      state.articles.unshift(row);
+      save();
+      return structuredClone(row);
+    },
+    async update(id: string, payload: Partial<Article>) {
+      await wait(280);
+      const index = state.articles.findIndex((row) => row.id === id);
+      if (index < 0) throw new ApiError('Artikel tidak ditemukan.', 404);
+      const previous = state.articles[index];
+      const next: Article = {
+        ...previous,
+        ...payload,
+        updated_at: nowIso(),
+        published_at:
+          payload.status === 'Terbit' && !previous.published_at ? nowIso() : previous.published_at,
+      };
+      state.articles[index] = next;
+      save();
+      return structuredClone(next);
+    },
+    async remove(id: string) {
+      await wait(220);
+      state.articles = state.articles.filter((row) => row.id !== id);
+      save();
+      return { ok: true };
+    },
+  },
+
+  quiz: {
+    async submit(prefs: UserPreferencePayload): Promise<PreferenceResult> {
+      await wait(760);
+      if (shouldFail()) throw new ApiError('Perhitungan kecocokan gagal.', 500);
+      const available = state.cats
+        .filter((cat) => cat.status === 'Tersedia')
+        .map((cat) => ({ cat: withShelter(cat), ...scoreCat(cat, prefs) }))
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 3)
+        .map<Recommendation>((row, index) => ({
+          cat: row.cat,
+          rank_order: index + 1,
+          match_score: row.score,
+          match_reason: row.reason,
+        }));
+      return { preference_id: uid('pref'), recommendations: available };
+    },
+  },
+
+  applications: {
+    async create(payload: AdoptionApplicationPayload): Promise<AdoptionApplication> {
+      await wait(520);
+      const user = currentUser();
+      if (!user) throw new ApiError('Masuk dulu untuk mengajukan adopsi.', 401);
+      const cat = state.cats.find((row) => row.id === payload.cat_id);
+      if (!cat) throw new ApiError('Kucing tidak ditemukan.', 404);
+      const row: AdoptionApplication = {
+        id: uid('app'),
+        user_id: user.id,
+        cat_id: cat.id,
+        cat_name: cat.name,
+        preference_id: payload.preference_id ?? null,
+        applicant_name: payload.applicant_name,
+        whatsapp_number: payload.whatsapp_number,
+        city_or_address: payload.city_or_address,
+        question_3_answer: payload.question_3_answer,
+        question_4_answer: payload.question_4_answer ?? null,
+        is_consent_agreed: payload.is_consent_agreed,
+        ai_match_score: null,
+        status: 'Baru',
+        return_reason: null,
+        admin_notes: null,
+        reviewed_at: null,
+        is_simulated: false,
+        created_at: nowIso(),
+        updated_at: nowIso(),
+      };
+      state.applications.unshift(row);
+      save();
+      return structuredClone(row);
+    },
+
+    async list(status?: ApplicationStatus | 'semua'): Promise<AdoptionApplication[]> {
+      await wait(300);
+      if (shouldFail()) throw new ApiError('Pengajuan gagal dimuat.', 500);
+      const rows = [...state.applications].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+      return structuredClone(
+        !status || status === 'semua' ? rows : rows.filter((row) => row.status === status),
+      );
+    },
+
+    async mine(): Promise<AdoptionApplication[]> {
+      await wait(220);
+      const user = currentUser();
+      if (!user) return [];
+      return structuredClone(state.applications.filter((row) => row.user_id === user.id));
+    },
+
+    async get(id: string): Promise<AdoptionApplication> {
+      await wait(220);
+      const found = state.applications.find((row) => row.id === id);
+      if (!found) throw new ApiError('Pengajuan tidak ditemukan.', 404);
+      return structuredClone(found);
+    },
+
+    async updateStatus(id: string, status: ApplicationStatus, notes?: string) {
+      await wait(300);
+      const index = state.applications.findIndex((row) => row.id === id);
+      if (index < 0) throw new ApiError('Pengajuan tidak ditemukan.', 404);
+      state.applications[index] = {
+        ...state.applications[index],
+        status,
+        admin_notes: notes ?? state.applications[index].admin_notes,
+        reviewed_at: nowIso(),
+        updated_at: nowIso(),
+      };
+      save();
+      return structuredClone(state.applications[index]);
+    },
+  },
+
+  feedback: {
+    async create(payload: { customer_name: string; rating: number; comment?: string }) {
+      await wait(340);
+      const row: Feedback = {
+        id: uid('fb'),
+        user_id: state.session,
+        customer_name: payload.customer_name || 'Pelanggan',
+        rating: payload.rating,
+        comment: payload.comment ?? null,
+        sentiment_label:
+          payload.rating >= 4 ? 'Positif' : payload.rating === 3 ? 'Netral' : 'Negatif',
+        is_simulated: false,
+        created_at: nowIso(),
+      };
+      state.feedback.unshift(row);
+      save();
+      return structuredClone(row);
+    },
+    async list(): Promise<Feedback[]> {
+      await wait(240);
+      if (shouldFail()) throw new ApiError('Ulasan gagal dimuat.', 500);
+      return structuredClone(state.feedback);
+    },
+  },
+
+  chat: {
+    async ask(message: string, _history: ChatMessage[]): Promise<{ answer: string }> {
+      await wait(620);
+      if (shouldFail()) throw new ApiError('Asisten sedang tidak bisa dihubungi.', 503);
+      return { answer: answerChat(message) };
+    },
+  },
+};
+
+export type MockApi = typeof mockApi;
