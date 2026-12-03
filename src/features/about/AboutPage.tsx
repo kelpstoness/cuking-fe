@@ -11,7 +11,7 @@ import { waLink } from '@/lib/format';
 
 const alur = [
   {
-    title: 'Isi kuis kecocokan',
+    title: 'Cerita soal rumah',
     body: 'Enam pertanyaan soal rumah dan kebiasaan. Keluar tiga kucing plus alasannya.',
   },
   {

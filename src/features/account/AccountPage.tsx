@@ -101,7 +101,7 @@ export function AccountPage() {
               <EmptyState
                 icon={<TicketIcon size={36} />}
                 title="Belum ada pengajuan"
-                description="Isi kuis dulu, terus ajukan dari profil kucing yang muncul."
+                description="Cerita dulu soal rumahmu, terus ajukan dari profil kucing yang muncul."
                 action={<ButtonLink to="/kuis">Isi kuis kecocokan</ButtonLink>}
               />
             ) : null}
