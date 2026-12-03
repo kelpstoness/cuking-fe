@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
-import { Stepper } from '@/components/ui/Stepper';
 import { quizStore } from '@/features/quiz/quizStore';
 import type { UserPreferencePayload } from '@/types/domain';
 import { cn } from '@/lib/cn';
@@ -112,16 +111,18 @@ export function QuizPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <p className="text-sm font-medium text-brown-muted">Kuis kecocokan</p>
+      <p className="text-sm text-brown-muted">
+        Pertanyaan {progress} dari {steps.length}
+      </p>
       <h1 className="mt-2 text-4xl text-brown sm:text-5xl">Ceritain rumah kamu</h1>
-      <p className="mt-3 text-brown-muted">Enam pertanyaan. Nggak perlu akun.</p>
-
-      <div className="mt-8">
-        <Stepper step={progress} total={steps.length} />
-      </div>
+      <p className="mt-3 text-brown-muted">
+        Buat nyocokin sama kucingnya. Nggak perlu akun, dan nggak ada nilai.
+      </p>
 
       <div className="card-flat mt-6 p-6 sm:p-8">
-        <h2 className="text-2xl text-brown sm:text-3xl">{step.question}</h2>
+        <h2 id="pertanyaan" className="text-2xl text-brown sm:text-3xl">
+          {step.question}
+        </h2>
         {step.helper ? <p className="mt-1 text-sm text-brown-muted">{step.helper}</p> : null}
 
         <div className="mt-5 flex flex-col gap-2.5" role={step.multi ? 'group' : 'radiogroup'} aria-labelledby="pertanyaan">
@@ -178,14 +179,14 @@ export function QuizPage() {
               </p>
             ) : null}
             <Button onClick={() => void next()} disabled={submitting || !filled}>
-              {submitting ? 'Menghitung kecocokan' : index === steps.length - 1 ? 'Lihat hasil' : 'Lanjut'}
+              {submitting ? 'Mencari yang cocok' : index === steps.length - 1 ? 'Lihat kucingnya' : 'Lanjut'}
             </Button>
           </div>
         </div>
       </div>
 
       <p className="mt-4 text-xs text-brown-muted">
-        Jawabanmu cuma buat nyocokin. Nggak dibagikan ke siapa-siapa.
+        Jawabanmu cuma buat nyocokin sama kucing, nggak dibagikan ke siapa-siapa.
       </p>
     </div>
   );

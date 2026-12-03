@@ -166,13 +166,13 @@ export function AdoptionPage() {
 
       {quiz?.result ? (
         <p className="mt-4 rounded-[var(--radius-field)] bg-tosca-soft px-4 py-3 text-sm text-tosca-deep">
-          Hasil kuis kamu ikut kekirim.
+          Catatan rumahmu ikut kekirim.
         </p>
       ) : (
         <p className="mt-4 rounded-[var(--radius-field)] bg-sand px-4 py-3 text-sm text-brown">
-          Belum isi kuis? Boleh lanjut, tapi bakal lebih lama ditinjau.{' '}
+          Belum cerita soal rumah? Boleh lanjut, tapi bakal lebih lama ditinjau.{' '}
           <Link to="/kuis" className="font-semibold underline underline-offset-4">
-            Isi kuis dulu
+            Cerita soal rumah dulu
           </Link>
         </p>
       )}

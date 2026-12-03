@@ -44,7 +44,7 @@ export function SiteFooter() {
             </li>
             <li>
               <Link to="/kuis" className="text-brown hover:underline">
-                Kuis kecocokan
+                Cerita rumah
               </Link>
             </li>
             <li>

@@ -85,7 +85,7 @@ export function AdminApplicationDetailPage() {
               <dd className="font-semibold text-brown">{row.question_3_answer}</dd>
             </div>
             <div>
-              <dt className="text-brown-muted">Skor kuis</dt>
+              <dt className="text-brown-muted">Hasil saringan</dt>
               <dd className="font-semibold text-brown">
                 {row.ai_match_score === null ? 'Tidak ada' : row.ai_match_score.toFixed(1)}
               </dd>
