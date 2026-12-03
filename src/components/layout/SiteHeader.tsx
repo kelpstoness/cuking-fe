@@ -26,7 +26,7 @@ export function SiteHeader() {
   }, [location.pathname]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-brown/12 bg-base/95">
+    <header className="sticky top-0 z-40 border-b border-brown/12 bg-base">
       <div className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link to="/" className="flex items-center gap-2.5" aria-label="Bilik Kucing, ke beranda">
           <img
@@ -119,7 +119,7 @@ export function SiteHeader() {
               </NavLink>
             ))}
             <NavLink to="/kuis" className="border-b border-brown/10 py-3 text-base font-semibold text-brown">
-              Kuis kecocokan
+              Cerita rumah
             </NavLink>
             <NavLink
               to={user ? (user.role === 'adopter' ? '/akun' : '/admin') : '/masuk'}
