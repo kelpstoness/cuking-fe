@@ -138,17 +138,17 @@ export function SiteFooter() {
           </nav>
         </div>
 
-        <div className="mt-10 flex flex-col justify-between gap-x-8 gap-y-2 rounded-control bg-white px-5 py-3 text-[13px] text-mute lg:flex-row lg:items-center">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+        <div className="mt-10 flex flex-col justify-between gap-x-8 rounded-control bg-white px-3 pt-0.5 pb-2.5 text-[11px] text-mute sm:px-5 sm:py-3 sm:text-[13px] lg:flex-row lg:items-center">
+          <div className="flex flex-wrap items-center gap-x-3 sm:gap-x-5">
             <Partner
               href="https://www.dicoding.com/asah"
               src="/brand/partners/asah.webp"
               alt="Asah"
               width={285}
               height={102}
-              className="h-9 w-auto"
+              className="h-5 w-auto sm:h-9"
             />
-            <span className="inline-flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 sm:gap-2">
               led by
               <Partner
                 href="https://www.dicoding.com"
@@ -156,10 +156,10 @@ export function SiteFooter() {
                 alt="Dicoding"
                 width={520}
                 height={145}
-                className="h-6 w-auto"
+                className="h-3.5 w-auto sm:h-6"
               />
             </span>
-            <span className="inline-flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 sm:gap-2">
               supported by
               <Partner
                 href="https://www.gotocompany.com"
@@ -167,7 +167,7 @@ export function SiteFooter() {
                 alt="GoTo"
                 width={190}
                 height={79}
-                className="h-6 w-auto"
+                className="h-3.5 w-auto sm:h-6"
               />
             </span>
           </div>
