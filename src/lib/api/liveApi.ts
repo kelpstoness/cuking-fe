@@ -1,69 +1,91 @@
 import type {
   AdoptionApplication,
+  AdoptionApplicationPayload,
+  ApplicationStatus,
   Article,
-  CatDraft,
-  MenuDraft,
-  PromoDraft,
   Cat,
+  CatDraft,
   CatQuery,
   ChatMessage,
-  Knowledge,
   KnowledgeDraft,
   Menu,
+  MenuDraft,
   Paginated,
   PreferenceResult,
   Promo,
+  PromoDraft,
   Reservation,
   ReservationDraft,
   ReservationQuery,
   ReservationUpdate,
   SecurityLog,
   SecuritySummary,
-  Shelter,
   ShelterDraft,
   SiteSettings,
   User,
   UserDraft,
+  UserPreferencePayload,
 } from '@/types/domain';
-import type { AdoptionApplicationPayload, UserPreferencePayload } from '@/types/domain';
 import { download, request, tokenStore } from '@/lib/api/http';
 import type { ApiEnvelope } from '@/types/api';
+import {
+  articleFromBe,
+  articleStatusToBe,
+  catFromBe,
+  feedbackFromBe,
+  knowledgeFromBe,
+  menuFromBe,
+  promoFromBe,
+  recommendationFromBe,
+  reservationFromBe,
+  shelterFromBe,
+  siteFromBe,
+  ticketFromBe,
+  userFromBe,
+} from '@/lib/api/adapters';
 
 /**
  * Pemanggilan ke cuking-be.
  *
- * auth, reservations, shelters, users, knowledge, dan security mengikuti route
- * cuking-be. cats, quiz, applications, articles, dan chat masih memakai usulan
- * kontrak lama dan belum cocok dengan BE, jadi bagian itu hanya jalan di mode mock.
+ * Semua bentuk balasan backend diterjemahkan di `adapters.ts`, jadi komponen
+ * memakai tipe domain yang sama dengan mode contoh. Nama field di file ini
+ * mengikuti schema BE apa adanya.
  */
 
-const paginated = <T>(payload: ApiEnvelope<T[]>): Paginated<T> => ({
-  items: payload.data,
-  total: payload.meta?.total ?? payload.data.length,
+type Be = Record<string, unknown>;
+
+const listOf = (payload: ApiEnvelope<Be[]>): Be[] => payload.data ?? [];
+
+const paginated = <T>(payload: ApiEnvelope<Be[]>, map: (row: Be) => T): Paginated<T> => ({
+  items: listOf(payload).map(map),
+  total: payload.meta?.total ?? listOf(payload).length,
   page: payload.meta?.page ?? 1,
-  per_page: payload.meta?.per_page ?? payload.meta?.limit ?? payload.data.length,
+  per_page: payload.meta?.per_page ?? payload.meta?.limit ?? listOf(payload).length,
 });
 
 export const liveApi = {
   auth: {
     async login(email: string, password: string) {
-      const payload = await request<{ user: User; token: string }>('/auth/login', {
+      const payload = await request<Be>('/auth/login', {
         method: 'POST',
         body: { email, password },
       });
-      tokenStore.set(payload.data.token);
-      return payload.data;
+      const data = payload.data as Be;
+      const token = String(data.token ?? '');
+      tokenStore.set(token);
+      return { user: userFromBe(data.user as Be), token };
     },
     /** BE tidak memberi token di sini. Akun baru harus verifikasi email dulu. */
     async register(payload_: { full_name: string; email: string; password: string }) {
-      const payload = await request<{ user: User; requires_verification: boolean }>(
-        '/auth/register',
-        { method: 'POST', body: payload_ },
-      );
-      return payload.data;
+      const payload = await request<Be>('/auth/register', { method: 'POST', body: payload_ });
+      const data = payload.data as Be;
+      return {
+        user: userFromBe(data.user as Be),
+        requires_verification: data.requires_verification !== false,
+      };
     },
     async verifyEmail(email: string, otp: string) {
-      await request<User>('/auth/verify-email', { method: 'POST', body: { email, otp } });
+      await request<Be>('/auth/verify-email', { method: 'POST', body: { email, otp } });
     },
     async resendVerification(email: string) {
       await request<null>('/auth/resend-verification', { method: 'POST', body: { email } });
@@ -78,22 +100,24 @@ export const liveApi = {
       });
     },
     async googleLogin(idToken: string) {
-      const payload = await request<{ user: User; token: string }>('/auth/google', {
+      const payload = await request<Be>('/auth/google', {
         method: 'POST',
         body: { id_token: idToken },
       });
-      tokenStore.set(payload.data.token);
-      return payload.data;
+      const data = payload.data as Be;
+      const token = String(data.token ?? '');
+      tokenStore.set(token);
+      return { user: userFromBe(data.user as Be), token };
     },
     async me() {
-      const payload = await request<User>('/auth/me');
-      return payload.data;
+      const payload = await request<Be>('/auth/me');
+      return userFromBe(payload.data as Be);
     },
     async updateProfile(
       payload_: Partial<Pick<User, 'full_name' | 'whatsapp_number' | 'city_or_address'>>,
     ) {
-      const payload = await request<User>('/users/me', { method: 'PUT', body: payload_ });
-      return payload.data;
+      const payload = await request<Be>('/users/me', { method: 'PUT', body: payload_ });
+      return userFromBe(payload.data as Be);
     },
     async logout() {
       await request<null>('/auth/logout', { method: 'POST' });
@@ -104,36 +128,47 @@ export const liveApi = {
 
   site: {
     async get() {
-      const payload = await request<SiteSettings>('/site-settings');
-      return payload.data;
+      const payload = await request<Be>('/site-settings');
+      return siteFromBe(payload.data as Be);
     },
     async update(payload_: Partial<SiteSettings>) {
-      const payload = await request<SiteSettings>('/site-settings', {
-        method: 'PUT',
-        body: payload_,
-      });
-      return payload.data;
+      const body: Be = { ...payload_ };
+      if (payload_.hero_image_url) body.hero_image_urls = [payload_.hero_image_url];
+      const payload = await request<Be>('/site-settings', { method: 'PUT', body });
+      return siteFromBe(payload.data as Be);
     },
   },
 
   cats: {
     async list(query: CatQuery = {}) {
-      const payload = await request<Cat[]>('/cats', {
-        query: query as Record<string, string | number | undefined>,
+      const sort = query.sort === 'nama' ? 'name' : undefined;
+      const payload = await request<Be[]>('/cats', {
+        query: {
+          search: query.q,
+          status: query.status,
+          gender: query.gender,
+          age_category: query.age_category,
+          sort,
+          page: query.page,
+          limit: query.per_page,
+        },
       });
-      return paginated(payload);
+      return paginated<Cat>(payload, catFromBe);
     },
     async get(id: string) {
-      const payload = await request<Cat>(`/cats/${id}`);
-      return payload.data;
+      const payload = await request<Be>(`/cats/${id}`);
+      return catFromBe(payload.data as Be);
     },
     async create(body: CatDraft) {
-      const payload = await request<Cat>('/cats', { method: 'POST', body });
-      return payload.data;
+      const payload = await request<Be>('/cats', { method: 'POST', body: catDraftToBe(body) });
+      return catFromBe(payload.data as Be);
     },
     async update(id: string, body: Partial<Cat>) {
-      const payload = await request<Cat>(`/cats/${id}`, { method: 'PUT', body });
-      return payload.data;
+      const payload = await request<Be>(`/cats/${id}`, {
+        method: 'PUT',
+        body: catDraftToBe(body as CatDraft, true),
+      });
+      return catFromBe(payload.data as Be);
     },
     async remove(id: string) {
       await request<null>(`/cats/${id}`, { method: 'DELETE' });
@@ -143,16 +178,16 @@ export const liveApi = {
 
   menus: {
     async list() {
-      const payload = await request<Menu[]>('/menus');
-      return payload.data;
+      const payload = await request<Be[]>('/menus', { query: { limit: 100 } });
+      return listOf(payload).map(menuFromBe);
     },
     async create(body: MenuDraft) {
-      const payload = await request<Menu>('/menus', { method: 'POST', body });
-      return payload.data;
+      const payload = await request<Be>('/menus', { method: 'POST', body });
+      return menuFromBe(payload.data as Be);
     },
     async update(id: string, body: Partial<Menu>) {
-      const payload = await request<Menu>(`/menus/${id}`, { method: 'PUT', body });
-      return payload.data;
+      const payload = await request<Be>(`/menus/${id}`, { method: 'PUT', body });
+      return menuFromBe(payload.data as Be);
     },
     async remove(id: string) {
       await request<null>(`/menus/${id}`, { method: 'DELETE' });
@@ -162,18 +197,24 @@ export const liveApi = {
 
   promos: {
     async list(onlyActive = true) {
-      const payload = await request<Promo[]>('/promos', {
-        query: onlyActive ? { active: 1 } : undefined,
+      const payload = await request<Be[]>('/promos', {
+        query: { is_active: onlyActive ? 'true' : undefined, limit: 100 },
       });
-      return payload.data;
+      return listOf(payload).map(promoFromBe);
     },
     async create(body: PromoDraft) {
-      const payload = await request<Promo>('/promos', { method: 'POST', body });
-      return payload.data;
+      const payload = await request<Be>('/promos', {
+        method: 'POST',
+        body: { ...body, image_urls: body.image_url ? [body.image_url] : [] },
+      });
+      return promoFromBe(payload.data as Be);
     },
     async update(id: string, body: Partial<Promo>) {
-      const payload = await request<Promo>(`/promos/${id}`, { method: 'PUT', body });
-      return payload.data;
+      const payload = await request<Be>(`/promos/${id}`, {
+        method: 'PUT',
+        body: { ...body, image_urls: body.image_url ? [body.image_url] : undefined },
+      });
+      return promoFromBe(payload.data as Be);
     },
     async remove(id: string) {
       await request<null>(`/promos/${id}`, { method: 'DELETE' });
@@ -183,24 +224,38 @@ export const liveApi = {
 
   articles: {
     async list() {
-      const payload = await request<Article[]>('/articles', { query: { status: 'Terbit' } });
-      return payload.data;
+      const payload = await request<Be[]>('/articles', { query: { limit: 100 } });
+      return listOf(payload).map(articleFromBe);
     },
     async listAll() {
-      const payload = await request<Article[]>('/articles');
-      return payload.data;
+      const payload = await request<Be[]>('/articles', { query: { limit: 100 } });
+      return listOf(payload).map(articleFromBe);
     },
     async get(slug: string) {
-      const payload = await request<Article>(`/articles/${slug}`);
-      return payload.data;
+      const payload = await request<Be>(`/articles/${slug}`);
+      return articleFromBe(payload.data as Be);
     },
     async create(body: Partial<Article> & Pick<Article, 'title' | 'content'>) {
-      const payload = await request<Article>('/articles', { method: 'POST', body });
-      return payload.data;
+      const payload = await request<Be>('/articles', {
+        method: 'POST',
+        body: {
+          ...body,
+          status: body.status ? articleStatusToBe(body.status) : 'Draft',
+          image_urls: body.cover_image_url ? [body.cover_image_url] : undefined,
+        },
+      });
+      return articleFromBe(payload.data as Be);
     },
     async update(id: string, body: Partial<Article>) {
-      const payload = await request<Article>(`/articles/${id}`, { method: 'PUT', body });
-      return payload.data;
+      const payload = await request<Be>(`/articles/${id}`, {
+        method: 'PUT',
+        body: {
+          ...body,
+          status: body.status ? articleStatusToBe(body.status) : undefined,
+          image_urls: body.cover_image_url ? [body.cover_image_url] : undefined,
+        },
+      });
+      return articleFromBe(payload.data as Be);
     },
     async remove(id: string) {
       await request<null>(`/articles/${id}`, { method: 'DELETE' });
@@ -209,97 +264,118 @@ export const liveApi = {
   },
 
   quiz: {
-    async submit(prefs: UserPreferencePayload) {
-      const payload = await request<PreferenceResult>('/recommendations', {
+    async submit(prefs: UserPreferencePayload): Promise<PreferenceResult> {
+      const payload = await request<Be>('/adoptions/preferences', {
         method: 'POST',
         body: prefs,
       });
-      return payload.data;
+      const data = payload.data as Be;
+      const preference = (data.preference ?? {}) as Be;
+      const recommendations = Array.isArray(data.recommendations)
+        ? (data.recommendations as Be[]).map(recommendationFromBe)
+        : [];
+      return {
+        preference_id: String(preference.id ?? data.preference_id ?? ''),
+        recommendations,
+      };
     },
   },
 
   applications: {
-    async create(body: AdoptionApplicationPayload) {
-      const payload = await request<AdoptionApplication>('/adoption-applications', {
+    async create(body: AdoptionApplicationPayload): Promise<AdoptionApplication> {
+      const payload = await request<Be>('/adoptions/tickets', {
         method: 'POST',
-        body,
+        body: {
+          cat_id: body.recommendation_id ? undefined : body.cat_id,
+          recommendation_id: body.recommendation_id,
+          applicant_name: body.applicant_name,
+          whatsapp_number: body.whatsapp_number,
+          city_or_address: body.city_or_address,
+          financial_readiness: body.financial_readiness,
+          existing_cats_sterilized: body.existing_cats_sterilized,
+          occupation: body.occupation,
+          adoption_reason: body.adoption_reason,
+          readiness_level: body.readiness_level,
+          is_commitment_agreed: body.is_commitment_agreed,
+          proposed_interview_date: body.proposed_interview_date,
+          proposed_interview_time: body.proposed_interview_time,
+        },
       });
-      return payload.data;
+      return ticketFromBe(payload.data as Be);
     },
-    async list(status?: string) {
-      const payload = await request<AdoptionApplication[]>('/adoption-applications', {
-        query: status && status !== 'semua' ? { status } : undefined,
+    async list(status?: ApplicationStatus | 'semua'): Promise<AdoptionApplication[]> {
+      const payload = await request<Be[]>('/adoptions/tickets', {
+        query: { status: status && status !== 'semua' ? status : undefined, limit: 100 },
       });
-      return payload.data;
+      return listOf(payload).map(ticketFromBe);
     },
-    async mine() {
-      const payload = await request<AdoptionApplication[]>('/adoption-applications/mine');
-      return payload.data;
+    async mine(): Promise<AdoptionApplication[]> {
+      const payload = await request<Be[]>('/adoptions/tickets/me', { query: { limit: 50 } });
+      return listOf(payload).map(ticketFromBe);
     },
-    async get(id: string) {
-      const payload = await request<AdoptionApplication>(`/adoption-applications/${id}`);
-      return payload.data;
+    async get(id: string): Promise<AdoptionApplication> {
+      const payload = await request<Be>(`/adoptions/tickets/${id}`);
+      return ticketFromBe(payload.data as Be);
     },
-    async updateStatus(id: string, status: string, notes?: string) {
-      const payload = await request<AdoptionApplication>(`/adoption-applications/${id}/status`, {
+    async updateStatus(id: string, status: ApplicationStatus, notes?: string) {
+      const payload = await request<Be>(`/adoptions/tickets/${id}`, {
         method: 'PATCH',
-        body: { status, admin_notes: notes },
+        body: { status, admin_notes: notes && notes.trim() !== '' ? notes : undefined },
       });
-      return payload.data;
+      return ticketFromBe(payload.data as Be);
     },
   },
 
   feedback: {
     async create(body: { customer_name: string; rating: number; comment?: string }) {
-      const payload = await request<{ id: string }>('/feedbacks', { method: 'POST', body });
-      return payload.data;
+      const payload = await request<Be>('/feedbacks', { method: 'POST', body });
+      return { id: String((payload.data as Be).id ?? '') };
     },
     async list() {
-      const payload = await request<never[]>('/feedbacks');
-      return payload.data;
+      const payload = await request<Be[]>('/feedbacks', { query: { limit: 100 } });
+      return listOf(payload).map(feedbackFromBe);
     },
   },
 
   chat: {
-    async ask(message: string, history: ChatMessage[]) {
-      const payload = await request<{ answer: string }>('/chat', {
-        method: 'POST',
-        body: { message, history },
-      });
-      return payload.data;
+    async ask(_message: string, _history: ChatMessage[]): Promise<{ answer: string }> {
+      // Belum ada endpoint chat di cuking-be. Panel chat disembunyikan saat live.
+      throw new Error('Chat belum tersedia di mode data asli.');
     },
   },
 
   reservations: {
     async create(body: ReservationDraft) {
-      const payload = await request<Reservation>('/reservations', { method: 'POST', body });
-      return payload.data;
+      const payload = await request<Be>('/reservations', { method: 'POST', body });
+      return reservationFromBe(payload.data as Be);
     },
     async getByCode(code: string) {
-      const payload = await request<Reservation>(
-        `/reservations/code/${encodeURIComponent(code.trim())}`,
-      );
-      return payload.data;
+      const payload = await request<Be>(`/reservations/code/${encodeURIComponent(code.trim())}`);
+      return reservationFromBe(payload.data as Be);
     },
     async mine() {
-      const payload = await request<Reservation[]>('/reservations/me', { query: { limit: 50 } });
-      return payload.data;
+      const payload = await request<Be[]>('/reservations/me', { query: { limit: 50 } });
+      return listOf(payload).map(reservationFromBe);
     },
     async cancel(id: string) {
-      const payload = await request<Reservation>(`/reservations/${id}/cancel`, {
-        method: 'PATCH',
-      });
-      return payload.data;
+      const payload = await request<Be>(`/reservations/${id}/cancel`, { method: 'PATCH' });
+      return reservationFromBe(payload.data as Be);
     },
     async list(query: ReservationQuery = {}) {
-      const payload = await request<Reservation[]>('/reservations', {
-        query: query as Record<string, string | number | undefined>,
+      const payload = await request<Be[]>('/reservations', {
+        query: {
+          status: query.status,
+          reservation_date: query.reservation_date,
+          search: query.search,
+          page: query.page,
+          limit: query.limit ?? 100,
+        },
       });
-      return paginated(payload);
+      return paginated<Reservation>(payload, reservationFromBe);
     },
     async update(id: string, body: ReservationUpdate) {
-      const payload = await request<Reservation>(`/reservations/${id}`, { method: 'PUT', body });
-      return payload.data;
+      const payload = await request<Be>(`/reservations/${id}`, { method: 'PUT', body });
+      return reservationFromBe(payload.data as Be);
     },
     async remove(id: string) {
       await request<null>(`/reservations/${id}`, { method: 'DELETE' });
@@ -308,16 +384,16 @@ export const liveApi = {
 
   shelters: {
     async list() {
-      const payload = await request<Shelter[]>('/shelters', { query: { limit: 100 } });
-      return payload.data;
+      const payload = await request<Be[]>('/shelters', { query: { limit: 100 } });
+      return listOf(payload).map(shelterFromBe);
     },
     async create(body: ShelterDraft) {
-      const payload = await request<Shelter>('/shelters', { method: 'POST', body });
-      return payload.data;
+      const payload = await request<Be>('/shelters', { method: 'POST', body });
+      return shelterFromBe(payload.data as Be);
     },
     async update(id: string, body: Partial<ShelterDraft>) {
-      const payload = await request<Shelter>(`/shelters/${id}`, { method: 'PUT', body });
-      return payload.data;
+      const payload = await request<Be>(`/shelters/${id}`, { method: 'PUT', body });
+      return shelterFromBe(payload.data as Be);
     },
     async remove(id: string) {
       await request<null>(`/shelters/${id}`, { method: 'DELETE' });
@@ -328,26 +404,23 @@ export const liveApi = {
     async importFile(file: File) {
       const body = new FormData();
       body.append('file', file);
-      const payload = await request<{ imported_count: number }>('/shelters/import', {
-        method: 'POST',
-        body,
-      });
-      return payload.data;
+      const payload = await request<Be>('/shelters/import', { method: 'POST', body });
+      return { imported_count: Number((payload.data as Be).imported_count ?? 0) };
     },
   },
 
   users: {
     async list(page = 1, limit = 10) {
-      const payload = await request<User[]>('/users', { query: { page, limit } });
-      return paginated(payload);
+      const payload = await request<Be[]>('/users', { query: { page, limit } });
+      return paginated<User>(payload, userFromBe);
     },
     async create(body: UserDraft) {
-      const payload = await request<User>('/users', { method: 'POST', body });
-      return payload.data;
+      const payload = await request<Be>('/users', { method: 'POST', body });
+      return userFromBe(payload.data as Be);
     },
     async update(id: string, body: Partial<UserDraft>) {
-      const payload = await request<User>(`/users/${id}`, { method: 'PUT', body });
-      return payload.data;
+      const payload = await request<Be>(`/users/${id}`, { method: 'PUT', body });
+      return userFromBe(payload.data as Be);
     },
     async remove(id: string) {
       await request<null>(`/users/${id}`, { method: 'DELETE' });
@@ -356,16 +429,16 @@ export const liveApi = {
 
   knowledge: {
     async list() {
-      const payload = await request<Knowledge[]>('/rag/knowledge', { query: { limit: 100 } });
-      return payload.data;
+      const payload = await request<Be[]>('/rag/knowledge', { query: { limit: 100 } });
+      return listOf(payload).map(knowledgeFromBe);
     },
     async create(body: KnowledgeDraft) {
-      const payload = await request<Knowledge>('/rag/knowledge', { method: 'POST', body });
-      return payload.data;
+      const payload = await request<Be>('/rag/knowledge', { method: 'POST', body });
+      return knowledgeFromBe(payload.data as Be);
     },
     async update(id: string, body: Partial<KnowledgeDraft>) {
-      const payload = await request<Knowledge>(`/rag/knowledge/${id}`, { method: 'PUT', body });
-      return payload.data;
+      const payload = await request<Be>(`/rag/knowledge/${id}`, { method: 'PUT', body });
+      return knowledgeFromBe(payload.data as Be);
     },
     async remove(id: string) {
       await request<null>(`/rag/knowledge/${id}`, { method: 'DELETE' });
@@ -374,8 +447,8 @@ export const liveApi = {
 
   security: {
     async logs(query: { event?: string; ip?: string } = {}) {
-      const payload = await request<SecurityLog[]>('/security/logs', { query });
-      return payload.data;
+      const payload = await request<Be[]>('/security/logs', { query });
+      return listOf(payload) as unknown as SecurityLog[];
     },
     async summary() {
       const payload = await request<SecuritySummary>('/security/summary');
@@ -383,3 +456,52 @@ export const liveApi = {
     },
   },
 };
+
+const catStatusToBe = (status: Cat['status']) => {
+  if (status === 'Diadopsi') return 'Diadopsi';
+  if (status === 'Hanya di Kafe') return 'Tidak Tersedia';
+  return 'Tersedia';
+};
+
+/**
+ * Form admin memakai umur dalam bulan dan catatan kesehatan. Backend memakai
+ * tahun lahir dan care_needs, jadi nilainya diturunkan di sini.
+ */
+function catDraftToBe(draft: CatDraft, partial = false): Be {
+  const body: Be = {
+    name: draft.name,
+    shelter_id: draft.shelter_id || null,
+    gender: draft.gender,
+    status: catStatusToBe(draft.status),
+    story: draft.story ?? undefined,
+    care_needs: draft.health_notes ?? draft.care_needs ?? undefined,
+    is_simulated: draft.is_simulated,
+    energy_level:
+      draft.energy_level ??
+      (draft.energy_score != null && draft.energy_score >= 4 ? 'Tinggi' : 'Rendah'),
+    friendliness_score:
+      draft.friendliness_score ??
+      (draft.sociability_score != null ? Math.round(draft.sociability_score) : 3),
+    compatible_with_kids: draft.personality_tags.includes('Ramah anak') ? 'Ya' : 'Tidak',
+    compatible_with_cats: draft.personality_tags.includes('Bisa dengan kucing lain')
+      ? 'Ya'
+      : 'Tidak',
+    requires_cat_companion: draft.personality_tags.includes('Butuh teman kucing') ? 'Ya' : 'Tidak',
+    needs_regular_play: draft.personality_tags.includes('Suka bermain') ? 'Ya' : 'Tidak',
+    req_experience: draft.personality_tags.includes('Cocok pemula') ? 'Pemula' : 'Berpengalaman',
+    weight_kg: draft.weight_kg ?? undefined,
+  };
+
+  if (draft.birth_year !== undefined) {
+    body.birth_year = draft.birth_year;
+  } else if (draft.age_months != null) {
+    body.birth_year = new Date().getFullYear() - Math.floor(draft.age_months / 12);
+  }
+
+  if (partial) {
+    Object.keys(body).forEach((key) => {
+      if (body[key] === undefined) delete body[key];
+    });
+  }
+  return body;
+}

@@ -8,11 +8,27 @@ import { FilterChips } from '@/components/ui/FilterChips';
 import { CatGridSkeleton, EmptyState, ErrorState } from '@/components/ui/States';
 import { Pagination } from '@/components/ui/Pagination';
 import { PageHead } from '@/components/ui/PageHead';
-import { quizSteps } from '@/features/quiz/steps';
+import { isMockMode } from '@/lib/api';
+import { cn } from '@/lib/cn';
 import { usePageMeta } from '@/lib/usePageMeta';
 import type { AgeCategory, CatQuery, CatStatus } from '@/types/domain';
 
-const traits = quizSteps.find((step) => step.key === 'preferred_traits')?.options ?? [];
+// Saringan sifat hanya jalan di mode contoh. cuking-be belum punya parameter ini.
+const traits = [
+  'Ramah',
+  'Manja',
+  'Kalem',
+  'Pemalu',
+  'Suka bermain',
+  'Soliter',
+  'Vokal',
+  'Rakus',
+  'Ramah anak',
+  'Bisa dengan kucing lain',
+  'Butuh teman kucing',
+  'Aktif',
+  'Cocok pemula',
+];
 
 const statusOptions: { value: CatStatus | 'semua'; label: string }[] = [
   { value: 'semua', label: 'Semua' },
@@ -80,7 +96,12 @@ export function CatalogPage() {
         />
       </div>
 
-      <div className="mt-5 grid grid-cols-2 gap-4 border-t border-line pt-5 lg:grid-cols-4">
+      <div
+        className={cn(
+          'mt-5 grid grid-cols-2 gap-4 border-t border-line pt-5',
+          isMockMode ? 'lg:grid-cols-4' : 'lg:grid-cols-3',
+        )}
+      >
         <Select
           label="Usia"
           value={query.age_category}
@@ -100,18 +121,20 @@ export function CatalogPage() {
           <option value="Jantan">Jantan</option>
           <option value="Betina">Betina</option>
         </Select>
-        <Select
-          label="Sifat"
-          value={query.personality}
-          onChange={(event) => update('sifat', event.target.value)}
-        >
-          <option value="semua">Semua sifat</option>
-          {traits.map((trait) => (
-            <option key={trait} value={trait}>
-              {trait}
-            </option>
-          ))}
-        </Select>
+        {isMockMode ? (
+          <Select
+            label="Sifat"
+            value={query.personality}
+            onChange={(event) => update('sifat', event.target.value)}
+          >
+            <option value="semua">Semua sifat</option>
+            {traits.map((trait) => (
+              <option key={trait} value={trait}>
+                {trait}
+              </option>
+            ))}
+          </Select>
+        ) : null}
         <Select
           label="Urutkan"
           value={query.sort}

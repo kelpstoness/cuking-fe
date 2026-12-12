@@ -4,7 +4,23 @@ export type CatStatus = 'Tersedia' | 'Hanya di Kafe' | 'Diadopsi';
 
 export type AgeCategory = 'Kitten' | 'Dewasa' | 'Senior';
 
-export type ApplicationStatus = 'Baru' | 'Ditinjau' | 'Diterima' | 'Ditolak' | 'Dikembalikan';
+/**
+ * Status pengajuan adopsi.
+ *
+ * Lima status pertama dipakai mode contoh. Tujuh status alur di bawahnya datang
+ * dari cuking-be, yang menyimpan tiket wawancara dengan status lebih rinci.
+ */
+export type ApplicationStatus =
+  | 'Baru'
+  | 'Ditinjau'
+  | 'Diterima'
+  | 'Ditolak'
+  | 'Dikembalikan'
+  | 'Menunggu Konfirmasi WA'
+  | 'Jadwal Wawancara Disepakati'
+  | 'Wawancara Selesai'
+  | 'Disetujui (Diadopsi)'
+  | 'Dibatalkan';
 
 export type SentimentLabel = 'Positif' | 'Netral' | 'Negatif';
 
@@ -51,23 +67,34 @@ export interface Cat {
   shelter_id: string | null;
   name: string;
   age_display: string;
-  age_months: number;
+  /** Null kalau sumbernya hanya tahun lahir, bukan tanggal lahir. */
+  age_months: number | null;
   age_category: AgeCategory;
   gender: 'Jantan' | 'Betina';
   story: string | null;
   personality_tags: string[];
   health_notes: string | null;
   status: CatStatus;
-  is_vaccinated: boolean;
-  is_sterilized: boolean;
-  is_hypoallergenic: boolean;
-  energy_score: number;
-  sociability_score: number;
+  /** Null kalau backend tidak menyimpan kolomnya. */
+  is_vaccinated: boolean | null;
+  is_sterilized: boolean | null;
+  is_hypoallergenic: boolean | null;
+  energy_score: number | null;
+  sociability_score: number | null;
   is_simulated: boolean;
   created_at: string;
   updated_at: string;
   photos: CatPhoto[];
   shelter?: Shelter | null;
+  /** Kolom asli cuking-be. Dipakai kalau build memakai API live. */
+  cat_code?: string;
+  birth_year?: number;
+  weight_kg?: number | null;
+  care_needs?: string | null;
+  energy_level?: 'Rendah' | 'Tinggi' | null;
+  friendliness_score?: number | null;
+  is_in_cafe?: 'Ya' | 'Tidak' | null;
+  shelter_name?: string | null;
 }
 
 export interface Menu {
@@ -132,17 +159,40 @@ export interface SiteSettings {
   updated_at: string;
 }
 
+/**
+ * Jawaban screening dalam bentuk yang diterima cuking-be
+ * (POST /adoptions/preferences). Nama field mengikuti schema BE apa adanya.
+ */
 export interface UserPreferencePayload {
-  living_condition: string;
-  allergy_status: string;
-  family_permission: string;
-  daily_free_time: string;
-  cat_experience: string;
-  preferred_traits: string[];
+  housing_type: 'Rumah tapak' | 'Apartemen' | 'Kontrakan' | 'Kost';
+  care_location: ('Indoor' | 'Semi-Outdoor' | 'Outdoor')[];
+  existing_cat_count: '0' | '1-2' | '3-5' | '>5';
+  has_children: 0 | 1;
+  cat_experience: 0 | 1;
+  daily_alone_hours: '0-4' | '5-8' | '>8';
+  pref_friendly: 1 | 2 | 3 | 4 | 5;
+  pref_energy: 1 | 2;
+  pref_gender: 'Jantan' | 'Betina' | 'Tidak Ada';
+  pref_age: 'Kitten' | 'Remaja' | 'Dewasa' | 'Tidak Ada';
+}
+
+/** Ringkasan kucing di balasan rekomendasi BE. */
+export interface RecommendedCat {
+  id: string;
+  name: string;
+  photo_url: string | null;
+  age_category: AgeCategory;
+  gender: 'Jantan' | 'Betina';
+  status: CatStatus;
+  weight_kg?: number | null;
+  friendliness_score?: number | null;
+  energy_level?: 'Rendah' | 'Tinggi' | null;
+  is_in_cafe?: 'Ya' | 'Tidak' | null;
 }
 
 export interface Recommendation {
-  cat: Cat;
+  id?: string;
+  cat: RecommendedCat;
   rank_order: number;
   match_score: number;
   match_reason: string;
@@ -153,15 +203,24 @@ export interface PreferenceResult {
   recommendations: Recommendation[];
 }
 
+/**
+ * Payload tiket adopsi untuk cuking-be (POST /adoptions/tickets).
+ * Wajib memilih cat_id atau recommendation_id.
+ */
 export interface AdoptionApplicationPayload {
-  cat_id: string;
+  cat_id?: string;
+  recommendation_id?: string;
   applicant_name: string;
   whatsapp_number: string;
   city_or_address: string;
-  question_3_answer: string;
-  question_4_answer?: string;
-  is_consent_agreed: boolean;
-  preference_id?: string | null;
+  financial_readiness: 'Ya' | 'Tidak';
+  existing_cats_sterilized: 'Sudah' | 'Belum' | 'Tidak punya';
+  occupation: string;
+  adoption_reason: string;
+  readiness_level: 'Sangat siap' | 'Jangka dekat' | 'Masih jauh' | 'Tidak Siap';
+  is_commitment_agreed: true;
+  proposed_interview_date: string;
+  proposed_interview_time: string;
 }
 
 export interface AdoptionApplication {
@@ -184,6 +243,18 @@ export interface AdoptionApplication {
   is_simulated: boolean;
   created_at: string;
   updated_at: string;
+  /** Kolom tiket cuking-be. */
+  ticket_code?: string;
+  occupation?: string | null;
+  adoption_reason?: string | null;
+  financial_readiness?: 'Ya' | 'Tidak' | null;
+  existing_cats_sterilized?: 'Sudah' | 'Belum' | 'Tidak punya' | null;
+  readiness_level?: string | null;
+  proposed_interview_date?: string | null;
+  proposed_interview_time?: string | null;
+  scheduled_interview_date?: string | null;
+  scheduled_interview_time?: string | null;
+  source?: 'mock' | 'live';
 }
 
 export interface ChatMessage {

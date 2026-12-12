@@ -1,53 +1,89 @@
 import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '@/lib/api';
-import { Button } from '@/components/ui/Button';
+import { Button, ButtonLink } from '@/components/ui/Button';
 import { FormError } from '@/components/ui/Field';
+import { LoadingState } from '@/components/ui/States';
 import { QuestionCard } from '@/features/quiz/QuestionCard';
-import { quizSteps } from '@/features/quiz/steps';
+import { quizSteps, toPreferencePayload, type QuizAnswers } from '@/features/quiz/steps';
 import { quizStore } from '@/features/quiz/quizStore';
-import type { UserPreferencePayload } from '@/types/domain';
+import { useAuth } from '@/features/auth/AuthContext';
 import { usePageMeta } from '@/lib/usePageMeta';
 
-const initial: UserPreferencePayload = {
-  living_condition: '',
-  allergy_status: '',
-  family_permission: '',
-  daily_free_time: '',
-  cat_experience: '',
-  preferred_traits: [],
-};
+const emptyAnswers: QuizAnswers = Object.fromEntries(quizSteps.map((step) => [step.key, []]));
 
 export function QuizPage() {
   usePageMeta(
     'Screening kecocokan kucing, Bilik Kucing',
-    'Enam pertanyaan soal rumah dan kebiasaan. Hasilnya tiga kucing yang paling cocok, dipakai pengelola sebagai bahan obrolan.',
+    'Sepuluh pertanyaan soal rumah dan kebiasaan. Hasilnya tiga kucing yang paling cocok menurut perhitungan pengelola.',
   );
 
+  const { user, loading } = useAuth();
   // Beranda menampilkan pertanyaan pertama. Jawabannya dibawa ke sini lewat state.
-  const prefill = (useLocation().state as Partial<UserPreferencePayload> | null)?.living_condition;
+  const prefill = (useLocation().state as { housing_type?: string } | null)?.housing_type;
   const [index, setIndex] = useState(prefill ? 1 : 0);
-  const [answers, setAnswers] = useState<UserPreferencePayload>({
-    ...initial,
-    living_condition: prefill ?? '',
-  });
+  const [answers, setAnswers] = useState<QuizAnswers>(() =>
+    prefill ? { ...emptyAnswers, housing_type: [prefill] } : emptyAnswers,
+  );
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
 
+  if (loading) {
+    return (
+      <div className="wrap py-16">
+        <LoadingState label="Memeriksa sesi" rows={2} />
+      </div>
+    );
+  }
+
+  // BE menyimpan preferensi pada akun, jadi screening butuh login lebih dulu.
+  if (!user) {
+    return (
+      <div className="wrap pt-10 pb-24 sm:pt-14">
+        <div className="mx-auto max-w-xl rounded-card border border-line bg-white p-6 shadow-raised sm:p-8">
+          <h1 className="text-3xl leading-tight text-ink sm:text-4xl">
+            Masuk dulu untuk screening
+          </h1>
+          <p className="mt-3 leading-relaxed text-body">
+            Jawaban screening disimpan di akunmu, supaya hasilnya bisa kamu buka lagi dan ikut
+            terbaca pengelola saat kamu mengajukan adopsi.
+          </p>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <ButtonLink to="/masuk?lanjut=/kuis" size="lg">
+              Masuk
+            </ButtonLink>
+            <ButtonLink to="/daftar" variant="secondary" size="lg">
+              Buat akun
+            </ButtonLink>
+          </div>
+          <p className="mt-4 text-[15px] text-mute">
+            Sudah punya akun?{' '}
+            <Link
+              to="/masuk?lanjut=/kuis"
+              className="font-semibold text-green underline underline-offset-4"
+            >
+              Masuk di sini
+            </Link>
+            .
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   const step = quizSteps[index];
   const last = index === quizSteps.length - 1;
-  const value = answers[step.key];
-  const selected = Array.isArray(value) ? value : value ? [value] : [];
+  const selected = answers[step.key] ?? [];
 
   const choose = (option: string) => {
     setError(null);
     setAnswers((prev) => {
-      if (!step.multi) return { ...prev, [step.key]: option };
-      const current = prev.preferred_traits;
+      const current = prev[step.key] ?? [];
+      if (!step.multi) return { ...prev, [step.key]: [option] };
       return {
         ...prev,
-        preferred_traits: current.includes(option)
+        [step.key]: current.includes(option)
           ? current.filter((item) => item !== option)
           : [...current, option],
       };
@@ -61,9 +97,10 @@ export function QuizPage() {
     }
     setSubmitting(true);
     setError(null);
+    const payload = toPreferencePayload(answers);
     try {
-      const result = await api.quiz.submit(answers);
-      quizStore.write({ preferences: answers, result });
+      const result = await api.quiz.submit(payload);
+      quizStore.write({ preferences: payload, result });
       navigate('/hasil');
     } catch {
       setError('Hasilnya gagal dihitung. Coba kirim lagi.');

@@ -56,10 +56,14 @@ export function CatDetailPage() {
   const rest = others.data?.items.filter((item) => item.id !== data.id).slice(0, 3) ?? [];
 
   const facts = [
-    { label: 'Vaksin', value: data.is_vaccinated ? 'Sudah' : 'Belum' },
-    { label: 'Steril', value: data.is_sterilized ? 'Sudah' : 'Belum' },
-    { label: 'Asal', value: data.shelter?.name ?? 'Bilik Kucing' },
-  ];
+    data.is_vaccinated != null
+      ? { label: 'Vaksin', value: data.is_vaccinated ? 'Sudah' : 'Belum' }
+      : null,
+    data.is_sterilized != null
+      ? { label: 'Steril', value: data.is_sterilized ? 'Sudah' : 'Belum' }
+      : null,
+    { label: 'Asal', value: data.shelter?.name ?? data.shelter_name ?? 'Bilik Kucing' },
+  ].filter((fact): fact is { label: string; value: string } => fact !== null);
 
   return (
     <div className="wrap pt-6 pb-20 sm:pt-8 lg:pb-28">
@@ -108,7 +112,10 @@ export function CatDetailPage() {
             {data.name}
           </h1>
           <p className="mt-4 text-lg text-body">
-            {data.gender}, {data.age_category} {usia(data.age_months)}
+            {data.gender},{' '}
+            {usia(data.age_months)
+              ? `${data.age_category} ${usia(data.age_months)}`
+              : data.age_display}
           </p>
           {data.personality_tags.length > 0 ? (
             <ul className="mt-4 flex flex-wrap gap-2">
@@ -122,7 +129,14 @@ export function CatDetailPage() {
 
           <div className="mt-6 flex flex-wrap gap-x-8 gap-y-2">
             <ScoreMeter label="Ramah" score={data.sociability_score} />
-            <ScoreMeter label="Energi" score={data.energy_score} />
+            {data.energy_level ? (
+              <p className="flex items-center gap-2.5 text-[13px] text-mute">
+                <span>Energi</span>
+                <span className="font-semibold text-body">{data.energy_level}</span>
+              </p>
+            ) : (
+              <ScoreMeter label="Energi" score={data.energy_score} />
+            )}
           </div>
 
           <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-line py-5 text-[15px] sm:grid-cols-[auto_auto_1fr] sm:gap-x-10">

@@ -6,9 +6,12 @@ export function ScoreMeter({
   className,
 }: {
   label: string;
-  score: number;
+  score: number | null;
   className?: string;
 }) {
+  // Backend tidak menyimpan skor ini untuk sebagian kucing. Baris kosong lebih
+  // jujur daripada lima kotak yang mengarang angka.
+  if (score == null) return null;
   return (
     <p className={cn('flex items-center gap-2.5 text-[13px] text-mute', className)}>
       <span>

@@ -53,13 +53,13 @@ export function QuestionCard({
         )}
       >
         {step.options.map((option) => {
-          const active = selected.includes(option);
+          const active = selected.includes(option.value);
           return (
             <button
-              key={option}
+              key={option.value}
               type="button"
               aria-pressed={active}
-              onClick={() => onSelect(option)}
+              onClick={() => onSelect(option.value)}
               className={cn(
                 'flex min-h-14 items-center justify-between gap-3 rounded-control border px-4 py-3 text-left font-semibold transition-colors',
                 active
@@ -67,7 +67,7 @@ export function QuestionCard({
                   : 'border-field bg-white text-ink hover:bg-track',
               )}
             >
-              {option}
+              {option.label}
               {active ? (
                 <CheckIcon size={18} weight="bold" className="shrink-0" aria-hidden />
               ) : null}

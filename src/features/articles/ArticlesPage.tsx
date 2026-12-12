@@ -42,6 +42,9 @@ export function ArticlesPage() {
             {featured.cover_image_url ? (
               <img
                 src={featured.cover_image_url}
+                onError={(event) => {
+                  event.currentTarget.src = '/illustrations/maya.webp';
+                }}
                 alt=""
                 className="aspect-3/2 w-full rounded-photo object-cover"
               />

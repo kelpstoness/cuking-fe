@@ -15,9 +15,11 @@ import { Checkbox, FormError, Input, Select, Textarea } from '@/components/ui/Fi
 import { ErrorState, LoadingState } from '@/components/ui/States';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { primaryPhoto } from '@/lib/catPhoto';
-import { nomorLokal, usia, waLink } from '@/lib/format';
+import { localDate, nomorLokal, usia, waLink } from '@/lib/format';
 import { useNoIndex } from '@/lib/usePageMeta';
 import type { AdoptionApplication } from '@/types/domain';
+
+const today = localDate(new Date());
 
 const schema = z.object({
   applicant_name: z.string().min(2, 'Nama minimal 2 karakter.'),
@@ -26,29 +28,43 @@ const schema = z.object({
     .min(9, 'Nomor WhatsApp terlalu pendek.')
     .regex(/^[0-9+\s-]+$/, 'Isi angka saja, boleh pakai tanda plus.'),
   city_or_address: z.string().min(3, 'Sebutkan kota atau alamat singkat.'),
-  question_3_answer: z.string().min(1, 'Pilih salah satu.'),
-  question_4_answer: z.string().min(10, 'Tulis minimal satu kalimat.'),
-  is_consent_agreed: z.literal(true, { message: 'Persetujuan penggunaan data perlu dicentang.' }),
+  occupation: z
+    .string()
+    .min(2, 'Isi pekerjaan atau kegiatan utama.')
+    .max(100, 'Maksimal 100 karakter.'),
+  financial_readiness: z.enum(['Ya', 'Tidak'], { message: 'Pilih salah satu.' }),
+  existing_cats_sterilized: z.enum(['Sudah', 'Belum', 'Tidak punya'], {
+    message: 'Pilih salah satu.',
+  }),
+  adoption_reason: z
+    .string()
+    .min(10, 'Tulis minimal satu kalimat.')
+    .max(500, 'Maksimal 500 karakter.'),
+  readiness_level: z.enum(['Sangat siap', 'Jangka dekat', 'Masih jauh', 'Tidak Siap'], {
+    message: 'Pilih salah satu.',
+  }),
+  proposed_interview_date: z
+    .string()
+    .min(1, 'Pilih tanggal wawancara.')
+    .refine((value) => value >= today, 'Tanggal tidak boleh sudah lewat.'),
+  proposed_interview_time: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Pakai format 24 jam, misalnya 13:00.'),
+  is_commitment_agreed: z.literal(true, { message: 'Persetujuan perlu dicentang.' }),
 });
 
 type FormValues = z.infer<typeof schema>;
-
-const housingOptions = [
-  'Rumah sendiri, ada halaman',
-  'Rumah sendiri tanpa halaman',
-  'Rumah bersama keluarga',
-  'Kos atau apartemen, sudah izin pemilik',
-];
 
 export function AdoptionPage() {
   useNoIndex();
   const { catId } = useParams();
   const cat = useCat(catId);
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const settings = useSiteSettings();
   const [created, setCreated] = useState<AdoptionApplication | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
   const quiz = quizStore.read();
+  const recommendation = quiz?.result?.recommendations.find((item) => item.cat.id === catId);
 
   const {
     register,
@@ -60,9 +76,14 @@ export function AdoptionPage() {
       applicant_name: user?.full_name ?? '',
       whatsapp_number: user?.whatsapp_number ?? '',
       city_or_address: user?.city_or_address ?? '',
-      question_3_answer: '',
-      question_4_answer: '',
-      is_consent_agreed: false as unknown as true,
+      occupation: '',
+      financial_readiness: 'Ya',
+      existing_cats_sterilized: 'Tidak punya',
+      adoption_reason: '',
+      readiness_level: 'Sangat siap',
+      proposed_interview_date: '',
+      proposed_interview_time: '11:00',
+      is_commitment_agreed: false as unknown as true,
     },
   });
 
@@ -70,14 +91,19 @@ export function AdoptionPage() {
     setServerError(null);
     try {
       const result = await api.applications.create({
-        cat_id: catId as string,
+        cat_id: recommendation ? undefined : (catId as string),
+        recommendation_id: recommendation?.id,
         applicant_name: values.applicant_name,
         whatsapp_number: values.whatsapp_number,
         city_or_address: values.city_or_address,
-        question_3_answer: values.question_3_answer,
-        question_4_answer: values.question_4_answer,
-        is_consent_agreed: values.is_consent_agreed,
-        preference_id: quiz?.result?.preference_id ?? null,
+        occupation: values.occupation,
+        financial_readiness: values.financial_readiness,
+        existing_cats_sterilized: values.existing_cats_sterilized,
+        adoption_reason: values.adoption_reason,
+        readiness_level: values.readiness_level,
+        proposed_interview_date: values.proposed_interview_date,
+        proposed_interview_time: values.proposed_interview_time,
+        is_commitment_agreed: values.is_commitment_agreed,
       });
       setCreated(result);
     } catch {
@@ -85,10 +111,33 @@ export function AdoptionPage() {
     }
   };
 
-  if (cat.isPending) {
+  if (loading || cat.isPending) {
     return (
       <div className="wrap min-h-dvh py-12">
         <LoadingState label="Memuat data kucing" />
+      </div>
+    );
+  }
+
+  // Tiket adopsi disimpan pada akun di cuking-be, jadi pengajuan butuh login.
+  if (!user) {
+    return (
+      <div className="wrap py-14">
+        <div className="mx-auto max-w-xl rounded-card border border-line bg-white p-6 shadow-raised sm:p-8">
+          <h1 className="text-3xl leading-tight text-ink">Masuk dulu untuk mengajukan adopsi</h1>
+          <p className="mt-3 leading-relaxed text-body">
+            Pengajuan disimpan di akunmu supaya statusnya bisa kamu pantau dan pengelola bisa
+            menghubungimu lewat WhatsApp.
+          </p>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <ButtonLink to={`/masuk?lanjut=/adopsi/${catId ?? ''}`} size="lg">
+              Masuk
+            </ButtonLink>
+            <ButtonLink to="/daftar" variant="secondary" size="lg">
+              Buat akun
+            </ButtonLink>
+          </div>
+        </div>
       </div>
     );
   }
@@ -161,11 +210,12 @@ export function AdoptionPage() {
           </p>
 
           <p className="mt-6 rounded-control border border-line bg-white px-4 py-3.5 text-[15px] leading-relaxed text-body">
-            {quiz?.result ? (
+            {recommendation ? (
               'Hasil screening kamu ikut terkirim bersama pengajuan ini.'
             ) : (
               <>
-                Kamu belum mengisi screening. Boleh lanjut, tapi jawabannya membantu pengelola.{' '}
+                Kamu belum mengisi screening untuk kucing ini. Boleh lanjut, tapi jawabannya
+                membantu pengelola.{' '}
                 <Link to="/kuis" className="font-semibold text-green underline underline-offset-4">
                   Isi screening dulu
                 </Link>
@@ -201,34 +251,75 @@ export function AdoptionPage() {
               error={errors.city_or_address?.message}
               {...register('city_or_address')}
             />
-            <Select
-              label="Nanti tinggal di mana?"
+            <Input
+              label="Pekerjaan atau kegiatan"
               required
-              error={errors.question_3_answer?.message}
-              {...register('question_3_answer')}
+              hint="Contoh: karyawan swasta, mahasiswa, wiraswasta."
+              error={errors.occupation?.message}
+              {...register('occupation')}
+            />
+            <Select
+              label="Siap menanggung biaya makan dan perawatan?"
+              required
+              error={errors.financial_readiness?.message}
+              {...register('financial_readiness')}
             >
-              <option value="">Pilih salah satu</option>
-              {housingOptions.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
+              <option value="Ya">Ya, siap</option>
+              <option value="Tidak">Belum siap</option>
+            </Select>
+            <Select
+              label="Kucing yang sudah ada, sudah steril?"
+              required
+              error={errors.existing_cats_sterilized?.message}
+              {...register('existing_cats_sterilized')}
+            >
+              <option value="Tidak punya">Belum punya kucing</option>
+              <option value="Sudah">Sudah steril</option>
+              <option value="Belum">Belum steril</option>
             </Select>
             <Textarea
               className="sm:col-span-2"
-              label="Rutinitas harian dan pengalamanmu"
+              label="Kenapa ingin mengadopsi kucing ini?"
               required
-              rows={5}
-              hint="Sebut siapa yang jaga kalau kamu pergi, dan rencana steril kalau masih kitten."
-              error={errors.question_4_answer?.message}
-              {...register('question_4_answer')}
+              rows={4}
+              hint="Tulis apa adanya. Ini bahan wawancara, bukan ujian."
+              error={errors.adoption_reason?.message}
+              {...register('adoption_reason')}
             />
+            <Select
+              label="Seberapa siap sekarang?"
+              required
+              error={errors.readiness_level?.message}
+              {...register('readiness_level')}
+            >
+              <option value="Sangat siap">Sangat siap</option>
+              <option value="Jangka dekat">Dalam waktu dekat</option>
+              <option value="Masih jauh">Masih jauh</option>
+              <option value="Tidak Siap">Belum siap</option>
+            </Select>
+            <div className="grid grid-cols-2 gap-4">
+              <Input
+                label="Tanggal wawancara"
+                type="date"
+                required
+                min={today}
+                error={errors.proposed_interview_date?.message}
+                {...register('proposed_interview_date')}
+              />
+              <Input
+                label="Jam"
+                type="time"
+                required
+                error={errors.proposed_interview_time?.message}
+                {...register('proposed_interview_time')}
+              />
+            </div>
             <div className="sm:col-span-2">
               <Checkbox
-                label="Saya setuju data ini dipakai untuk meninjau pengajuan."
+                label="Saya siap diwawancara dan mengikuti aturan adopsi Bilik Kucing."
                 description="Nama, nomor WhatsApp, dan alamat hanya dibaca pengelola."
-                error={errors.is_consent_agreed?.message}
-                {...register('is_consent_agreed')}
+                error={errors.is_commitment_agreed?.message}
+                {...register('is_commitment_agreed')}
               />
             </div>
             <div className="flex flex-col gap-4 sm:col-span-2 sm:items-start">

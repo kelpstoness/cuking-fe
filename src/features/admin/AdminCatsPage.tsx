@@ -110,7 +110,10 @@ export function AdminCatsPage() {
                   <StatusTag status={cat.status} />
                 </Td>
                 <Td className="whitespace-nowrap">{usia(cat.age_months)}</Td>
-                <Td className="whitespace-nowrap tabular-nums">{cat.energy_score} dari 5</Td>
+                <Td className="whitespace-nowrap tabular-nums">
+                  {cat.energy_level ??
+                    (cat.energy_score != null ? `${cat.energy_score} dari 5` : '-')}
+                </Td>
                 <Td className="whitespace-nowrap">{tanggalSingkat(cat.updated_at)}</Td>
                 <Td>
                   <RowActions>
