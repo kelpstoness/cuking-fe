@@ -1,15 +1,25 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import { PageHeader } from '@/features/admin/AdminUI';
+import { PageHeader, Panel } from '@/features/admin/AdminUI';
 import { useToast } from '@/components/ui/Toast';
-import { Button } from '@/components/ui/Button';
-import { Checkbox, Input, Select, Textarea } from '@/components/ui/Field';
+import { Button, ButtonLink } from '@/components/ui/Button';
+import { Checkbox, FormError, Input, Select, Textarea } from '@/components/ui/Field';
 import { ErrorState, LoadingState } from '@/components/ui/States';
+import { cn } from '@/lib/cn';
 import type { AgeCategory, CatDraft, CatStatus } from '@/types/domain';
 
-const tagOptions = ['Ramah', 'Manja', 'Kalem', 'Pemalu', 'Suka Bermain', 'Soliter', 'Vokal', 'Rakus'];
+const tagOptions = [
+  'Ramah',
+  'Manja',
+  'Kalem',
+  'Pemalu',
+  'Suka Bermain',
+  'Soliter',
+  'Vokal',
+  'Rakus',
+];
 
 const empty: CatDraft = {
   shelter_id: 'shl-01',
@@ -46,6 +56,8 @@ export function AdminCatFormPage() {
     queryFn: () => api.cats.get(catId as string),
     enabled: editing,
   });
+
+  const shelters = useQuery({ queryKey: ['shelters'], queryFn: () => api.shelters.list() });
 
   useEffect(() => {
     if (!existing.data) return;
@@ -91,25 +103,38 @@ export function AdminCatFormPage() {
 
   if (editing && existing.isPending) return <LoadingState label="Memuat data kucing" rows={5} />;
   if (editing && existing.isError) {
-    return <ErrorState description="Data kucing tidak bisa dimuat." onRetry={() => void existing.refetch()} />;
+    return (
+      <ErrorState
+        description="Data kucing tidak bisa dimuat."
+        onRetry={() => void existing.refetch()}
+      />
+    );
   }
 
   return (
     <div>
       <PageHeader
         title={editing ? `Ubah data ${existing.data?.name ?? 'kucing'}` : 'Tambah kucing'}
-        description="Isian ini langsung tampil di halaman publik setelah disimpan."
+        description="Langsung tampil di halaman publik setelah disimpan."
         action={
-          <Link to="/admin/kucing" className="text-sm font-semibold text-ink underline underline-offset-4">
-            Kembali
-          </Link>
+          <ButtonLink to="/admin/kucing" variant="secondary">
+            Semua kucing
+          </ButtonLink>
         }
       />
 
-      <form onSubmit={save} className="grid gap-5 lg:grid-cols-2" noValidate>
-        <div className="card-flat flex flex-col gap-4 p-5">
-          <h2 className="text-xl text-ink">Identitas</h2>
-          <Input label="Nama" required value={draft.name} onChange={(e) => set('name', e.target.value)} />
+      <form
+        onSubmit={(event) => void save(event)}
+        className="grid items-start gap-5 xl:grid-cols-2"
+        noValidate
+      >
+        <Panel title="Identitas" className="grid gap-5">
+          <Input
+            label="Nama"
+            required
+            value={draft.name}
+            onChange={(e) => set('name', e.target.value)}
+          />
           <div className="grid gap-4 sm:grid-cols-2">
             <Select
               label="Status"
@@ -156,11 +181,12 @@ export function AdminCatFormPage() {
                     type="button"
                     onClick={() => toggleTag(tag)}
                     aria-pressed={active}
-                    className={
+                    className={cn(
+                      'min-h-11 rounded-full border px-4 text-sm font-medium transition-colors sm:min-h-9',
                       active
-                        ? 'min-h-11 rounded-[2px] bg-ink px-3 text-xs font-bold text-cream'
-                        : 'min-h-11 rounded-[2px] border border-ink/25 px-3 text-xs font-semibold text-ink hover:border-ink/50'
-                    }
+                        ? 'border-green bg-green text-white'
+                        : 'border-field bg-white text-ink hover:bg-track',
+                    )}
                   >
                     {tag}
                   </button>
@@ -180,11 +206,10 @@ export function AdminCatFormPage() {
             value={draft.health_notes ?? ''}
             onChange={(e) => set('health_notes', e.target.value)}
           />
-        </div>
+        </Panel>
 
         <div className="flex flex-col gap-5">
-          <div className="card-flat flex flex-col gap-4 p-5">
-            <h2 className="text-xl text-ink">Skor dan kelengkapan</h2>
+          <Panel title="Skor dan kelengkapan" className="grid gap-5">
             <div className="grid gap-4 sm:grid-cols-2">
               <Select
                 label="Tingkat energi"
@@ -240,40 +265,43 @@ export function AdminCatFormPage() {
                 onChange={(e) => set('is_simulated', e.target.checked)}
               />
             </div>
-          </div>
+          </Panel>
 
-          <div className="card-flat flex flex-col gap-4 p-5">
-            <h2 className="text-xl text-ink">Foto dan asal</h2>
+          <Panel title="Foto dan asal" className="grid gap-5">
             <Select
               label="Shelter"
               value={draft.shelter_id ?? ''}
               onChange={(e) => set('shelter_id', e.target.value || null)}
             >
               <option value="">Tanpa shelter</option>
-              <option value="shl-01">Foster home Bilik Kucing</option>
+              {shelters.data?.map((row) => (
+                <option key={row.id} value={row.id}>
+                  {row.name}
+                </option>
+              ))}
             </Select>
             <Input
               label="URL foto utama"
               value={draft.photo_url ?? ''}
               onChange={(e) => set('photo_url', e.target.value)}
-              hint="Sementara berupa path aset atau URL gambar. Unggah berkas menyusul di BE."
+              hint="Path aset atau URL gambar."
             />
             {draft.photo_url ? (
-              <img src={draft.photo_url} alt="Pratinjau foto" className="aspect-4/3 w-full rounded-[14px] object-cover" />
+              <img
+                src={draft.photo_url}
+                alt="Pratinjau foto"
+                className="aspect-4/3 w-full rounded-photo object-cover"
+              />
             ) : null}
-          </div>
+          </Panel>
 
-          {error ? (
-            <p role="alert" className="text-sm font-semibold text-clay-deep">
-              {error}
-            </p>
-          ) : null}
+          <FormError>{error}</FormError>
 
           <div className="flex gap-3">
-            <Button type="submit" disabled={saving}>
-              {saving ? 'Menyimpan' : 'Simpan'}
+            <Button type="submit" busy={saving}>
+              Simpan
             </Button>
-            <Button type="button" variant="ghost" onClick={() => navigate('/admin/kucing')}>
+            <Button variant="secondary" onClick={() => navigate('/admin/kucing')}>
               Batal
             </Button>
           </div>

@@ -1,4 +1,4 @@
-export type Role = 'adopter' | 'admin' | 'owner';
+export type Role = 'user' | 'admin';
 
 export type CatStatus = 'Tersedia' | 'Hanya di Kafe' | 'Diadopsi';
 
@@ -16,9 +16,16 @@ export interface User {
   city_or_address: string | null;
   avatar_url: string | null;
   role: Role;
+  is_email_verified: boolean;
   is_simulated: boolean;
   created_at: string;
 }
+
+export type UserDraft = Pick<User, 'full_name' | 'email' | 'role'> & {
+  whatsapp_number?: string;
+  city_or_address?: string;
+  password?: string;
+};
 
 export interface Shelter {
   id: string;
@@ -28,6 +35,8 @@ export interface Shelter {
   contact_info: string | null;
   is_active: boolean;
 }
+
+export type ShelterDraft = Omit<Shelter, 'id' | 'photo_url'> & { photo_url?: string | null };
 
 export interface CatPhoto {
   id: string;
@@ -208,4 +217,114 @@ export type CatDraft = Omit<Cat, 'id' | 'created_at' | 'updated_at' | 'photos' |
 
 export type MenuDraft = Pick<Menu, 'name' | 'category' | 'price' | 'is_available'>;
 
-export type PromoDraft = Pick<Promo, 'title' | 'image_url' | 'start_date' | 'end_date' | 'is_active'>;
+export type PromoDraft = Pick<
+  Promo,
+  'title' | 'image_url' | 'start_date' | 'end_date' | 'is_active'
+>;
+
+export const RESERVATION_STATUSES = [
+  'Menunggu Konfirmasi',
+  'Dikonfirmasi',
+  'Selesai',
+  'Dibatalkan',
+  'Tidak Hadir',
+] as const;
+
+export type ReservationStatus = (typeof RESERVATION_STATUSES)[number];
+
+export interface Reservation {
+  id: string;
+  reservation_code: string;
+  user_id: string | null;
+  customer_name: string;
+  whatsapp_number: string;
+  customer_email: string | null;
+  reservation_date: string;
+  reservation_time: string;
+  guest_count: number;
+  table_area: string | null;
+  special_requests: string | null;
+  status: ReservationStatus;
+  table_number: string | null;
+  admin_notes: string | null;
+  created_at: string;
+  updated_at: string;
+  /** Hanya ada di balasan saat reservasi dibuat. */
+  whatsapp_confirmation_url?: string;
+}
+
+export interface ReservationDraft {
+  customer_name: string;
+  whatsapp_number: string;
+  customer_email?: string;
+  reservation_date: string;
+  reservation_time: string;
+  guest_count: number;
+  table_area?: string;
+  special_requests?: string;
+}
+
+export interface ReservationQuery {
+  status?: ReservationStatus | 'semua';
+  reservation_date?: string;
+  search?: string;
+  page?: number;
+  limit?: number;
+}
+
+export type ReservationUpdate = Partial<
+  Pick<Reservation, 'status' | 'table_number' | 'admin_notes'>
+>;
+
+export const KNOWLEDGE_CATEGORIES = [
+  'FAQ & Umum',
+  'Aturan Kafe',
+  'Panduan Adopsi',
+  'Event',
+  'Operasional',
+] as const;
+
+export type KnowledgeCategory = (typeof KNOWLEDGE_CATEGORIES)[number];
+
+export interface Knowledge {
+  id: string;
+  title: string;
+  category: KnowledgeCategory;
+  content: string;
+  tags: string[];
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export type KnowledgeDraft = Pick<
+  Knowledge,
+  'title' | 'category' | 'content' | 'tags' | 'is_active'
+>;
+
+export const SECURITY_EVENTS = [
+  'SUSPICIOUS_PROBE',
+  'AUTH_FAILED',
+  'RATE_LIMIT_EXCEEDED',
+  'ACCESS_FORBIDDEN',
+  'REFRESH_TOKEN_REUSE',
+] as const;
+
+export interface SecurityLog {
+  timestamp: string;
+  level: 'warn' | 'error';
+  event: string;
+  ip: string;
+  method: string;
+  url: string;
+  status: number;
+  strikes_15m: number;
+  message: string;
+}
+
+export interface SecuritySummary {
+  total_events: number;
+  alert_count: number;
+  event_counts: Record<string, number>;
+  top_ips: { ip: string; count: number; last_seen: string; last_event: string }[];
+}

@@ -17,6 +17,17 @@ function jam(hours: string) {
   };
 }
 
+/** Aturan untuk formulir reservasi: jam mulai, jam tutup, dan indeks hari libur. */
+export function openingRules(openingHours: string | undefined) {
+  const rentang = openingHours ? jam(openingHours) : null;
+  const tutup = openingHours?.match(/([a-z]+)\s*tutup/i)?.[1]?.toLowerCase();
+  return {
+    openHour: rentang ? Math.ceil(rentang.buka) : 12,
+    closeHour: rentang ? Math.floor(rentang.tutup) : 21,
+    closedDay: tutup ? NAMA_HARI.indexOf(tutup) : -1,
+  };
+}
+
 export function openingStatus(openingHours: string | undefined, now = new Date()): OpeningStatus {
   const rentang = openingHours ? jam(openingHours) : null;
   if (!openingHours || !rentang) return null;

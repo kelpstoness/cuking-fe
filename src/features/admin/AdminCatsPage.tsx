@@ -1,15 +1,24 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import { PageHeader, ConfirmDelete, Th, Td } from '@/features/admin/AdminUI';
+import { PencilSimpleIcon, TrashIcon } from '@phosphor-icons/react';
+import {
+  ConfirmDelete,
+  PageHeader,
+  RowActions,
+  Table,
+  Td,
+  Toolbar,
+  Tr,
+} from '@/features/admin/AdminUI';
 import { useToast } from '@/components/ui/Toast';
-import { StatusLabel } from '@/components/ui/StatusPill';
-import { Button, ButtonLink } from '@/components/ui/Button';
-import { Input, Select } from '@/components/ui/Field';
+import { StatusTag } from '@/components/ui/StatusTag';
+import { ButtonLink, IconButton, IconLink } from '@/components/ui/Button';
+import { SearchField } from '@/components/ui/Field';
+import { FilterChips } from '@/components/ui/FilterChips';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
-import { EditIcon, PawIcon, TrashIcon } from '@/components/ui/icons';
-import { tanggalSingkat } from '@/lib/format';
+import { catPhotoThumb, primaryPhoto } from '@/lib/catPhoto';
+import { tanggalSingkat, usia } from '@/lib/format';
 import type { Cat, CatStatus } from '@/types/domain';
 
 export function AdminCatsPage() {
@@ -38,104 +47,91 @@ export function AdminCatsPage() {
     <div>
       <PageHeader
         title="Kucing"
-        description="Profil yang tampil di katalog publik. Status menentukan apakah tombol ajukan adopsi muncul."
+        description="Hanya kucing berstatus Tersedia yang bisa diajukan untuk adopsi."
         action={<ButtonLink to="/admin/kucing/baru">Tambah kucing</ButtonLink>}
       />
 
-      <div className="mb-4 grid gap-3 sm:grid-cols-[1.6fr_1fr]">
-        <Input label="Cari nama atau sifat" value={q} onChange={(event) => setQ(event.target.value)} />
-        <Select label="Status" value={status} onChange={(event) => setStatus(event.target.value as CatStatus | 'semua')}>
-          <option value="semua">Semua status</option>
-          <option value="Tersedia">Tersedia</option>
-          <option value="Hanya di Kafe">Hanya di kafe</option>
-          <option value="Diadopsi">Diadopsi</option>
-        </Select>
-      </div>
+      <Toolbar>
+        <FilterChips<CatStatus | 'semua'>
+          label="Status kucing"
+          options={[
+            { value: 'semua', label: 'Semua' },
+            { value: 'Tersedia', label: 'Tersedia' },
+            { value: 'Hanya di Kafe', label: 'Hanya di kafe' },
+            { value: 'Diadopsi', label: 'Diadopsi' },
+          ]}
+          value={status}
+          onChange={setStatus}
+        />
+        <SearchField
+          label="Cari nama atau sifat"
+          value={q}
+          onChange={(event) => setQ(event.target.value)}
+        />
+      </Toolbar>
 
       {cats.isPending ? <LoadingState label="Memuat data kucing" rows={5} /> : null}
       {cats.isError ? (
         <ErrorState description="Data kucing gagal dimuat." onRetry={() => void cats.refetch()} />
       ) : null}
-
       {cats.data && cats.data.items.length === 0 ? (
         <EmptyState
-          icon={<PawIcon size={36} />}
-          title="Belum ada data kucing"
-          description="Tambahkan profil kucing pertama supaya muncul di katalog publik."
-          action={<ButtonLink to="/admin/kucing/baru">Tambah kucing</ButtonLink>}
+          title="Tidak ada kucing"
+          description="Ubah saringan, atau tambahkan profil kucing baru."
         />
       ) : null}
 
       {cats.data && cats.data.items.length > 0 ? (
-        <div className="card-flat overflow-x-auto">
-          <p className="border-b border-ink/10 px-3 py-2 text-xs text-ink-muted">
-            {cats.data.items.length} profil ditampilkan
-          </p>
-          <table className="w-full min-w-[46rem] border-collapse">
-            <thead>
-              <tr>
-                <Th>Nama</Th>
-                <Th>Status</Th>
-                <Th>Usia</Th>
-                <Th>Energi (1-5)</Th>
-                <Th>Diperbarui</Th>
-                <Th className="text-right">Aksi</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {cats.data.items.map((cat) => (
-                <tr key={cat.id}>
-                  <Td>
-                    <div className="flex items-center gap-3">
+        <Table head={['Nama', 'Status', 'Usia', 'Energi', 'Diperbarui', '']}>
+          {cats.data.items.map((cat) => {
+            const photo = primaryPhoto(cat);
+            return (
+              <Tr key={cat.id}>
+                <Td>
+                  <div className="flex items-center gap-3">
+                    {photo ? (
                       <img
-                        src={cat.photos[0]?.photo_url ?? '/media/cats/tuna.webp'}
+                        src={catPhotoThumb(photo)}
                         alt=""
-                        className="size-10 rounded-full object-cover"
+                        className="size-12 rounded-photo object-cover"
                       />
-                      <div>
-                        <p className="font-semibold">{cat.name}</p>
-                        <p className="text-xs text-ink-muted">
-                          {cat.gender} · {cat.personality_tags.slice(0, 2).join(', ')}
-                        </p>
-                      </div>
+                    ) : (
+                      <span className="size-12 rounded-photo bg-track" />
+                    )}
+                    <div>
+                      <p className="font-semibold">{cat.name}</p>
+                      <p className="text-[13px] text-mute">
+                        {[cat.gender, ...cat.personality_tags.slice(0, 2)].join(', ')}
+                      </p>
                     </div>
-                  </Td>
-                  <Td>
-                    <StatusLabel status={cat.status} />
-                  </Td>
-                  <Td>{cat.age_display}</Td>
-                  <Td className="tabular-nums">{cat.energy_score}/5</Td>
-                  <Td>{tanggalSingkat(cat.updated_at)}</Td>
-                  <Td>
-                    <div className="flex justify-end gap-1">
-                      <Link
-                        to={`/admin/kucing/${cat.id}`}
-                        className="grid size-11 place-items-center rounded-[2px] text-ink hover:bg-sand"
-                        aria-label={`Ubah data ${cat.name}`}
-                      >
-                        <EditIcon size={17} />
-                      </Link>
-                      <Button
-                        variant="ghost"
-                        className="size-11 rounded-[2px] px-0!"
-                        onClick={() => setTarget(cat)}
-                        aria-label={`Hapus data ${cat.name}`}
-                      >
-                        <TrashIcon size={17} />
-                      </Button>
-                    </div>
-                  </Td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </div>
+                </Td>
+                <Td>
+                  <StatusTag status={cat.status} />
+                </Td>
+                <Td className="whitespace-nowrap">{usia(cat.age_months)}</Td>
+                <Td className="whitespace-nowrap tabular-nums">{cat.energy_score} dari 5</Td>
+                <Td className="whitespace-nowrap">{tanggalSingkat(cat.updated_at)}</Td>
+                <Td>
+                  <RowActions>
+                    <IconLink to={`/admin/kucing/${cat.id}`} label={`Ubah ${cat.name}`}>
+                      <PencilSimpleIcon size={18} />
+                    </IconLink>
+                    <IconButton danger label={`Hapus ${cat.name}`} onClick={() => setTarget(cat)}>
+                      <TrashIcon size={18} />
+                    </IconButton>
+                  </RowActions>
+                </Td>
+              </Tr>
+            );
+          })}
+        </Table>
       ) : null}
 
       <ConfirmDelete
         open={Boolean(target)}
         title={target ? `Hapus ${target.name}?` : 'Hapus kucing?'}
-        description="Profil akan hilang dari katalog publik."
+        description="Profilnya hilang dari galeri publik."
         busy={remove.isPending}
         onCancel={() => setTarget(null)}
         onConfirm={() => target && remove.mutate(target.id)}

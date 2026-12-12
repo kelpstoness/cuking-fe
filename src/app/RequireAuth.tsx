@@ -8,14 +8,19 @@ export function RequireAuth({ children }: { children: ReactNode }) {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-20 text-center">
-        <p className="text-sm text-ink-muted">Memeriksa sesi</p>
-      </div>
+      <p role="status" className="wrap min-h-dvh py-20 text-body">
+        Memeriksa sesi
+      </p>
     );
   }
 
   if (!user) {
-    return <Navigate to={`/masuk?lanjut=${encodeURIComponent(location.pathname)}`} replace />;
+    return (
+      <Navigate
+        to={`/masuk?lanjut=${encodeURIComponent(location.pathname + location.search)}`}
+        replace
+      />
+    );
   }
 
   return <>{children}</>;

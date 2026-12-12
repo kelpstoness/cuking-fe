@@ -8,3 +8,6 @@ export function catPhotoThumb(url: string) {
     ? url.replace(/\.webp$/, '-thumb.webp')
     : url;
 }
+
+export const primaryPhoto = (cat: { photos: { photo_url: string; is_primary: boolean }[] }) =>
+  cat.photos.find((item) => item.is_primary)?.photo_url ?? cat.photos[0]?.photo_url;

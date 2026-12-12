@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
-import { CloseIcon } from '@/components/ui/icons';
+import { ChatCircleTextIcon, XIcon } from '@phosphor-icons/react';
+import { Button } from '@/components/ui/Button';
 import { waLink } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import type { ChatMessage } from '@/types/domain';
@@ -96,28 +97,16 @@ export function ChatWidget() {
       <button
         ref={launcherRef}
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpen(true)}
         aria-expanded={open}
         aria-controls="panel-tanya"
-        aria-label={open ? 'Tutup panel tanya' : 'Tanya kafe, buka panel tanya Bilik Kucing'}
         className={cn(
-          'fixed bottom-4 right-4 z-40 inline-flex min-h-14 items-center justify-center gap-2 rounded-[var(--radius-field)] bg-tosca-deep px-4 text-sm font-semibold text-cream shadow-[0_14px_30px_-16px_rgba(21,13,13,0.45)] transition-transform duration-200 hover:-translate-y-0.5 hover:bg-[#1c443b] active:translate-y-0 md:bottom-6 md:right-8 md:min-h-12',
+          'fixed right-4 bottom-4 z-30 inline-flex min-h-12 items-center gap-2 rounded-control border border-line bg-white px-4 text-[15px] font-semibold text-ink shadow-raised transition-colors hover:bg-track md:right-8 md:bottom-6',
           open && 'hidden',
         )}
       >
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M4 5h16v11H9l-5 4V5z" />
-        </svg>
-        <span>Tanya kafe</span>
+        <ChatCircleTextIcon size={20} weight="fill" className="text-green" aria-hidden />
+        Tanya kafe
       </button>
 
       {open ? (
@@ -125,22 +114,20 @@ export function ChatWidget() {
           id="panel-tanya"
           role="dialog"
           aria-label="Tanya Bilik Kucing"
-          className="fixed bottom-4 right-4 z-40 flex max-h-[min(76dvh,34rem)] w-[calc(100vw-2rem)] max-w-[22rem] flex-col overflow-hidden rounded-[var(--radius-card)] bg-paper shadow-[0_28px_60px_-28px_rgba(21,13,13,0.5)] md:bottom-6 md:right-8"
+          className="fixed right-4 bottom-4 z-40 flex max-h-[min(76dvh,34rem)] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-card border border-line bg-white shadow-raised md:right-8 md:bottom-6"
         >
-          <div className="flex items-start gap-3 bg-page px-4 py-3">
-            <div className="min-w-0">
-              <p className="font-bold text-ink">Tanya Bilik Kucing</p>
-              <p className="mt-0.5 text-xs text-ink-muted">
-                Jawaban soal menu, jadwal, dan adopsi.
-              </p>
+          <div className="flex items-start gap-3 bg-green py-3 pr-2 pl-5 text-white">
+            <div className="min-w-0 py-1">
+              <p className="font-display text-lg font-extrabold">Tanya kafe</p>
+              <p className="text-[13px] text-mint">Menu, jam buka, reservasi, dan adopsi</p>
             </div>
             <button
               type="button"
               aria-label="Tutup panel tanya"
               onClick={() => setOpen(false)}
-              className="ml-auto grid size-9 shrink-0 place-items-center rounded-[2px] text-ink-muted transition-colors hover:bg-paper hover:text-ink"
+              className="ml-auto grid size-11 shrink-0 place-items-center rounded-lg hover:bg-green-dark"
             >
-              <CloseIcon size={16} />
+              <XIcon size={18} />
             </button>
           </div>
 
@@ -148,50 +135,43 @@ export function ChatWidget() {
             ref={listRef}
             role="log"
             aria-live="polite"
-            className="flex-1 space-y-3 overflow-y-auto px-4 py-4"
+            className="flex-1 space-y-3 overflow-y-auto p-4"
           >
             {messages.map((message) => (
-              <div
+              <p
                 key={message.id}
-                className={
-                  message.role === 'user'
-                    ? 'ml-auto max-w-[85%] rounded-[2px] rounded-br-none bg-ink px-3.5 py-2.5 text-sm text-cream'
-                    : 'mr-auto max-w-[90%] rounded-[2px] rounded-bl-none bg-page px-3.5 py-2.5 text-sm text-ink'
-                }
+                className={cn(
+                  'w-fit max-w-[88%] rounded-control px-3.5 py-2.5 text-[15px] leading-relaxed',
+                  message.role === 'user' ? 'ml-auto bg-green text-white' : 'bg-track text-ink',
+                )}
               >
                 {message.content}
-              </div>
+              </p>
             ))}
-            {busy ? (
-              <p className="text-xs text-ink-muted">Menyusun jawaban dari data kafe</p>
-            ) : null}
+            {busy ? <p className="text-sm text-mute">Mencari jawaban</p> : null}
             {error ? (
-              <p role="alert" className="text-xs font-semibold text-clay-deep">
+              <p role="alert" className="text-sm font-semibold text-brick">
                 {error}
               </p>
             ) : null}
           </div>
 
-          <form onSubmit={send} className="bg-page px-4 pb-4 pt-3">
+          <form onSubmit={send} className="border-t border-line p-4">
             <label htmlFor="chat-input" className="sr-only">
               Tulis pertanyaan
             </label>
-            <div className="flex items-center gap-2">
+            <div className="flex gap-2">
               <input
                 id="chat-input"
                 ref={inputRef}
                 value={value}
                 onChange={(event) => setValue(event.target.value)}
-                placeholder="Contoh: buka jam berapa?"
-                className="min-h-11 flex-1 rounded-[var(--radius-field)] border border-ink/20 bg-paper px-3 text-sm"
+                placeholder="Buka jam berapa?"
+                className="min-h-11 min-w-0 flex-1 rounded-control border border-field bg-white px-3.5 text-base placeholder:text-mute focus:border-green focus:ring-1 focus:ring-green focus:outline-none sm:text-[15px]"
               />
-              <button
-                type="submit"
-                disabled={busy || value.trim().length === 0}
-                className="min-h-11 shrink-0 rounded-[var(--radius-field)] bg-ink px-4 text-sm font-bold text-cream disabled:opacity-50"
-              >
+              <Button type="submit" disabled={busy || value.trim().length === 0}>
                 Kirim
-              </button>
+              </Button>
             </div>
             {settings ? (
               <a
@@ -201,9 +181,9 @@ export function ChatWidget() {
                 )}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-2 block text-xs font-semibold text-ink-muted transition-colors hover:text-ink"
+                className="mt-3 inline-block text-[13px] text-body underline underline-offset-4 hover:text-ink"
               >
-                Perlu jawaban dari pengelola? Chat WhatsApp
+                Tanya pengelola lewat WhatsApp
               </a>
             ) : null}
           </form>

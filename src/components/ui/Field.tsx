@@ -5,10 +5,16 @@ import type {
   TextareaHTMLAttributes,
 } from 'react';
 import { useId } from 'react';
+import { CaretDownIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { cn } from '@/lib/cn';
 
-const control =
-  'w-full rounded-[var(--radius-field)] border border-ink/45 bg-paper px-3.5 py-3 text-base text-ink placeholder:text-ink-muted/70 transition-colors hover:border-ink/60';
+const control = (error?: string) =>
+  cn(
+    'w-full rounded-control border bg-white px-3.5 py-3 text-base text-ink placeholder:text-mute sm:text-[15px]',
+    'focus:border-green focus:ring-1 focus:ring-green focus:outline-none',
+    'disabled:bg-track disabled:text-mute',
+    error ? 'border-brick ring-1 ring-brick' : 'border-field',
+  );
 
 interface BaseProps {
   label: string;
@@ -17,6 +23,36 @@ interface BaseProps {
   className?: string;
 }
 
+function Shell({
+  id,
+  label,
+  hint,
+  error,
+  className,
+  required,
+  children,
+}: BaseProps & { id: string; required?: boolean; children: ReactNode }) {
+  return (
+    <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
+      <label htmlFor={id} className="text-sm font-semibold text-ink">
+        {label}
+        {required ? <span className="text-brick"> *</span> : null}
+      </label>
+      {children}
+      {error || hint ? (
+        <p id={`${id}-help`} className={cn('text-[13px]', error ? 'text-brick' : 'text-mute')}>
+          {error ?? hint}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+const aria = (id: string, hint?: string, error?: string) => ({
+  'aria-invalid': error ? true : undefined,
+  'aria-describedby': hint || error ? `${id}-help` : undefined,
+});
+
 export function Input({
   label,
   hint,
@@ -24,28 +60,12 @@ export function Input({
   className,
   ...props
 }: BaseProps & InputHTMLAttributes<HTMLInputElement>) {
-  const reactId = useId();
-  const id = props.id ?? `input-${reactId}`;
+  const auto = useId();
+  const id = props.id ?? auto;
   return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
-      <label htmlFor={id} className="text-sm font-medium text-ink">
-        {label}
-        {props.required ? <span className="text-clay-deep"> *</span> : null}
-      </label>
-      {hint ? <p className="text-xs text-ink-muted">{hint}</p> : null}
-      <input
-        id={id}
-        className={cn(control, error && 'border-clay-deep')}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-err` : undefined}
-        {...props}
-      />
-      {error ? (
-        <p id={`${id}-err`} className="text-xs font-semibold text-clay-deep">
-          {error}
-        </p>
-      ) : null}
-    </div>
+    <Shell {...{ id, label, hint, error, className }} required={props.required}>
+      <input {...props} id={id} className={control(error)} {...aria(id, hint, error)} />
+    </Shell>
   );
 }
 
@@ -56,28 +76,18 @@ export function Textarea({
   className,
   ...props
 }: BaseProps & TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  const reactId = useId();
-  const id = props.id ?? `textarea-${reactId}`;
+  const auto = useId();
+  const id = props.id ?? auto;
   return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
-      <label htmlFor={id} className="text-sm font-medium text-ink">
-        {label}
-        {props.required ? <span className="text-clay-deep"> *</span> : null}
-      </label>
-      {hint ? <p className="text-xs text-ink-muted">{hint}</p> : null}
+    <Shell {...{ id, label, hint, error, className }} required={props.required}>
       <textarea
-        id={id}
-        className={cn(control, 'min-h-28 resize-y leading-relaxed', error && 'border-clay-deep')}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-err` : undefined}
+        rows={4}
         {...props}
+        id={id}
+        className={cn(control(error), 'resize-y leading-relaxed')}
+        {...aria(id, hint, error)}
       />
-      {error ? (
-        <p id={`${id}-err`} className="text-xs font-semibold text-clay-deep">
-          {error}
-        </p>
-      ) : null}
-    </div>
+    </Shell>
   );
 }
 
@@ -89,38 +99,26 @@ export function Select({
   children,
   ...props
 }: BaseProps & SelectHTMLAttributes<HTMLSelectElement>) {
-  const reactId = useId();
-  const id = props.id ?? `select-${reactId}`;
+  const auto = useId();
+  const id = props.id ?? auto;
   return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
-      <label htmlFor={id} className="text-sm font-medium text-ink">
-        {label}
-      </label>
-      {hint ? <p className="text-xs text-ink-muted">{hint}</p> : null}
-      <select
-        id={id}
-        className={cn(
-          control,
-          'appearance-none bg-[right_1rem_center] pr-10',
-          error && 'border-clay-deep',
-        )}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-err` : undefined}
-        style={{
-          backgroundImage:
-            "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'><path d='M1 1.5 7 7.2 13 1.5' fill='none' stroke='%23512E2D' stroke-width='1.8' stroke-linecap='round'/></svg>\")",
-          backgroundRepeat: 'no-repeat',
-        }}
-        {...props}
-      >
-        {children}
-      </select>
-      {error ? (
-        <p id={`${id}-err`} className="text-xs font-semibold text-clay-deep">
-          {error}
-        </p>
-      ) : null}
-    </div>
+    <Shell {...{ id, label, hint, error, className }} required={props.required}>
+      <div className="relative">
+        <select
+          {...props}
+          id={id}
+          className={cn(control(error), 'appearance-none pr-10')}
+          {...aria(id, hint, error)}
+        >
+          {children}
+        </select>
+        <CaretDownIcon
+          size={16}
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-mute"
+        />
+      </div>
+    </Shell>
   );
 }
 
@@ -134,29 +132,100 @@ export function Checkbox({
   description?: ReactNode;
   error?: string;
 } & InputHTMLAttributes<HTMLInputElement>) {
-  const reactId = useId();
-  const id = props.id ?? `check-${reactId}`;
+  const auto = useId();
+  const id = props.id ?? auto;
   return (
-    <div className="flex flex-col gap-1">
+    <div>
       <div className="flex items-start gap-3">
         <input
+          {...props}
           id={id}
           type="checkbox"
-          className="mt-0.5 size-5 shrink-0 rounded-[2px] border border-ink/35 accent-[#512E2D]"
+          className="mt-0.5 size-5 shrink-0 accent-green"
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${id}-err` : undefined}
-          {...props}
+          aria-describedby={error ? `${id}-help` : undefined}
         />
-        <label htmlFor={id} className="text-sm leading-relaxed text-ink">
+        <label htmlFor={id} className="text-[15px] leading-snug text-ink">
           {label}
-          {description ? <span className="block text-xs text-ink-muted">{description}</span> : null}
+          {description ? (
+            <span className="mt-0.5 block text-[13px] text-mute">{description}</span>
+          ) : null}
         </label>
       </div>
       {error ? (
-        <p id={`${id}-err`} className="text-xs font-semibold text-clay-deep">
+        <p id={`${id}-help`} className="mt-1.5 text-[13px] text-brick">
           {error}
         </p>
       ) : null}
     </div>
   );
+}
+
+export function SearchField({
+  label,
+  className,
+  ...props
+}: { label: string } & InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <div className={cn('relative w-full sm:w-72', className)}>
+      <MagnifyingGlassIcon
+        size={18}
+        aria-hidden
+        className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-mute"
+      />
+      <input
+        type="search"
+        aria-label={label}
+        placeholder={label}
+        className={cn(control(), 'min-h-11 py-2 pl-10')}
+        {...props}
+      />
+    </div>
+  );
+}
+
+export function Switch({
+  checked,
+  onChange,
+  label,
+  disabled,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  label: string;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className="grid min-h-11 shrink-0 place-items-center disabled:opacity-60 sm:min-h-9"
+    >
+      <span
+        className={cn(
+          'flex h-6 w-10 items-center rounded-full p-[3px] transition-colors',
+          checked ? 'bg-green' : 'bg-field',
+        )}
+      >
+        <span
+          className={cn(
+            'size-[18px] rounded-full bg-white transition-transform',
+            checked && 'translate-x-4',
+          )}
+        />
+      </span>
+    </button>
+  );
+}
+
+export function FormError({ children }: { children: ReactNode }) {
+  return children ? (
+    <p role="alert" className="text-sm font-semibold text-brick">
+      {children}
+    </p>
+  ) : null;
 }

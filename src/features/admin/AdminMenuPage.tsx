@@ -1,12 +1,20 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import { PageHeader, ConfirmDelete, Th, Td } from '@/features/admin/AdminUI';
+import {
+  ConfirmDelete,
+  PageHeader,
+  Panel,
+  RowActions,
+  Table,
+  Td,
+  Tr,
+} from '@/features/admin/AdminUI';
 import { useToast } from '@/components/ui/Toast';
-import { Button } from '@/components/ui/Button';
-import { Input, Select } from '@/components/ui/Field';
+import { Button, IconButton } from '@/components/ui/Button';
+import { Input, Select, Switch } from '@/components/ui/Field';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
-import { BowlIcon, TrashIcon } from '@/components/ui/icons';
+import { TrashIcon } from '@phosphor-icons/react';
 import { rupiah } from '@/lib/format';
 import type { Menu } from '@/types/domain';
 
@@ -23,7 +31,8 @@ export function AdminMenuPage() {
   const menus = useQuery({ queryKey: ['menus'], queryFn: () => api.menus.list() });
 
   const create = useMutation({
-    mutationFn: () => api.menus.create({ name, category, price: Number(price), is_available: true }),
+    mutationFn: () =>
+      api.menus.create({ name, category, price: Number(price), is_available: true }),
     onSuccess: () => {
       toast.show('Menu ditambahkan.');
       setName('');
@@ -49,105 +58,96 @@ export function AdminMenuPage() {
 
   return (
     <div>
-      <PageHeader title="Menu" description="Harga dan ketersediaan yang tampil di halaman menu publik." />
+      <PageHeader
+        title="Menu"
+        description="Harga dan ketersediaan yang tampil di halaman menu publik."
+      />
 
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!name.trim() || Number(price) <= 0) {
-            toast.show('Nama dan harga wajib diisi.', 'gagal');
-            return;
-          }
-          create.mutate();
-        }}
-        className="card-flat mb-5 grid gap-3 p-4 sm:grid-cols-[1.4fr_1fr_0.8fr_auto] sm:items-end"
-      >
-        <Input label="Nama menu" value={name} onChange={(event) => setName(event.target.value)} required />
-        <Select label="Kategori" value={category} onChange={(event) => setCategory(event.target.value)}>
-          {categories.map((item) => (
-            <option key={item} value={item}>
-              {item}
-            </option>
-          ))}
-        </Select>
-        <Input
-          label="Harga (Rp)"
-          type="number"
-          min={1000}
-          step={1000}
-          value={price}
-          onChange={(event) => setPrice(event.target.value)}
-          required
-        />
-        <Button type="submit" disabled={create.isPending}>
-          {create.isPending ? 'Menyimpan' : 'Tambah'}
-        </Button>
-      </form>
+      <Panel className="mb-5">
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!name.trim() || Number(price) <= 0) {
+              toast.show('Nama dan harga wajib diisi.', 'gagal');
+              return;
+            }
+            create.mutate();
+          }}
+          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_0.8fr_auto] lg:items-end"
+        >
+          <Input
+            label="Nama menu"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            required
+          />
+          <Select
+            label="Kategori"
+            value={category}
+            onChange={(event) => setCategory(event.target.value)}
+          >
+            {categories.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </Select>
+          <Input
+            label="Harga (Rp)"
+            type="number"
+            min={1000}
+            step={1000}
+            value={price}
+            onChange={(event) => setPrice(event.target.value)}
+            required
+          />
+          <Button type="submit" busy={create.isPending} className="min-h-12">
+            Tambah menu
+          </Button>
+        </form>
+      </Panel>
 
       {menus.isPending ? <LoadingState label="Memuat menu" rows={6} /> : null}
-      {menus.isError ? <ErrorState description="Menu gagal dimuat." onRetry={() => void menus.refetch()} /> : null}
+      {menus.isError ? (
+        <ErrorState description="Menu gagal dimuat." onRetry={() => void menus.refetch()} />
+      ) : null}
       {menus.data && menus.data.length === 0 ? (
         <EmptyState
-          icon={<BowlIcon size={36} />}
           title="Menu masih kosong"
-          description="Tambahkan menu pertama lewat form di atas. Data ini yang tampil di halaman menu publik."
+          description="Tambahkan menu pertama lewat formulir di atas."
         />
       ) : null}
 
       {menus.data && menus.data.length > 0 ? (
-        <div className="card-flat overflow-x-auto">
-          <table className="w-full min-w-[32rem] border-collapse">
-            <thead>
-              <tr>
-                <Th>Nama</Th>
-                <Th>Kategori</Th>
-                <Th>Harga</Th>
-                <Th>Ketersediaan</Th>
-                <Th className="text-right">Aksi</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {menus.data.map((row) => (
-                <tr key={row.id}>
-                  <Td className="font-semibold">{row.name}</Td>
-                  <Td>{row.category}</Td>
-                  <Td className="tabular-nums">{rupiah(row.price)}</Td>
-                  <Td>
-                    <button
-                      type="button"
-                      onClick={() => toggle.mutate(row)}
-                      className={
-                        row.is_available
-                          ? 'rounded-[2px] bg-tosca px-3 py-1 text-xs font-bold text-ink'
-                          : 'rounded-[2px] bg-sand px-3 py-1 text-xs font-bold text-ink'
-                      }
-                    >
-                      {row.is_available ? 'Tersedia' : 'Habis'}
-                    </button>
-                  </Td>
-                  <Td>
-                    <div className="text-right">
-                      <Button
-                        variant="ghost"
-                        className="size-11 rounded-[2px] px-0!"
-                        onClick={() => setTarget(row)}
-                        aria-label={`Hapus ${row.name}`}
-                      >
-                        <TrashIcon size={17} />
-                      </Button>
-                    </div>
-                  </Td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Table head={['Nama', 'Kategori', 'Harga', 'Tersedia', '']} minWidth="38rem">
+          {menus.data.map((row) => (
+            <Tr key={row.id}>
+              <Td className="font-semibold">{row.name}</Td>
+              <Td>{row.category}</Td>
+              <Td className="whitespace-nowrap tabular-nums">{rupiah(row.price)}</Td>
+              <Td>
+                <Switch
+                  label={`${row.name} tersedia`}
+                  checked={row.is_available}
+                  onChange={() => toggle.mutate(row)}
+                />
+              </Td>
+              <Td>
+                <RowActions>
+                  <IconButton danger label={`Hapus ${row.name}`} onClick={() => setTarget(row)}>
+                    <TrashIcon size={18} />
+                  </IconButton>
+                </RowActions>
+              </Td>
+            </Tr>
+          ))}
+        </Table>
       ) : null}
 
       <ConfirmDelete
         open={Boolean(target)}
         title={target ? `Hapus ${target.name}?` : 'Hapus menu?'}
-        description="Menu akan hilang dari halaman publik."
+        description="Menu hilang dari halaman publik."
         busy={remove.isPending}
         onCancel={() => setTarget(null)}
         onConfirm={() => target && remove.mutate(target.id)}
