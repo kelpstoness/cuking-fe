@@ -40,6 +40,7 @@ export function ArticleDetailPage() {
     return (
       <div className="wrap py-14">
         <ErrorState
+          headingLevel="h1"
           title="Artikel tidak ditemukan"
           description="Alamatnya mungkin salah, atau artikelnya sudah ditarik."
           onRetry={() => void article.refetch()}

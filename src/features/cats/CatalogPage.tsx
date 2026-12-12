@@ -90,7 +90,7 @@ export function CatalogPage() {
           onChange={(value) => update('status', value)}
         />
         <SearchField
-          label="Cari nama kucing"
+          label="Cari kucing"
           value={query.q}
           onChange={(event) => update('q', event.target.value)}
         />
@@ -109,8 +109,9 @@ export function CatalogPage() {
         >
           <option value="semua">Semua usia</option>
           <option value="Kitten">Kitten</option>
+          {isMockMode ? null : <option value="Remaja">Remaja</option>}
           <option value="Dewasa">Dewasa</option>
-          <option value="Senior">Senior</option>
+          {isMockMode ? <option value="Senior">Senior</option> : null}
         </Select>
         <Select
           label="Jenis kelamin"
