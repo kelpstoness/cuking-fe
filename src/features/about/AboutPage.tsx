@@ -6,29 +6,18 @@ import { useSiteSettings } from '@/features/site/useSiteSettings';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Input, Textarea } from '@/components/ui/Field';
 import { useToast } from '@/components/ui/Toast';
+import { ChapterHead, PageHead } from '@/components/ui/Editorial';
 import { ClockIcon, InstagramIcon, StarIcon, WhatsAppIcon } from '@/components/ui/icons';
 import { waLink } from '@/lib/format';
-
-const alur = [
-  {
-    title: 'Cerita soal rumah',
-    body: 'Enam pertanyaan soal rumah dan kebiasaan. Keluar tiga kucing plus alasannya.',
-  },
-  {
-    title: 'Baca profil kucingnya',
-    body: 'Ada cerita, catatan kesehatan, sama status adopsinya.',
-  },
-  {
-    title: 'Kirim pengajuan',
-    body: 'Isi form dari halaman profil. Masuk ke panel pengelola.',
-  },
-  {
-    title: 'Ngobrol dan ketemu',
-    body: 'Pengelola WA buat atur jadwal ketemu.',
-  },
-];
+import { usePageMeta } from '@/lib/usePageMeta';
+import { adoptionSteps } from '@/lib/adoptionSteps';
 
 export function AboutPage() {
+  usePageMeta(
+    'Tentang Bilik Kucing, cat cafe di Beji, Depok',
+    'Cerita Bilik Kucing, asal kucing rescue di sini, batasan layanan, dan cara menghubungi pengelola.',
+  );
+
   const settings = useSiteSettings();
   const toast = useToast();
   const [name, setName] = useState('');
@@ -67,192 +56,269 @@ export function AboutPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <header className="max-w-3xl">
-        <h1 className="text-5xl text-brown sm:text-6xl">Tentang Bilik Kucing</h1>
-        <p className="mt-3 text-lg leading-relaxed text-brown-muted">
-          Buka sejak Januari 2023 di Kukusan, Beji. Kafe, sekaligus rumah singgah buat kucing rescue.
-        </p>
-      </header>
+    <div>
+      <div className="wrap py-10 sm:py-14">
+        <PageHead
+          label="Tentang"
+          title="Bilik Kucing"
+          description="Cat cafe dan rumah singgah untuk kucing rescue di Kukusan, Beji, Depok."
+        />
 
-      <div className="mt-8 grid items-start gap-8 lg:grid-cols-[1.1fr_0.9fr]">
-        <div className="flex flex-col gap-6 text-[1.02rem] leading-relaxed text-brown">
-          <section>
-            <h2 className="text-2xl text-brown">Kenapa ada website</h2>
-            <p className="mt-2">
-              Dulu menu, profil kucing, dan reservasi nyebar di Instagram sama WhatsApp. Sekarang semuanya di
-              sini.
+        <div className="mt-10 grid gap-10 md:grid-cols-12 md:gap-12">
+          <div className="flex flex-col gap-8 md:col-span-7">
+            <p className="dropcap text-lg leading-[1.75] text-ink">
+              Buka sejak Januari 2023 di Kukusan, Beji. Kafe ini lahir dari kebiasaan menampung
+              kucing yang ditemukan di jalan, lalu memberi mereka ruang untuk bertemu orang.
             </p>
-          </section>
-          <section>
-            <h2 className="text-2xl text-brown">Asal kucing di sini</h2>
-            <p className="mt-2">
-              Ada yang ketemu di jalan, ada yang diserahin pemilik lama, ada yang diselametin dari peternakan.
-              Sebagian tinggal permanen di kafe.
-            </p>
-          </section>
-          <section>
-            <h2 className="text-2xl text-brown">Batasan layanan</h2>
-            <p className="mt-2">
-              Nggak ada pembayaran di sini, dan kami nggak mantau kucing setelah diadopsi. Semua lewat
-              pengelola.
-            </p>
-          </section>
-          <div className="grid grid-cols-3 gap-3">
-            <img src="/media/cafe/interior-4.webp" alt="Ruang kafe Bilik Kucing" className="aspect-square w-full rounded-[14px] object-cover" />
-            <img src="/media/cats/tuna.webp" alt="Tuna" className="aspect-square w-full rounded-[14px] object-cover" />
-            <img src="/media/cafe/interior-2.webp" alt="Area tempat duduk" className="aspect-square w-full rounded-[14px] object-cover" />
+
+            <div>
+              <h2 className="text-2xl text-ink">Kenapa ada website</h2>
+              <p className="mt-2 leading-relaxed text-ink-muted">
+                Dulu menu, profil kucing, dan reservasi tersebar di Instagram dan WhatsApp. Sekarang
+                semuanya ada di satu tempat.
+              </p>
+            </div>
+            <div className="border-t border-ink/15 pt-6">
+              <h2 className="text-2xl text-ink">Asal kucing di sini</h2>
+              <p className="mt-2 leading-relaxed text-ink-muted">
+                Ada yang ditemukan di jalan, diserahkan pemilik lama, atau diselamatkan dari
+                peternakan. Sebagian tinggal permanen di kafe.
+              </p>
+            </div>
+            <div className="border-t border-ink/15 pt-6">
+              <h2 className="text-2xl text-ink">Batasan layanan</h2>
+              <p className="mt-2 leading-relaxed text-ink-muted">
+                Tidak ada pembayaran di situs ini, dan kami tidak memantau kucing setelah diadopsi.
+                Semua komunikasi lewat pengelola.
+              </p>
+            </div>
           </div>
-        </div>
 
-        <div className="card-flat flex flex-col gap-5 p-5">
-          <div>
-            <h2 className="text-2xl text-brown">Kontak</h2>
-            <dl className="mt-3 space-y-3 text-sm">
-              <div className="flex gap-3">
-                <img src="/illustrations/pin.webp" alt="" aria-hidden="true" className="mt-0.5 w-4 shrink-0" />
+          <div className="md:col-span-5">
+            <img
+              src="/media/cafe/interior-4.webp"
+              alt="Ruang kafe Bilik Kucing"
+              loading="lazy"
+              className="aspect-4/5 w-full rounded-[var(--radius-card)] object-cover"
+            />
+            <p className="mt-2.5 border-t border-ink/15 pt-2 text-xs text-ink-muted">
+              Ruang kafe, Kukusan, Beji.
+            </p>
+
+            <div className="mt-6 rounded-[var(--radius-card)] border border-ink/12 bg-paper p-5">
+              <h2 className="font-display text-2xl text-ink">Kontak</h2>
+              <dl className="mt-3 space-y-3 text-sm">
                 <div>
-                  <dt className="font-semibold text-brown">Alamat</dt>
-                  <dd className="text-brown-muted">
+                  <dt className="font-semibold text-ink">Alamat</dt>
+                  <dd className="mt-1 text-ink-muted">
                     <a
-                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${settings.data?.cafe_name ?? 'Bilik Kucing'} ${settings.data?.address ?? ''}`)}`}
+                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                        `${settings.data?.cafe_name ?? 'Bilik Kucing'} ${settings.data?.address ?? ''}`,
+                      )}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="underline decoration-brown/30 underline-offset-4 hover:text-brown"
+                      className="underline decoration-ink/30 underline-offset-4 hover:text-ink"
                     >
                       {settings.data?.address}
                     </a>
                   </dd>
                 </div>
-              </div>
-              <div className="flex gap-3">
-                <ClockIcon size={18} />
                 <div>
-                  <dt className="font-semibold text-brown">Jam buka</dt>
-                  <dd className="text-brown-muted">{settings.data?.opening_hours}</dd>
+                  <dt className="flex items-center gap-2 font-semibold text-ink">
+                    <ClockIcon size={18} /> Jam buka
+                  </dt>
+                  <dd className="mt-1 text-ink-muted">{settings.data?.opening_hours}</dd>
                 </div>
+              </dl>
+              <div className="mt-5 flex flex-wrap gap-2">
+                {settings.data ? (
+                  <a
+                    href={waLink(
+                      settings.data.whatsapp_number,
+                      'Halo Bilik Kucing, saya mau tanya sesuatu.',
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-field)] bg-ink px-4 text-sm font-semibold text-cream"
+                  >
+                    <WhatsAppIcon size={18} /> WhatsApp
+                  </a>
+                ) : null}
+                <a
+                  href={`https://instagram.com/${settings.data?.instagram_handle?.replace('@', '') ?? 'bilik.kucing'}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-field)] border border-ink/25 px-4 text-sm font-semibold text-ink hover:bg-cream"
+                >
+                  <InstagramIcon size={18} /> Instagram
+                </a>
               </div>
-            </dl>
+            </div>
           </div>
-          <img src="/illustrations/cloud.webp" alt="" aria-hidden="true" className="w-16 opacity-80" />
-          <div className="flex flex-wrap gap-2">
-            {settings.data ? (
-              <a
-                href={waLink(settings.data.whatsapp_number, 'Halo Bilik Kucing, saya mau tanya sesuatu.')}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-field)] bg-brown px-4 text-sm font-semibold text-cream"
-              >
-                <WhatsAppIcon size={18} /> WhatsApp
-              </a>
-            ) : null}
-            <a
-              href={`https://instagram.com/${settings.data?.instagram_handle?.replace('@', '') ?? 'bilik.kucing'}`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-field)] border border-brown/25 px-4 text-sm font-semibold text-brown hover:bg-cream"
-            >
-              <InstagramIcon size={18} /> Instagram
-            </a>
-          </div>
+        </div>
+
+        <div className="mt-12 grid grid-cols-12 items-start gap-3 border-t border-ink/15 pt-6">
+          <figure className="col-span-5">
+            <img
+              src="/media/cafe/interior-2.webp"
+              alt="Meja panjang di ruang utama"
+              loading="lazy"
+              className="aspect-4/5 w-full rounded-[var(--radius-card)] object-cover"
+            />
+            <figcaption className="mt-2 text-xs text-ink-muted">
+              Meja panjang di ruang utama.
+            </figcaption>
+          </figure>
+          <figure className="col-span-4 mt-8">
+            <img
+              src="/media/cafe/hero-interior.webp"
+              alt="Tanaman dan meja di Bilik Kucing"
+              loading="lazy"
+              className="aspect-3/4 w-full rounded-[var(--radius-card)] object-cover"
+            />
+            <figcaption className="mt-2 text-xs text-ink-muted">
+              Sudut tanaman di dekat jendela.
+            </figcaption>
+          </figure>
+          <figure className="col-span-3 mt-16">
+            <img
+              src="/media/menu/drink-2.webp"
+              alt="Kopi di cup Bilik Kucing"
+              loading="lazy"
+              className="aspect-2/3 w-full rounded-[var(--radius-card)] object-cover"
+            />
+            <figcaption className="mt-2 text-xs text-ink-muted">Kopi rumahan.</figcaption>
+          </figure>
         </div>
       </div>
 
-      <section className="mt-14">
-        <h2 className="text-4xl text-brown">Alur adopsi</h2>
-        <ol className="mt-6 grid gap-5 sm:grid-cols-2">
-          {alur.map((item, index) => (
-            <li key={item.title} className="rounded-[var(--radius-card)] border border-brown/15 bg-paper p-5">
-              <span className="grid size-8 place-items-center rounded-full bg-tosca text-sm font-bold text-brown">
-                {index + 1}
-              </span>
-              <h3 className="mt-3 text-xl text-brown">{item.title}</h3>
-              <p className="mt-1 text-sm leading-relaxed text-brown-muted">{item.body}</p>
-            </li>
-          ))}
-        </ol>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <ButtonLink to="/kuis">Mulai dari kuis</ButtonLink>
-          <ButtonLink to="/kucing" variant="link">
-            Lihat kucing dulu
-          </ButtonLink>
+      <section className="bg-tosca-soft">
+        <div className="wrap py-14 sm:py-20">
+          <ChapterHead
+            id="alur"
+            number="02"
+            label="Alur adopsi"
+            title="Lima langkah, dari melihat sampai bertemu"
+            description="Ditulis sekali di sini supaya tidak ada dua versi cerita."
+            action={
+              <ButtonLink to="/kuis" size="sm">
+                Mulai dari kuis
+              </ButtonLink>
+            }
+          />
+
+          <ol className="mt-10 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-5">
+            {adoptionSteps.map((langkah) => (
+              <li key={langkah.nomor} className="border-t border-ink/30 pt-4">
+                <p className="font-display text-3xl leading-none text-tosca-deep">
+                  {langkah.nomor}
+                </p>
+                <h3 className="mt-3 text-lg font-bold text-ink">{langkah.judul}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-ink/80">{langkah.isi}</p>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
-      {shelter.data ? (
-        <section className="mt-14 grid gap-6 rounded-[var(--radius-card)] bg-tosca-soft p-6 sm:p-8 md:grid-cols-[0.8fr_1.2fr] md:items-center">
-          <img
-            src={shelter.data.photo_url ?? '/media/cafe/interior-2.webp'}
-            alt={shelter.data.name}
-            className="aspect-4/3 w-full rounded-[14px] object-cover"
-          />
+      <div className="wrap py-14 sm:py-20">
+        {shelter.data ? (
+          <section className="grid overflow-hidden rounded-[var(--radius-card)] bg-paper md:grid-cols-[0.85fr_1.15fr]">
+            <img
+              src={shelter.data.photo_url ?? '/media/cafe/interior-2.webp'}
+              alt={shelter.data.name}
+              loading="lazy"
+              className="h-56 w-full object-cover md:h-full md:min-h-80"
+            />
+            <div className="flex flex-col justify-center gap-3 p-6 sm:p-10">
+              <p className="text-xs font-semibold text-tosca-deep">Titipan dari shelter</p>
+              <h2 className="display-lg text-ink">{shelter.data.name}</h2>
+              <p className="max-w-md text-sm leading-relaxed text-ink">{shelter.data.story}</p>
+              <p className="text-sm text-ink-muted">{shelter.data.contact_info}</p>
+              <p className="mt-1 text-xs text-tosca-deep">
+                Kucing titipan tinggal di foster home sampai ada yang mengadopsi.
+              </p>
+            </div>
+          </section>
+        ) : null}
+
+        <section
+          className="mt-14 grid gap-8 rounded-[var(--radius-card)] border border-ink/12 bg-paper p-6 sm:p-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14"
+          id="ulasan"
+        >
           <div>
-            <h2 className="text-3xl text-brown">Titipan dari shelter</h2>
-            <p className="mt-2 font-semibold text-tosca-deep">{shelter.data.name}</p>
-            <p className="mt-2 text-sm leading-relaxed text-brown">{shelter.data.story}</p>
-            <p className="mt-2 text-sm text-brown-muted">{shelter.data.contact_info}</p>
+            <h2 className="display-lg text-ink">Beri penilaian</h2>
+            <p className="mt-3 max-w-sm text-ink-muted">
+              Beri tahu kami apa yang perlu diperbaiki. Ulasan tidak ditampilkan di halaman ini.
+            </p>
+            <p className="mt-4 max-w-sm text-sm text-ink-muted">
+              Catatan dibaca pengelola sebelum membuka kafe, dan dipakai untuk memperbaiki menu atau
+              pelayanan.
+            </p>
+          </div>
+
+          <div>
+            {sent ? (
+              <div className="rounded-[var(--radius-card)] border border-tosca-deep/30 bg-tosca-soft p-5">
+                <p className="font-semibold text-ink">Ulasanmu sudah masuk.</p>
+                <p className="mt-1 text-sm text-ink">
+                  Terima kasih. Kalau ada yang mendesak, chat WhatsApp pengelola.
+                </p>
+                <Button variant="ghost" className="mt-3 px-0!" onClick={() => setSent(false)}>
+                  Kirim ulasan lain
+                </Button>
+              </div>
+            ) : (
+              <form onSubmit={sendFeedback} className="flex flex-col gap-4" noValidate>
+                <Input
+                  label="Nama"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder="Boleh nama panggilan"
+                />
+                <fieldset>
+                  <legend className="text-sm font-semibold text-ink">Rating</legend>
+                  <div className="mt-1.5 flex gap-1">
+                    {[1, 2, 3, 4, 5].map((value) => (
+                      <button
+                        key={value}
+                        type="button"
+                        onClick={() => setRating(value)}
+                        aria-label={`Beri ${value} bintang`}
+                        aria-pressed={rating === value}
+                        className={
+                          value <= rating
+                            ? 'grid size-11 place-items-center rounded-full text-orange-deep'
+                            : 'grid size-11 place-items-center rounded-full text-ink/30 hover:text-ink/60'
+                        }
+                      >
+                        <StarIcon size={26} />
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+                <Textarea
+                  label="Catatan"
+                  value={comment}
+                  onChange={(event) => setComment(event.target.value)}
+                  placeholder="Menu, pelayanan, atau suasana kafe"
+                />
+                <Button type="submit" disabled={sending}>
+                  {sending ? 'Mengirim' : 'Kirim ulasan'}
+                </Button>
+              </form>
+            )}
           </div>
         </section>
-      ) : null}
 
-      <section className="mt-14 max-w-2xl" id="ulasan">
-        <h2 className="text-4xl text-brown">Kasih nilai</h2>
-        <p className="mt-2 text-brown-muted">
-          Buat kami tahu apa yang perlu dibenerin. Ulasan nggak tampil di sini.
+        <p className="mt-10 text-sm text-ink-muted">
+          Punya pertanyaan soal adopsi?{' '}
+          <Link to="/artikel" className="underline underline-offset-4">
+            Cek artikelnya
+          </Link>
+          . Sebagian besar pertanyaan sudah dijawab di sana.
         </p>
-
-        {sent ? (
-          <div className="mt-5 rounded-[var(--radius-card)] border border-tosca-deep/30 bg-tosca-soft p-5">
-            <p className="font-semibold text-brown">Ulasanmu sudah masuk.</p>
-            <p className="mt-1 text-sm text-brown">Makasih. Kalau ada yang urgent, chat WA aja.</p>
-            <Button variant="ghost" className="mt-3 px-0" onClick={() => setSent(false)}>
-              Kirim ulasan lain
-            </Button>
-          </div>
-        ) : (
-          <form onSubmit={sendFeedback} className="card-flat mt-5 flex flex-col gap-4 p-5">
-            <Input label="Nama" value={name} onChange={(event) => setName(event.target.value)} placeholder="Boleh nama panggilan" />
-            <fieldset>
-              <legend className="text-sm font-semibold text-brown">Rating</legend>
-              <div className="mt-1.5 flex gap-1">
-                {[1, 2, 3, 4, 5].map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    onClick={() => setRating(value)}
-                    aria-label={`Beri ${value} bintang`}
-                    aria-pressed={rating === value}
-                    className={
-                      value <= rating
-                        ? 'grid size-11 place-items-center rounded-full text-orange-deep'
-                        : 'grid size-11 place-items-center rounded-full text-brown/30 hover:text-brown/60'
-                    }
-                  >
-                    <StarIcon size={26} />
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-            <Textarea
-              label="Catatan"
-              value={comment}
-              onChange={(event) => setComment(event.target.value)}
-              placeholder="Menu, pelayanan, atau suasana kafe"
-            />
-            <Button type="submit" disabled={sending}>
-              {sending ? 'Mengirim' : 'Kirim ulasan'}
-            </Button>
-          </form>
-        )}
-      </section>
-
-      <p className="mt-10 text-xs text-brown-muted">
-        Punya pertanyaan soal adopsi?{' '}
-        <Link to="/artikel" className="underline underline-offset-4">
-          Cek artikelnya
-        </Link>
-        , biasanya udah dijawab di sana.
-      </p>
+      </div>
     </div>
   );
 }

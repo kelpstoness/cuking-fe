@@ -448,7 +448,7 @@ export const settingsSeed: SiteSettings = {
     'Cat cafe dan eatery di Kukusan, Beji, Depok. Ngopi, main dengan kucing, atau cari kucing yang cocok buat diadopsi.',
   hero_image_url: '/media/cafe/hero-people.webp',
   address: 'Jl. K.H.M. Usman No.80A, Kukusan, Beji, Depok',
-  opening_hours: 'Selasa sampai Minggu, Senin tutup',
+  opening_hours: 'Selasa sampai Minggu, 12.00 sampai 21.00, Senin tutup',
   whatsapp_number: '628990819994',
   instagram_handle: '@bilik.kucing',
   default_meta_title: 'Bilik Kucing, cat cafe dan program adopsi di Depok',

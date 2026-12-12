@@ -103,7 +103,7 @@ export function AdminArticleEditorPage() {
         title={editing ? 'Ubah artikel' : 'Tulis artikel'}
         description="Pisahkan paragraf dengan satu baris kosong. Format tebal dan tautan belum didukung."
         action={
-          <Link to="/admin/artikel" className="text-sm font-semibold text-brown underline underline-offset-4">
+          <Link to="/admin/artikel" className="text-sm font-semibold text-ink underline underline-offset-4">
             Kembali
           </Link>
         }

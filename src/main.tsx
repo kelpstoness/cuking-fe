@@ -14,7 +14,13 @@ onlineManager.setOnline(navigator.onLine);
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      retry: 1,
+      // Error 4xx tidak akan berubah kalau diulang, jadi langsung tampilkan
+      // state gagal. Hanya gangguan sementara yang layak dicoba sekali lagi.
+      retry: (jumlah, error) => {
+        const status = (error as { status?: number }).status;
+        if (status && status >= 400 && status < 500) return false;
+        return jumlah < 1;
+      },
       refetchOnWindowFocus: false,
       staleTime: 30_000,
       // Jangan biarkan query menggantung saat browser melaporkan offline:

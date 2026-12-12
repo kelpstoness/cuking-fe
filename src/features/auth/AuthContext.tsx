@@ -11,7 +11,9 @@ interface AuthState {
   register: (payload: { full_name: string; email: string; password: string }) => Promise<User>;
   googleLogin: (idToken: string) => Promise<User>;
   logout: () => Promise<void>;
-  updateProfile: (payload: Partial<Pick<User, 'full_name' | 'whatsapp_number' | 'city_or_address'>>) => Promise<User>;
+  updateProfile: (
+    payload: Partial<Pick<User, 'full_name' | 'whatsapp_number' | 'city_or_address'>>,
+  ) => Promise<User>;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -52,17 +54,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // Token yang ditolak API (401) membuat sesi lokal ikut berakhir, supaya
+  // pengguna tidak tertahan di halaman yang terus gagal memuat data.
+  useEffect(() => {
+    const onUnauthorized = () => setUser(null);
+    window.addEventListener('cuking:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('cuking:unauthorized', onUnauthorized);
+  }, []);
+
   const login = useCallback(async (email: string, password: string) => {
     const result = await api.auth.login(email, password);
     setUser(result.user);
     return result.user;
   }, []);
 
-  const register = useCallback(async (payload: { full_name: string; email: string; password: string }) => {
-    const result = await api.auth.register(payload);
-    setUser(result.user);
-    return result.user;
-  }, []);
+  const register = useCallback(
+    async (payload: { full_name: string; email: string; password: string }) => {
+      const result = await api.auth.register(payload);
+      setUser(result.user);
+      return result.user;
+    },
+    [],
+  );
 
   const googleLogin = useCallback(async (idToken: string) => {
     const result = await api.auth.googleLogin(idToken);

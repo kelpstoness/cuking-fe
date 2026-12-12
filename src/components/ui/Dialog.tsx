@@ -61,7 +61,7 @@ export function Dialog({ open, onClose, title, description, children, footer, si
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6">
       <div
-        className="absolute inset-0 bg-brown/45"
+        className="absolute inset-0 bg-ink/45"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -78,21 +78,21 @@ export function Dialog({ open, onClose, title, description, children, footer, si
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 id="dialog-title" className="text-2xl text-brown">
+            <h2 id="dialog-title" className="text-2xl text-ink">
               {title}
             </h2>
-            {description ? <p className="mt-1 text-sm text-brown-muted">{description}</p> : null}
+            {description ? <p className="mt-1 text-sm text-ink-muted">{description}</p> : null}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup dialog"
-            className="-mr-1 -mt-1 grid size-11 place-items-center rounded-full text-brown hover:bg-sand"
+            className="-mr-1 -mt-1 grid size-11 place-items-center rounded-full text-ink hover:bg-sand"
           >
             <CloseIcon size={18} />
           </button>
         </div>
-        <div className="mt-4 text-sm text-brown">{children}</div>
+        <div className="mt-4 text-sm text-ink">{children}</div>
         {footer ? <div className="mt-6 flex flex-wrap justify-end gap-2">{footer}</div> : null}
       </div>
     </div>

@@ -96,11 +96,11 @@ export function AdminPromoPage() {
       {promos.data && promos.data.length > 0 ? (
         <ul className="grid gap-4 sm:grid-cols-2">
           {promos.data.map((row) => (
-            <li key={row.id} className="overflow-hidden rounded-[10px] border border-brown/12 bg-paper">
+            <li key={row.id} className="overflow-hidden rounded-[10px] border border-ink/12 bg-paper">
               <img src={row.image_url} alt="" className="aspect-video w-full object-cover" />
               <div className="p-4">
-                <p className="font-semibold text-brown">{row.title}</p>
-                <p className="mt-1 text-xs text-brown-muted">
+                <p className="font-semibold text-ink">{row.title}</p>
+                <p className="mt-1 text-xs text-ink-muted">
                   {tanggal(row.start_date)} sampai {tanggal(row.end_date)}
                 </p>
                 <div className="mt-3 flex items-center gap-2">
@@ -109,15 +109,15 @@ export function AdminPromoPage() {
                     onClick={() => toggle.mutate(row)}
                     className={
                       row.is_active
-                        ? 'min-h-10 rounded-[4px] bg-tosca px-3 text-xs font-bold text-brown'
-                        : 'min-h-10 rounded-[4px] bg-sand px-3 text-xs font-bold text-brown'
+                        ? 'min-h-10 rounded-[2px] bg-tosca px-3 text-xs font-bold text-ink'
+                        : 'min-h-10 rounded-[2px] bg-sand px-3 text-xs font-bold text-ink'
                     }
                   >
                     {row.is_active ? 'Aktif' : 'Nonaktif'}
                   </button>
                   <Button
                     variant="ghost"
-                    className="ml-auto size-11 rounded-full px-0"
+                    className="ml-auto size-11 rounded-full px-0!"
                     onClick={() => setTarget(row)}
                     aria-label={`Hapus promo ${row.title}`}
                   >

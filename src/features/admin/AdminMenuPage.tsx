@@ -118,8 +118,8 @@ export function AdminMenuPage() {
                       onClick={() => toggle.mutate(row)}
                       className={
                         row.is_available
-                          ? 'rounded-full bg-tosca px-3 py-1 text-xs font-bold text-brown'
-                          : 'rounded-full bg-sand px-3 py-1 text-xs font-bold text-brown'
+                          ? 'rounded-[2px] bg-tosca px-3 py-1 text-xs font-bold text-ink'
+                          : 'rounded-[2px] bg-sand px-3 py-1 text-xs font-bold text-ink'
                       }
                     >
                       {row.is_available ? 'Tersedia' : 'Habis'}
@@ -129,7 +129,7 @@ export function AdminMenuPage() {
                     <div className="text-right">
                       <Button
                         variant="ghost"
-                        className="size-11 rounded-full px-0"
+                        className="size-11 rounded-[2px] px-0!"
                         onClick={() => setTarget(row)}
                         aria-label={`Hapus ${row.name}`}
                       >

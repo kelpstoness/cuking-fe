@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { quizStore } from '@/features/quiz/quizStore';
 import type { UserPreferencePayload } from '@/types/domain';
 import { cn } from '@/lib/cn';
+import { usePageMeta } from '@/lib/usePageMeta';
 
 type StepKey = keyof UserPreferencePayload;
 
@@ -20,7 +21,12 @@ const steps: Step[] = [
   {
     key: 'living_condition',
     question: 'Tinggal di mana?',
-    options: ['Rumah sendiri', 'Rumah orang tua', 'Kos atau apartemen kecil', 'Kontrak, bisa pindah'],
+    options: [
+      'Rumah sendiri',
+      'Rumah orang tua',
+      'Kos atau apartemen kecil',
+      'Kontrak, bisa pindah',
+    ],
   },
   {
     key: 'allergy_status',
@@ -29,12 +35,12 @@ const steps: Step[] = [
   },
   {
     key: 'family_permission',
-    question: 'Penghuni rumah udah setuju?',
+    question: 'Penghuni rumah sudah setuju?',
     options: ['Sudah dapat izin', 'Masih diskusi', 'Belum dibicarakan'],
   },
   {
     key: 'daily_free_time',
-    question: 'Waktu luang di rumah?',
+    question: 'Berapa waktu luangmu di rumah?',
     options: ['Kurang dari 2 jam', '2 sampai 4 jam', 'Lebih dari 4 jam'],
   },
   {
@@ -44,7 +50,7 @@ const steps: Step[] = [
   },
   {
     key: 'preferred_traits',
-    question: 'Sifat yang kamu mau?',
+    question: 'Sifat seperti apa yang kamu cari?',
     helper: 'Boleh pilih lebih dari satu.',
     options: ['Ramah', 'Manja', 'Kalem', 'Pemalu', 'Suka Bermain', 'Soliter', 'Vokal', 'Rakus'],
     multi: true,
@@ -61,6 +67,11 @@ const initial: UserPreferencePayload = {
 };
 
 export function QuizPage() {
+  usePageMeta(
+    'Kuis kecocokan kucing, Bilik Kucing',
+    'Enam pertanyaan soal rumah dan kebiasaan. Hasilnya tiga kucing yang paling cocok, dipakai pengelola sebagai bahan obrolan.',
+  );
+
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<UserPreferencePayload>(initial);
   const [error, setError] = useState<string | null>(null);
@@ -85,12 +96,11 @@ export function QuizPage() {
             : [...current, option],
         };
       }
-      return { ...prev, [step.key]: option } as UserPreferencePayload;
+      return { ...prev, [step.key]: option };
     });
   };
 
   const next = async () => {
-    if (!filled) return;
     if (index < steps.length - 1) {
       setIndex(index + 1);
       return;
@@ -110,83 +120,128 @@ export function QuizPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <p className="text-sm text-brown-muted">
-        Pertanyaan {progress} dari {steps.length}
-      </p>
-      <h1 className="mt-2 text-4xl text-brown sm:text-5xl">Ceritain rumah kamu</h1>
-      <p className="mt-3 text-brown-muted">
-        Buat nyocokin sama kucingnya. Nggak perlu akun, dan nggak ada nilai.
-      </p>
+    <div className="wrap py-10 sm:py-16">
+      <div className="mx-auto grid max-w-5xl overflow-hidden rounded-[var(--radius-card)] border border-ink/12 bg-paper lg:grid-cols-[0.85fr_1.15fr]">
+        <aside className="hidden flex-col bg-tosca-deep lg:flex">
+          <div className="p-8 pb-0">
+            <p className="chapter text-cream/75">
+              <span className="chapter-num text-sand">Kuis</span>
+              Dua menit
+            </p>
+            <p className="display-lg mt-4 text-cream">Cerita soal rumahmu</p>
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-cream/85">
+              Enam pertanyaan soal tempat tinggal, waktu, dan pengalaman dengan kucing. Hasilnya
+              dipakai pengelola sebagai bahan obrolan, bukan penilaian otomatis.
+            </p>
+          </div>
+          <div className="relative mt-6 min-h-48 flex-1 overflow-hidden">
+            <img
+              src="/media/cats/micah-960.webp"
+              alt="Micah, kucing di Bilik Kucing"
+              className="absolute inset-0 size-full object-cover object-[50%_45%]"
+            />
+          </div>
+          <p className="px-8 py-4 text-xs text-cream/70">Bilik Kucing, Kukusan, Beji.</p>
+        </aside>
 
-      <div className="card-flat mt-6 p-6 sm:p-8">
-        <h2 id="pertanyaan" className="text-2xl text-brown sm:text-3xl">
-          {step.question}
-        </h2>
-        {step.helper ? <p className="mt-1 text-sm text-brown-muted">{step.helper}</p> : null}
+        <div className="flex flex-col p-6 sm:p-9">
+          <div className="flex items-baseline justify-between gap-4">
+            <p className="text-xs font-semibold text-ink-muted">
+              Pertanyaan {progress} dari {steps.length}
+            </p>
+            <p className="hidden text-xs text-ink-muted sm:block">Sekitar 2 menit</p>
+          </div>
 
-        <div className="mt-5 flex flex-col gap-2.5" role={step.multi ? 'group' : 'radiogroup'} aria-labelledby="pertanyaan">
-          {step.options.map((option) => {
-            const checked = Array.isArray(value) ? value.includes(option) : value === option;
-            return (
-              <button
-                key={option}
-                type="button"
-                role={step.multi ? 'checkbox' : 'radio'}
-                aria-checked={checked}
-                onClick={() => choose(option)}
-                className={cn(
-                  'flex min-h-12 items-center gap-3 rounded-[var(--radius-field)] border px-4 py-3 text-left text-[0.95rem] font-semibold transition-colors',
-                  checked
-                    ? 'border-tosca-deep bg-tosca-soft text-brown'
-                    : 'border-brown/20 bg-paper text-brown hover:border-brown/40',
-                )}
-              >
-                <span
+          <div
+            className="mt-2.5 h-1 w-full overflow-hidden rounded-full bg-ink/10"
+            role="progressbar"
+            aria-valuenow={progress}
+            aria-valuemin={1}
+            aria-valuemax={steps.length}
+            aria-label={`Pertanyaan ${progress} dari ${steps.length}`}
+          >
+            <div
+              className="h-full bg-tosca-deep transition-[width] duration-300"
+              style={{ width: `${(progress / steps.length) * 100}%` }}
+            />
+          </div>
+
+          <h1 id="pertanyaan" className="display-lg mt-8 text-ink">
+            {step.question}
+          </h1>
+          {step.helper ? <p className="mt-2 text-sm text-ink-muted">{step.helper}</p> : null}
+
+          <div
+            className="mt-6 grid gap-2.5 sm:grid-cols-2"
+            role={step.multi ? 'group' : 'radiogroup'}
+            aria-labelledby="pertanyaan"
+          >
+            {step.options.map((option) => {
+              const checked = Array.isArray(value) ? value.includes(option) : value === option;
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  role={step.multi ? 'checkbox' : 'radio'}
+                  aria-checked={checked}
+                  onClick={() => choose(option)}
                   className={cn(
-                    'grid size-5 shrink-0 place-items-center border-2',
-                    step.multi ? 'rounded-[6px]' : 'rounded-full',
-                    checked ? 'border-tosca-deep bg-tosca-deep' : 'border-brown/35',
+                    'flex min-h-14 items-center gap-3 rounded-[var(--radius-field)] border px-4 py-3 text-left text-base font-semibold transition-colors',
+                    checked
+                      ? 'border-tosca-deep bg-tosca-soft text-ink'
+                      : 'border-ink/20 bg-page text-ink hover:border-ink/45',
                   )}
-                  aria-hidden="true"
                 >
-                  {checked ? <span className="size-2 rounded-full bg-cream" /> : null}
-                </span>
-                {option}
-              </button>
-            );
-          })}
-        </div>
+                  <span
+                    className={cn(
+                      'grid size-5 shrink-0 place-items-center border-2',
+                      step.multi ? 'rounded-[2px]' : 'rounded-full',
+                      checked ? 'border-tosca-deep bg-tosca-deep' : 'border-ink/35',
+                    )}
+                    aria-hidden="true"
+                  >
+                    {checked ? <span className="size-2 rounded-full bg-cream" /> : null}
+                  </span>
+                  {option}
+                </button>
+              );
+            })}
+          </div>
 
-        {error ? (
-          <p role="alert" className="mt-4 text-sm font-semibold text-clay-deep">
-            {error}
-          </p>
-        ) : null}
+          {error ? (
+            <p role="alert" className="mt-4 text-sm font-semibold text-clay-deep">
+              {error}
+            </p>
+          ) : null}
 
-        <div className="mt-7 flex items-center justify-between gap-3">
-          {index > 0 ? (
-            <Button variant="ghost" onClick={() => setIndex(index - 1)}>
-              Kembali
-            </Button>
-          ) : (
-            <span />
-          )}
-          <div className="flex items-center gap-3">
-            {!filled ? (
-              <p className="text-xs text-brown-muted">
-                {step.multi ? 'Pilih minimal satu.' : 'Pilih satu buat lanjut.'}
-              </p>
-            ) : null}
-            <Button onClick={() => void next()} disabled={submitting || !filled}>
-              {submitting ? 'Mencari yang cocok' : index === steps.length - 1 ? 'Lihat kucingnya' : 'Lanjut'}
-            </Button>
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-ink/12 pt-5">
+            {index > 0 ? (
+              <Button variant="ghost" onClick={() => setIndex(index - 1)}>
+                Kembali
+              </Button>
+            ) : (
+              <span />
+            )}
+            <div className="flex items-center gap-3">
+              {!filled ? (
+                <p className="hidden text-xs text-ink-muted sm:block">
+                  {step.multi ? 'Pilih minimal satu.' : 'Pilih satu untuk lanjut.'}
+                </p>
+              ) : null}
+              <Button onClick={() => void next()} disabled={submitting || !filled}>
+                {submitting
+                  ? 'Mencari yang cocok'
+                  : index === steps.length - 1
+                    ? 'Lihat kucingnya'
+                    : 'Lanjut'}
+              </Button>
+            </div>
           </div>
         </div>
       </div>
 
-      <p className="mt-4 text-xs text-brown-muted">
-        Jawabanmu cuma buat nyocokin sama kucing, nggak dibagikan ke siapa-siapa.
+      <p className="mx-auto mt-4 max-w-5xl text-xs text-ink-muted">
+        Jawabanmu hanya dipakai untuk mencocokkan kucing, tidak dibagikan ke pihak lain.
       </p>
     </div>
   );

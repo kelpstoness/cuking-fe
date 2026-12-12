@@ -13,6 +13,7 @@ import { Checkbox, Input, Select, Textarea } from '@/components/ui/Field';
 import { ErrorState, LoadingState } from '@/components/ui/States';
 import { CheckIcon, WhatsAppIcon } from '@/components/ui/icons';
 import { waLink } from '@/lib/format';
+import { useNoIndex } from '@/lib/usePageMeta';
 import type { AdoptionApplication } from '@/types/domain';
 
 const schema = z.object({
@@ -37,6 +38,7 @@ const housingOptions = [
 ];
 
 export function AdoptionPage() {
+  useNoIndex();
   const { catId } = useParams();
   const cat = useCat(catId);
   const { user } = useAuth();
@@ -82,16 +84,19 @@ export function AdoptionPage() {
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-16 text-center sm:px-6">
-        <h1 className="text-4xl text-brown">Masuk dulu sebelum mengajukan</h1>
-        <p className="mt-3 text-brown-muted">
-          Pengajuan adopsi butuh akun supaya pengelola bisa menghubungimu dan kamu bisa memantau statusnya.
-        </p>
-        <div className="mt-6 flex justify-center gap-3">
-          <ButtonLink to={`/masuk?lanjut=/adopsi/${catId}`}>Masuk</ButtonLink>
-          <ButtonLink to={`/daftar?lanjut=/adopsi/${catId}`} variant="link">
-            Buat akun
-          </ButtonLink>
+      <div className="wrap py-16">
+        <div className="mx-auto max-w-xl text-center">
+          <h1 className="text-4xl text-ink">Masuk dulu sebelum mengajukan</h1>
+          <p className="mt-3 text-ink-muted">
+            Pengajuan adopsi membutuhkan akun supaya pengelola bisa menghubungimu dan kamu bisa
+            memantau statusnya.
+          </p>
+          <div className="mt-6 flex justify-center gap-3">
+            <ButtonLink to={`/masuk?lanjut=/adopsi/${catId}`}>Masuk</ButtonLink>
+            <ButtonLink to={`/daftar?lanjut=/adopsi/${catId}`} variant="link">
+              Buat akun
+            </ButtonLink>
+          </div>
         </div>
       </div>
     );
@@ -121,15 +126,18 @@ export function AdoptionPage() {
 
   if (created) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-14 sm:px-6">
-        <div className="card-flat p-6 text-center sm:p-9">
-          <div className="mx-auto grid size-14 place-items-center rounded-full bg-tosca text-brown">
+      <div className="wrap py-14 sm:py-20">
+        <div className="mx-auto max-w-2xl rounded-[var(--radius-card)] border border-ink/12 bg-paper p-6 text-center sm:p-10">
+          <div className="mx-auto grid size-14 place-items-center rounded-full bg-tosca text-ink">
             <CheckIcon size={26} />
           </div>
-          <h1 className="mt-4 text-4xl text-brown">Pengajuan terkirim</h1>
-          <p className="mt-3 text-brown-muted">
-            Pengajuan buat {data.name} udah masuk, status <strong>{created.status}</strong>. Pengelola bakal WA
-            ke {created.whatsapp_number}.
+          <h1 className="display-xl mt-5 text-ink">Pengajuan sudah masuk</h1>
+          <p className="mt-3 text-ink-muted">
+            Pengajuan untuk {data.name} diterima dengan status <strong>{created.status}</strong>.
+            Pengelola akan menghubungi {created.whatsapp_number} dalam beberapa hari kerja.
+          </p>
+          <p className="mt-2 text-sm text-ink-muted">
+            Ini belum keputusan adopsi. Pengelola akan mengobrol dulu sebelum melanjutkan.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             {settings.data ? (
@@ -140,7 +148,7 @@ export function AdoptionPage() {
                 )}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-field)] bg-brown px-4 text-sm font-semibold text-cream"
+                className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-field)] bg-ink px-4 text-sm font-semibold text-cream"
               >
                 <WhatsAppIcon size={18} /> Kabari pengelola
               </a>
@@ -154,94 +162,133 @@ export function AdoptionPage() {
     );
   }
 
+  const photo = data.photos.find((item) => item.is_primary)?.photo_url ?? data.photos[0]?.photo_url;
+
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <Link to={`/kucing/${data.id}`} className="text-sm font-semibold text-brown hover:underline">
+    <div className="wrap py-8 sm:py-12">
+      <Link
+        to={`/kucing/${data.id}`}
+        className="inline-flex min-h-11 items-center text-sm font-semibold text-ink hover:underline"
+      >
         Kembali ke profil {data.name}
       </Link>
-      <h1 className="mt-3 text-4xl text-brown sm:text-5xl">Ajukan adopsi {data.name}</h1>
-      <p className="mt-3 text-brown-muted">
-        Empat isian. Pengelola balas lewat WA, biasanya satu sampai tiga hari.
-      </p>
 
-      {quiz?.result ? (
-        <p className="mt-4 rounded-[var(--radius-field)] bg-tosca-soft px-4 py-3 text-sm text-tosca-deep">
-          Catatan rumahmu ikut kekirim.
-        </p>
-      ) : (
-        <p className="mt-4 rounded-[var(--radius-field)] bg-sand px-4 py-3 text-sm text-brown">
-          Belum cerita soal rumah? Boleh lanjut, tapi bakal lebih lama ditinjau.{' '}
-          <Link to="/kuis" className="font-semibold underline underline-offset-4">
-            Cerita soal rumah dulu
-          </Link>
-        </p>
-      )}
-
-      <form onSubmit={handleSubmit(onSubmit)} className="card-flat mt-6 flex flex-col gap-5 p-6" noValidate>
-        <Input
-          label="Nama lengkap"
-          required
-          autoComplete="name"
-          error={errors.applicant_name?.message}
-          {...register('applicant_name')}
-        />
-        <Input
-          label="Nomor WA"
-          required
-          inputMode="tel"
-          hint="Dipakai pengelola untuk menghubungi soal pengajuan."
-          autoComplete="tel"
-          error={errors.whatsapp_number?.message}
-          {...register('whatsapp_number')}
-        />
-        <Input
-          label="Kota atau alamat"
-          required
-          autoComplete="address-level2"
-          error={errors.city_or_address?.message}
-          {...register('city_or_address')}
-        />
-        <Select
-          label="Nanti tinggal di mana?"
-          required
-          error={errors.question_3_answer?.message}
-          {...register('question_3_answer')}
-        >
-          <option value="">Pilih salah satu</option>
-          {housingOptions.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </Select>
-        <Textarea
-          label="Rutinitas harian dan pengalamanmu"
-          required
-          hint="Sebut siapa yang jaga kalau kamu pergi, dan rencana steril kalau masih kitten."
-          error={errors.question_4_answer?.message}
-          {...register('question_4_answer')}
-        />
-
-        <Checkbox
-          label="Data ini buat nge-review pengajuan."
-          description="Nama, WA, alamat cuma buat pengelola."
-          error={errors.is_consent_agreed?.message}
-          {...register('is_consent_agreed')}
-        />
-
-        {serverError ? (
-          <p role="alert" className="text-sm font-semibold text-clay-deep">
-            {serverError}
+      <div className="mt-5 grid gap-10 lg:grid-cols-[0.75fr_1.25fr] lg:gap-14">
+        <aside className="self-start lg:sticky lg:top-24">
+          <div className="photo-frame aspect-4/5 w-full bg-shell">
+            {photo ? (
+              <img src={photo} alt={`Foto ${data.name}`} className="size-full object-cover" />
+            ) : (
+              <span className="grid size-full place-items-center text-sm text-ink-muted">
+                Foto {data.name} belum tersedia
+              </span>
+            )}
+          </div>
+          <h2 className="mt-4 font-display text-3xl leading-tight text-ink">{data.name}</h2>
+          <p className="mt-1 text-sm text-ink-muted">
+            {data.gender} · {data.age_category} {data.age_months} bulan
           </p>
-        ) : null}
+          <div className="mt-5 rounded-[var(--radius-card)] border border-ink/12 bg-paper p-4 text-sm">
+            <p className="font-semibold text-ink">Setelah dikirim</p>
+            <ol className="mt-2 space-y-2 text-ink-muted">
+              <li>1. Pengelola membaca pengajuanmu.</li>
+              <li>2. Kamu dihubungi lewat WhatsApp.</li>
+              <li>3. Kalau cocok, diatur janji temu di kafe.</li>
+            </ol>
+          </div>
+        </aside>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Mengirim pengajuan' : 'Kirim pengajuan'}
-          </Button>
-          <p className="text-xs text-brown-muted">Nggak ada pembayaran di tahap ini.</p>
+        <div>
+          <h1 className="display-xl text-ink">Ajukan adopsi {data.name}</h1>
+          <p className="mt-4 max-w-lg text-lg leading-relaxed text-ink-muted">
+            Isian singkat tentang kamu dan rencana tempat tinggal. Pengelola akan menghubungi lewat
+            WhatsApp, biasanya dalam satu sampai tiga hari kerja.
+          </p>
+
+          {quiz?.result ? (
+            <p className="mt-5 rounded-[var(--radius-field)] bg-tosca-soft px-4 py-3 text-sm text-tosca-deep">
+              Hasil kuis rumahmu ikut terkirim bersama pengajuan.
+            </p>
+          ) : (
+            <p className="mt-5 rounded-[var(--radius-field)] bg-sand px-4 py-3 text-sm text-ink">
+              Belum mengisi cerita rumah? Boleh lanjut, tetapi pengajuan akan lebih lama ditinjau.{' '}
+              <Link to="/kuis" className="font-semibold underline underline-offset-4">
+                Cerita soal rumah dulu
+              </Link>
+            </p>
+          )}
+
+          <form
+            onSubmit={handleSubmit(onSubmit)}
+            className="mt-6 flex flex-col gap-5 rounded-[var(--radius-card)] border border-ink/12 bg-paper p-6 sm:p-8"
+            noValidate
+          >
+            <Input
+              label="Nama lengkap"
+              required
+              autoComplete="name"
+              error={errors.applicant_name?.message}
+              {...register('applicant_name')}
+            />
+            <Input
+              label="Nomor WA"
+              required
+              inputMode="tel"
+              hint="Dipakai pengelola untuk menghubungi soal pengajuan."
+              autoComplete="tel"
+              error={errors.whatsapp_number?.message}
+              {...register('whatsapp_number')}
+            />
+            <Input
+              label="Kota atau alamat"
+              required
+              autoComplete="address-level2"
+              error={errors.city_or_address?.message}
+              {...register('city_or_address')}
+            />
+            <Select
+              label="Nanti tinggal di mana?"
+              required
+              error={errors.question_3_answer?.message}
+              {...register('question_3_answer')}
+            >
+              <option value="">Pilih salah satu</option>
+              {housingOptions.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </Select>
+            <Textarea
+              label="Rutinitas harian dan pengalamanmu"
+              required
+              hint="Sebut siapa yang jaga kalau kamu pergi, dan rencana steril kalau masih kitten."
+              error={errors.question_4_answer?.message}
+              {...register('question_4_answer')}
+            />
+
+            <Checkbox
+              label="Saya setuju data ini dipakai untuk meninjau pengajuan."
+              description="Nama, nomor WhatsApp, dan alamat hanya dibaca pengelola."
+              error={errors.is_consent_agreed?.message}
+              {...register('is_consent_agreed')}
+            />
+
+            {serverError ? (
+              <p role="alert" className="text-sm font-semibold text-clay-deep">
+                {serverError}
+              </p>
+            ) : null}
+
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? 'Mengirim pengajuan' : 'Kirim pengajuan'}
+              </Button>
+              <p className="text-xs text-ink-muted">Tidak ada pembayaran di tahap ini.</p>
+            </div>
+          </form>
         </div>
-      </form>
+      </div>
     </div>
   );
 }

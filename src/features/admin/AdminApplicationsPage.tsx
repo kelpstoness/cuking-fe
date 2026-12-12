@@ -35,8 +35,8 @@ export function AdminApplicationsPage() {
             onClick={() => setStatus(item)}
             className={
               status === item
-                ? 'min-h-11 rounded-[4px] bg-brown px-4 text-sm font-bold text-cream'
-                : 'min-h-11 rounded-[4px] border border-brown/25 px-4 text-sm font-semibold text-brown hover:border-brown/50'
+                ? 'min-h-11 rounded-[2px] bg-ink px-4 text-sm font-bold text-cream'
+                : 'min-h-11 rounded-[2px] border border-ink/25 px-4 text-sm font-semibold text-ink hover:border-ink/50'
             }
           >
             {item === 'semua' ? 'Semua' : item}
@@ -74,7 +74,7 @@ export function AdminApplicationsPage() {
                   <tr key={row.id}>
                     <Td>
                       <p className="font-semibold">{row.applicant_name}</p>
-                      <p className="text-xs text-brown-muted">
+                      <p className="text-xs text-ink-muted">
                         {row.whatsapp_number} · {row.city_or_address}
                       </p>
                     </Td>
@@ -84,7 +84,7 @@ export function AdminApplicationsPage() {
                       <div className="flex items-center gap-2">
                         <ApplicationStatusLabel status={row.status} />
                         {row.is_simulated ? (
-                          <span className="rounded-[3px] bg-brown/10 px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wide text-brown-muted">
+                          <span className="rounded-[2px] bg-ink/10 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-ink-muted">
                             Simulasi
                           </span>
                         ) : null}
@@ -94,7 +94,7 @@ export function AdminApplicationsPage() {
                       <div className="text-right">
                         <Link
                           to={`/admin/pengajuan/${row.id}`}
-                          className="text-sm font-semibold text-brown underline underline-offset-4"
+                          className="text-sm font-semibold text-ink underline underline-offset-4"
                         >
                           Tinjau
                         </Link>

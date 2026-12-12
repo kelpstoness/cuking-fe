@@ -3,6 +3,7 @@ import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api, isMockMode } from '@/lib/api';
 import { useAuth } from '@/features/auth/AuthContext';
+import { useNoIndex } from '@/lib/usePageMeta';
 import { cn } from '@/lib/cn';
 import {
   CatIcon,
@@ -30,6 +31,7 @@ const items = [
 ];
 
 export function AdminLayout() {
+  useNoIndex();
   const { user, loading, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const location = useLocation();
@@ -45,8 +47,8 @@ export function AdminLayout() {
 
   if (loading) {
     return (
-      <div className="grid min-h-dvh place-items-center bg-base">
-        <p className="text-sm text-brown-muted">Memeriksa sesi admin</p>
+      <div className="grid min-h-dvh place-items-center bg-page">
+        <p className="text-sm text-ink-muted">Memeriksa sesi admin</p>
       </div>
     );
   }
@@ -58,16 +60,16 @@ export function AdminLayout() {
     applications?.filter((row) => row.status === 'Baru' || row.status === 'Ditinjau').length ?? 0;
 
   return (
-    <div className="min-h-dvh bg-base md:grid md:grid-cols-[16rem_1fr]">
-      <aside className="hidden border-r border-brown/15 bg-paper md:flex md:flex-col">
-        <div className="flex h-18 items-center border-b border-brown/12 px-4">
+    <div className="min-h-dvh bg-page md:grid md:grid-cols-[16rem_1fr]">
+      <aside className="hidden border-r border-ink/15 bg-paper md:flex md:flex-col">
+        <div className="flex h-18 items-center border-b border-ink/12 px-4">
           <Link to="/admin" className="flex items-center gap-2.5">
             <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-tosca-soft">
               <img src="/brand/logo-mark.png" alt="" className="h-6 w-6 object-contain" />
             </span>
-            <span className="text-sm font-bold leading-tight text-brown">
+            <span className="text-sm font-bold leading-tight text-ink">
               Bilik Kucing
-              <span className="block text-[0.65rem] font-normal text-brown-muted">Panel admin</span>
+              <span className="block text-xs font-normal text-ink-muted">Panel admin</span>
             </span>
           </Link>
         </div>
@@ -81,27 +83,25 @@ export function AdminLayout() {
                 cn(
                   'flex items-center gap-3 border-l-2 py-2.5 pl-2.5 pr-3 text-sm transition-colors',
                   isActive
-                    ? 'border-brown font-bold text-brown'
-                    : 'border-transparent text-brown-muted hover:border-brown/25 hover:text-brown',
+                    ? 'border-ink font-bold text-ink'
+                    : 'border-transparent text-ink-muted hover:border-ink/25 hover:text-ink',
                 )
               }
             >
               <item.icon size={18} />
               <span className="flex-1">{item.label}</span>
               {item.to === '/admin/pengajuan' && newCount > 0 ? (
-                <span className="text-xs font-bold tabular-nums text-orange-deep">
-                  {newCount}
-                </span>
+                <span className="text-xs font-bold tabular-nums text-orange-deep">{newCount}</span>
               ) : null}
             </NavLink>
           ))}
         </nav>
-        <div className="border-t border-brown/12 p-3 text-xs">
-          <p className="px-2 pb-2 text-brown-muted">{user.full_name}</p>
+        <div className="border-t border-ink/12 p-3 text-xs">
+          <p className="px-2 pb-2 text-ink-muted">{user.full_name}</p>
           <button
             type="button"
             onClick={() => void logout()}
-            className="flex w-full items-center gap-2 rounded-[10px] px-3 py-2 text-sm font-semibold text-brown hover:bg-cream"
+            className="flex w-full items-center gap-2 rounded-[10px] px-3 py-2 text-sm font-semibold text-ink hover:bg-cream"
           >
             <LogoutIcon size={18} /> Keluar
           </button>
@@ -109,10 +109,10 @@ export function AdminLayout() {
       </aside>
 
       <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-brown/15 bg-base px-4 sm:px-6 md:h-18">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-ink/15 bg-page px-4 sm:px-6 md:h-18">
           <button
             type="button"
-            className="grid size-11 place-items-center rounded-full text-brown hover:bg-sand md:hidden"
+            className="grid size-11 place-items-center rounded-[2px] text-ink hover:bg-sand md:hidden"
             aria-label={open ? 'Tutup menu admin' : 'Buka menu admin'}
             aria-expanded={open}
             onClick={() => setOpen((value) => !value)}
@@ -121,14 +121,14 @@ export function AdminLayout() {
           </button>
           <div className="ml-auto flex items-center gap-2">
             {isMockMode ? (
-              <span className="hidden items-center gap-1.5 text-xs text-brown-muted sm:inline-flex">
+              <span className="hidden items-center gap-1.5 text-xs text-ink-muted sm:inline-flex">
                 <span className="size-1.5 rounded-full bg-orange-deep" aria-hidden="true" />
                 Mode data contoh
               </span>
             ) : null}
             <Link
               to="/"
-              className="text-sm font-semibold text-brown underline decoration-brown/30 underline-offset-[6px] hover:decoration-brown"
+              className="text-sm font-semibold text-ink underline decoration-ink/30 underline-offset-[6px] hover:decoration-ink"
             >
               Lihat situs
             </Link>
@@ -136,7 +136,7 @@ export function AdminLayout() {
         </header>
 
         {open ? (
-          <div className="border-b border-brown/15 bg-paper p-3 md:hidden">
+          <div className="border-b border-ink/15 bg-paper p-3 md:hidden">
             <nav className="flex flex-col" aria-label="Navigasi admin ponsel">
               {items.map((item) => (
                 <NavLink
@@ -146,7 +146,9 @@ export function AdminLayout() {
                   className={({ isActive }) =>
                     cn(
                       'flex items-center gap-3 rounded-[10px] px-3 py-3 text-sm font-semibold',
-                      isActive ? 'border-brown font-bold text-brown' : 'border-transparent text-brown-muted',
+                      isActive
+                        ? 'border-ink font-bold text-ink'
+                        : 'border-transparent text-ink-muted',
                     )
                   }
                 >
@@ -156,7 +158,7 @@ export function AdminLayout() {
               <button
                 type="button"
                 onClick={() => void logout()}
-                className="flex items-center gap-3 rounded-[10px] px-3 py-3 text-left text-sm font-semibold text-brown"
+                className="flex items-center gap-3 rounded-[10px] px-3 py-3 text-left text-sm font-semibold text-ink"
               >
                 <LogoutIcon size={18} /> Keluar
               </button>

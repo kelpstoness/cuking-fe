@@ -100,7 +100,7 @@ export function AdminCatFormPage() {
         title={editing ? `Ubah data ${existing.data?.name ?? 'kucing'}` : 'Tambah kucing'}
         description="Isian ini langsung tampil di halaman publik setelah disimpan."
         action={
-          <Link to="/admin/kucing" className="text-sm font-semibold text-brown underline underline-offset-4">
+          <Link to="/admin/kucing" className="text-sm font-semibold text-ink underline underline-offset-4">
             Kembali
           </Link>
         }
@@ -108,7 +108,7 @@ export function AdminCatFormPage() {
 
       <form onSubmit={save} className="grid gap-5 lg:grid-cols-2" noValidate>
         <div className="card-flat flex flex-col gap-4 p-5">
-          <h2 className="text-xl text-brown">Identitas</h2>
+          <h2 className="text-xl text-ink">Identitas</h2>
           <Input label="Nama" required value={draft.name} onChange={(e) => set('name', e.target.value)} />
           <div className="grid gap-4 sm:grid-cols-2">
             <Select
@@ -146,7 +146,7 @@ export function AdminCatFormPage() {
           </div>
 
           <fieldset>
-            <legend className="text-sm font-semibold text-brown">Sifat</legend>
+            <legend className="text-sm font-semibold text-ink">Sifat</legend>
             <div className="mt-2 flex flex-wrap gap-2">
               {tagOptions.map((tag) => {
                 const active = draft.personality_tags.includes(tag);
@@ -158,8 +158,8 @@ export function AdminCatFormPage() {
                     aria-pressed={active}
                     className={
                       active
-                        ? 'min-h-11 rounded-[4px] bg-brown px-3 text-xs font-bold text-cream'
-                        : 'min-h-11 rounded-[4px] border border-brown/25 px-3 text-xs font-semibold text-brown hover:border-brown/50'
+                        ? 'min-h-11 rounded-[2px] bg-ink px-3 text-xs font-bold text-cream'
+                        : 'min-h-11 rounded-[2px] border border-ink/25 px-3 text-xs font-semibold text-ink hover:border-ink/50'
                     }
                   >
                     {tag}
@@ -184,7 +184,7 @@ export function AdminCatFormPage() {
 
         <div className="flex flex-col gap-5">
           <div className="card-flat flex flex-col gap-4 p-5">
-            <h2 className="text-xl text-brown">Skor dan kelengkapan</h2>
+            <h2 className="text-xl text-ink">Skor dan kelengkapan</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <Select
                 label="Tingkat energi"
@@ -243,7 +243,7 @@ export function AdminCatFormPage() {
           </div>
 
           <div className="card-flat flex flex-col gap-4 p-5">
-            <h2 className="text-xl text-brown">Foto dan asal</h2>
+            <h2 className="text-xl text-ink">Foto dan asal</h2>
             <Select
               label="Shelter"
               value={draft.shelter_id ?? ''}

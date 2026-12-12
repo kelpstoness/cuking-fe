@@ -6,8 +6,8 @@ import { StarIcon } from '@/components/ui/icons';
 import { tanggal } from '@/lib/format';
 
 const tone: Record<string, string> = {
-  Positif: 'bg-tosca text-brown',
-  Netral: 'bg-sand text-brown',
+  Positif: 'bg-tosca text-ink',
+  Netral: 'bg-sand text-ink',
   Negatif: 'bg-clay/25 text-clay-deep',
 };
 
@@ -25,10 +25,10 @@ export function AdminFeedbackPage() {
 
       {rows.length > 0 && average !== null ? (
         <div className="mb-5 flex flex-wrap items-center gap-4 rounded-[var(--radius-card)] bg-tosca-soft px-5 py-4">
-          <p className="text-3xl text-brown tabular-nums">{average.toFixed(1)}</p>
+          <p className="text-3xl text-ink tabular-nums">{average.toFixed(1)}</p>
           <div>
-            <p className="text-sm font-semibold text-brown">Rata-rata dari {rows.length} ulasan</p>
-            <p className="text-xs text-brown-muted">
+            <p className="text-sm font-semibold text-ink">Rata-rata dari {rows.length} ulasan</p>
+            <p className="text-xs text-ink-muted">
               Positif {rows.filter((row) => row.sentiment_label === 'Positif').length} · Netral{' '}
               {rows.filter((row) => row.sentiment_label === 'Netral').length} · Negatif{' '}
               {rows.filter((row) => row.sentiment_label === 'Negatif').length}
@@ -48,24 +48,24 @@ export function AdminFeedbackPage() {
       ) : null}
 
       {rows.length > 0 ? (
-        <ul className="divide-y divide-brown/12 border-y border-brown/12">
+        <ul className="divide-y divide-ink/12 border-y border-ink/12">
           {rows.map((row) => (
             <li key={row.id} className="py-4">
               <div className="flex flex-wrap items-center gap-3">
-                <p className="font-semibold text-brown">{row.customer_name}</p>
+                <p className="font-semibold text-ink">{row.customer_name}</p>
                 <span className="flex items-center gap-0.5 text-orange-deep" aria-label={`${row.rating} dari 5 bintang`}>
                   {Array.from({ length: 5 }).map((_, index) => (
-                    <StarIcon key={index} size={14} className={index < row.rating ? '' : 'text-brown/20'} />
+                    <StarIcon key={index} size={14} className={index < row.rating ? '' : 'text-ink/20'} />
                   ))}
                 </span>
                 {row.sentiment_label ? (
-                  <span className={`rounded-[3px] px-2 py-0.5 text-xs font-bold ${tone[row.sentiment_label]}`}>
+                  <span className={`rounded-[2px] px-2 py-0.5 text-xs font-bold ${tone[row.sentiment_label]}`}>
                     {row.sentiment_label}
                   </span>
                 ) : null}
-                <span className="text-xs text-brown-muted">{tanggal(row.created_at)}</span>
+                <span className="text-xs text-ink-muted">{tanggal(row.created_at)}</span>
               </div>
-              {row.comment ? <p className="mt-1.5 text-sm text-brown">{row.comment}</p> : null}
+              {row.comment ? <p className="mt-1.5 text-sm text-ink">{row.comment}</p> : null}
             </li>
           ))}
         </ul>
