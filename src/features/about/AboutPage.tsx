@@ -28,8 +28,8 @@ export function AboutPage() {
   const shelter = useQuery({
     queryKey: ['shelter'],
     queryFn: async () => {
-      const cats = await api.cats.list({ status: 'Tersedia', per_page: 1 });
-      return cats.items[0]?.shelter ?? null;
+      const shelters = await api.shelters.list();
+      return shelters.find((row) => row.is_active) ?? shelters[0] ?? null;
     },
   });
 
@@ -42,7 +42,13 @@ export function AboutPage() {
     setError(null);
     setSending(true);
     try {
-      await api.feedback.create({ customer_name: name, rating, comment });
+      // Nama boleh kosong di formulir, tapi cuking-be menolak nama di bawah 2
+      // karakter. Pengunjung anonim dikirim dengan sebutan umum.
+      await api.feedback.create({
+        customer_name: name.trim() || 'Pengunjung',
+        rating,
+        comment,
+      });
       setSent(true);
       setRating(0);
       setComment('');

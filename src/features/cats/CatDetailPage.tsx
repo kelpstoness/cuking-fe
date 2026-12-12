@@ -39,6 +39,7 @@ export function CatDetailPage() {
     return (
       <div className="wrap py-14">
         <ErrorState
+          headingLevel="h1"
           title="Profil kucing tidak ditemukan"
           description="Kucing ini mungkin sudah dihapus atau alamatnya salah ketik."
           onRetry={() => void cat.refetch()}

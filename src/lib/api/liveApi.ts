@@ -153,7 +153,15 @@ export const liveApi = {
           limit: query.per_page,
         },
       });
-      return paginated<Cat>(payload, catFromBe);
+      const result = paginated<Cat>(payload, catFromBe);
+      // cuking-be belum mendukung parameter sort, jadi urutan diatur di sini.
+      // Aman karena katalog memuat satu halaman sekaligus.
+      if (query.sort === 'nama') {
+        result.items.sort((a, b) => a.name.localeCompare(b.name, 'id'));
+      } else if (query.sort === 'terbaru') {
+        result.items.sort((a, b) => b.created_at.localeCompare(a.created_at));
+      }
+      return result;
     },
     async get(id: string) {
       const payload = await request<Be>(`/cats/${id}`);

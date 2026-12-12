@@ -40,27 +40,35 @@ function StatePanel({
   description,
   action,
   alert,
+  headingLevel = 'h2',
 }: {
   image: string;
   title: string;
   description: string;
   action?: ReactNode;
   alert?: boolean;
+  headingLevel?: 'h1' | 'h2';
 }) {
+  const Heading = headingLevel;
   return (
     <div
       role={alert ? 'alert' : undefined}
       className="flex flex-col items-center rounded-card border border-line bg-white px-6 py-10 text-center"
     >
       <img src={image} alt="" className="h-24 w-auto" />
-      <h2 className="mt-5 text-2xl text-ink">{title}</h2>
+      <Heading className="mt-5 text-2xl text-ink">{title}</Heading>
       <p className="mt-2 max-w-md text-[15px] leading-relaxed text-body">{description}</p>
       {action ? <div className="mt-5">{action}</div> : null}
     </div>
   );
 }
 
-export function EmptyState(props: { title: string; description: string; action?: ReactNode }) {
+export function EmptyState(props: {
+  title: string;
+  description: string;
+  action?: ReactNode;
+  headingLevel?: 'h1' | 'h2';
+}) {
   return <StatePanel image="/illustrations/dusty.webp" {...props} />;
 }
 
@@ -68,10 +76,12 @@ export function ErrorState({
   title = 'Data gagal dimuat',
   description,
   onRetry,
+  headingLevel,
 }: {
   title?: string;
   description: string;
   onRetry?: () => void;
+  headingLevel?: 'h1' | 'h2';
 }) {
   return (
     <StatePanel
@@ -79,6 +89,7 @@ export function ErrorState({
       image="/illustrations/cat-face.webp"
       title={title}
       description={description}
+      headingLevel={headingLevel}
       action={onRetry ? <Button onClick={onRetry}>Coba lagi</Button> : undefined}
     />
   );

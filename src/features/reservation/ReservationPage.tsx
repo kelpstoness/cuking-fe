@@ -228,7 +228,7 @@ export function ReservationPage() {
                 type="button"
                 aria-label="Kurangi tamu"
                 disabled={guests <= 1}
-                onClick={() => setGuests(guests - 1)}
+                onClick={() => setGuests((prev) => prev - 1)}
                 className="grid size-12 place-items-center hover:bg-track disabled:text-field"
               >
                 <MinusIcon size={18} />
@@ -243,7 +243,7 @@ export function ReservationPage() {
                 type="button"
                 aria-label="Tambah tamu"
                 disabled={guests >= MAX_GUESTS}
-                onClick={() => setGuests(guests + 1)}
+                onClick={() => setGuests((prev) => prev + 1)}
                 className="grid size-12 place-items-center hover:bg-track disabled:text-field"
               >
                 <PlusIcon size={18} />
