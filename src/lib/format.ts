@@ -62,7 +62,8 @@ export const hariTanggal = (value: string) =>
 /** BE menyimpan "14:00" atau "14:00 WIB", situs menulisnya 14.00. */
 export const jamSingkat = (value: string) => value.replace(/\s*wib$/i, '').replace(':', '.');
 
-export const usia = (months: number) => {
+export const usia = (months: number | null) => {
+  if (months == null) return '';
   if (months < 12) return `${months} bulan`;
   const years = months / 12;
   return `${Number.isInteger(years) ? years : years.toFixed(1).replace('.', ',')} tahun`;

@@ -64,6 +64,9 @@ export function ArticleDetailPage() {
         {data.cover_image_url ? (
           <img
             src={data.cover_image_url}
+            onError={(event) => {
+              event.currentTarget.src = '/illustrations/maya.webp';
+            }}
             alt=""
             className="mt-7 aspect-3/2 w-full rounded-photo object-cover"
           />

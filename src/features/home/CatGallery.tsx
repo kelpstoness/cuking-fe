@@ -46,7 +46,8 @@ export function CatGallery({ cats }: { cats: Cat[] }) {
               <span className="absolute bottom-2 left-2 rounded-photo bg-white px-2.5 py-1.5 leading-tight md:bottom-2.5 md:left-2.5">
                 <span className="block text-sm font-semibold text-ink">{cat.name}</span>
                 <span className="block text-xs text-mute">
-                  {cat.age_category}, {usia(cat.age_months)}
+                  {cat.age_category}
+                  {usia(cat.age_months) ? `, ${usia(cat.age_months)}` : ''}
                 </span>
               </span>
             </Link>

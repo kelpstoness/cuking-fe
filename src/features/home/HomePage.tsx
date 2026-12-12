@@ -234,7 +234,7 @@ export function HomePage() {
             index={0}
             selected={[]}
             headingLevel="h3"
-            onSelect={(option) => navigate('/kuis', { state: { living_condition: option } })}
+            onSelect={(option) => navigate('/kuis', { state: { housing_type: option } })}
           />
         </div>
       </section>

@@ -30,8 +30,14 @@ export function AdminDashboardPage() {
   });
   const feedback = useQuery({ queryKey: ['feedback'], queryFn: () => api.feedback.list() });
 
-  const waiting = (applications.data ?? []).filter(
-    (row) => row.status === 'Baru' || row.status === 'Ditinjau',
+  const waiting = (applications.data ?? []).filter((row) =>
+    [
+      'Baru',
+      'Ditinjau',
+      'Menunggu Konfirmasi WA',
+      'Jadwal Wawancara Disepakati',
+      'Wawancara Selesai',
+    ].includes(row.status),
   );
   const todayRows = (reservations.data?.items ?? [])
     .filter((row) => row.status !== 'Dibatalkan')

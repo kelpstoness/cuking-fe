@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from '@/lib/api';
+import { api, isMockMode } from '@/lib/api';
 import { PageHeader, Panel } from '@/features/admin/AdminUI';
 import { useToast } from '@/components/ui/Toast';
 import { StatusTag } from '@/components/ui/StatusTag';
@@ -11,7 +11,17 @@ import { ErrorState, LoadingState } from '@/components/ui/States';
 import { nomorLokal, tanggal, waLink } from '@/lib/format';
 import type { AdoptionApplication, ApplicationStatus } from '@/types/domain';
 
-const statuses: ApplicationStatus[] = ['Baru', 'Ditinjau', 'Diterima', 'Ditolak', 'Dikembalikan'];
+const statuses: ApplicationStatus[] = isMockMode
+  ? ['Baru', 'Ditinjau', 'Diterima', 'Ditolak', 'Dikembalikan']
+  : [
+      'Menunggu Konfirmasi WA',
+      'Jadwal Wawancara Disepakati',
+      'Wawancara Selesai',
+      'Disetujui (Diadopsi)',
+      'Ditolak',
+      'Dibatalkan',
+      'Dikembalikan',
+    ];
 
 function StatusForm({ row }: { row: AdoptionApplication }) {
   const toast = useToast();
@@ -85,17 +95,42 @@ export function AdminApplicationDetailPage() {
   }
 
   const row = application.data;
-  const facts = [
-    ['WhatsApp', nomorLokal(row.whatsapp_number)],
-    ['Kota atau alamat', row.city_or_address],
-    ['Rencana tempat tinggal', row.question_3_answer],
-    [
-      'Skor screening',
-      row.ai_match_score === null ? 'Tidak mengisi' : `${Math.round(row.ai_match_score)} dari 100`,
-    ],
-    ['Persetujuan data', row.is_consent_agreed ? 'Setuju' : 'Belum setuju'],
-    ['Jenis data', row.is_simulated ? 'Simulasi' : 'Asli'],
-  ];
+  const live = row.source === 'live';
+  const facts = live
+    ? [
+        ['WhatsApp', nomorLokal(row.whatsapp_number)],
+        ['Kota atau alamat', row.city_or_address],
+        ['Pekerjaan', row.occupation ?? '-'],
+        ['Siap biaya perawatan', row.financial_readiness ?? '-'],
+        ['Kucing lain sudah steril', row.existing_cats_sterilized ?? '-'],
+        ['Kesiapan', row.readiness_level ?? '-'],
+        [
+          'Jadwal wawancara',
+          row.proposed_interview_date
+            ? `${row.proposed_interview_date} ${row.proposed_interview_time ?? ''}`.trim()
+            : '-',
+        ],
+        [
+          'Skor screening',
+          row.ai_match_score === null
+            ? 'Tidak mengisi'
+            : `${Math.round(row.ai_match_score)} dari 100`,
+        ],
+        ['Jenis data', row.is_simulated ? 'Simulasi' : 'Asli'],
+      ]
+    : [
+        ['WhatsApp', nomorLokal(row.whatsapp_number)],
+        ['Kota atau alamat', row.city_or_address],
+        ['Rencana tempat tinggal', row.question_3_answer],
+        [
+          'Skor screening',
+          row.ai_match_score === null
+            ? 'Tidak mengisi'
+            : `${Math.round(row.ai_match_score)} dari 100`,
+        ],
+        ['Persetujuan data', row.is_consent_agreed ? 'Setuju' : 'Belum setuju'],
+        ['Jenis data', row.is_simulated ? 'Simulasi' : 'Asli'],
+      ];
 
   return (
     <div>
@@ -120,10 +155,16 @@ export function AdminApplicationDetailPage() {
               </div>
             ))}
           </dl>
-          <h2 className="mt-7 text-xl">Rutinitas dan pengalaman</h2>
+          <h2 className="mt-7 text-xl">{live ? 'Alasan adopsi' : 'Rutinitas dan pengalaman'}</h2>
           <p className="mt-2 max-w-2xl leading-relaxed text-body">
-            {row.question_4_answer ?? 'Tidak diisi.'}
+            {(live ? row.adoption_reason : row.question_4_answer) ?? 'Tidak diisi.'}
           </p>
+          {live && row.admin_notes ? (
+            <>
+              <h2 className="mt-6 text-xl">Catatan pengelola</h2>
+              <p className="mt-2 max-w-2xl leading-relaxed text-body">{row.admin_notes}</p>
+            </>
+          ) : null}
           <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line pt-5">
             <ButtonAnchor
               href={waLink(

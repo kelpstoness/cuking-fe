@@ -158,56 +158,60 @@ const publicUser = (user: User & { password: string }): User => {
 /* Kuis kecocokan (contoh aturan skor)                                 */
 /* ------------------------------------------------------------------ */
 
-const energyFromFreeTime: Record<string, number> = {
-  'Kurang dari 2 jam': 2,
-  '2 sampai 4 jam': 3,
-  'Lebih dari 4 jam': 4,
-};
-
-const socialFromExperience: Record<string, number> = {
-  'Belum pernah': 3,
-  'Pernah dengan kucing keluarga': 4,
-  'Pernah merawat sendiri': 5,
-};
-
 function scoreCat(cat: Cat, prefs: UserPreferencePayload) {
   let score = 58;
   const reasons: string[] = [];
 
-  const overlap = cat.personality_tags.filter((tag) => prefs.preferred_traits.includes(tag));
-  score += overlap.length * 9;
-  if (overlap.length > 0) {
-    reasons.push(`punya sifat ${overlap.join(' dan ').toLowerCase()} yang kamu cari`);
+  const friendlyGap = Math.abs((cat.sociability_score ?? 3) - prefs.pref_friendly);
+  score += friendlyGap <= 1 ? 8 : friendlyGap >= 3 ? -6 : 2;
+  if (friendlyGap <= 1) {
+    reasons.push(`keramahannya ${cat.sociability_score} dari 5 mendekati yang kamu cari`);
   }
 
-  const targetEnergy = energyFromFreeTime[prefs.daily_free_time] ?? 3;
-  const energyGap = Math.abs(cat.energy_score - targetEnergy);
-  score += energyGap === 0 ? 8 : energyGap === 1 ? 3 : -7;
-  if (energyGap === 0) {
-    reasons.push(`energinya ${cat.energy_score} dari 5 pas dengan waktu luangmu`);
-  } else if (energyGap === 1) {
-    reasons.push(`energinya ${cat.energy_score} dari 5 masih dekat dengan rutinitasmu`);
+  const targetEnergy = prefs.pref_energy === 2 ? 4 : 2;
+  const energyGap = Math.abs((cat.energy_score ?? 3) - targetEnergy);
+  score += energyGap === 0 ? 8 : energyGap === 1 ? 3 : -5;
+  if (energyGap <= 1) {
+    reasons.push(`energinya ${cat.energy_score} dari 5 pas dengan ritme rumahmu`);
   }
 
-  const targetSocial = socialFromExperience[prefs.cat_experience] ?? 3;
-  if (cat.sociability_score >= targetSocial) {
-    score += 5;
-    reasons.push(`sosialisasinya ${cat.sociability_score} dari 5 cocok untuk pengalamanmu`);
+  if (prefs.pref_gender !== 'Tidak Ada') {
+    score += cat.gender === prefs.pref_gender ? 6 : -8;
+  }
+
+  if (prefs.pref_age !== 'Tidak Ada') {
+    score += cat.age_category === prefs.pref_age ? 6 : -4;
+  }
+
+  if (prefs.cat_experience === 1 || (cat.sociability_score ?? 3) <= 3) {
+    score += 4;
   } else {
-    score -= 4;
-    reasons.push(`sosialisasinya ${cat.sociability_score} dari 5 perlu penyesuaian di awal`);
+    score -= 3;
+    reasons.push('sosialisasinya tinggi, perlu waktu adaptasi kalau baru pertama pelihara');
   }
 
-  if (prefs.allergy_status !== 'Tidak ada yang alergi' && !cat.is_hypoallergenic) {
-    score -= 8;
+  if (prefs.has_children === 1) {
+    if (cat.personality_tags.includes('Pemalu')) score -= 8;
+    if (cat.personality_tags.includes('Ramah')) {
+      score += 4;
+      reasons.push('sifatnya ramah untuk rumah dengan anak');
+    }
   }
 
-  if (prefs.family_permission !== 'Sudah dapat izin') {
+  if (
+    (prefs.housing_type === 'Kost' || prefs.housing_type === 'Apartemen') &&
+    (cat.energy_score ?? 3) >= 4
+  ) {
     score -= 6;
   }
 
-  if (prefs.living_condition === 'Kos atau apartemen kecil' && cat.energy_score >= 4) {
+  if (cat.personality_tags.includes('Soliter') && prefs.existing_cat_count !== '0') {
     score -= 6;
+  }
+
+  if (prefs.daily_alone_hours === '>8' && (cat.sociability_score ?? 3) >= 4) {
+    score -= 5;
+    reasons.push('butuh teman main, sementara rumah cukup lama kosong');
   }
 
   const finalScore = Math.max(41, Math.min(97, Math.round(score * 10) / 10));
@@ -620,7 +624,22 @@ export const mockApi = {
         .sort((a, b) => b.score - a.score)
         .slice(0, 3)
         .map<Recommendation>((row, index) => ({
-          cat: row.cat,
+          id: uid('rec'),
+          cat: {
+            id: row.cat.id,
+            name: row.cat.name,
+            photo_url:
+              row.cat.photos.find((photo) => photo.is_primary)?.photo_url ??
+              row.cat.photos[0]?.photo_url ??
+              null,
+            age_category: row.cat.age_category,
+            gender: row.cat.gender,
+            status: row.cat.status,
+            weight_kg: row.cat.weight_kg ?? null,
+            friendliness_score: row.cat.sociability_score,
+            energy_level: row.cat.energy_level ?? null,
+            is_in_cafe: row.cat.is_in_cafe ?? null,
+          },
           rank_order: index + 1,
           match_score: row.score,
           match_reason: row.reason,
@@ -641,13 +660,13 @@ export const mockApi = {
         user_id: user.id,
         cat_id: cat.id,
         cat_name: cat.name,
-        preference_id: payload.preference_id ?? null,
+        preference_id: null,
         applicant_name: payload.applicant_name,
         whatsapp_number: payload.whatsapp_number,
         city_or_address: payload.city_or_address,
-        question_3_answer: payload.question_3_answer,
-        question_4_answer: payload.question_4_answer ?? null,
-        is_consent_agreed: payload.is_consent_agreed,
+        question_3_answer: payload.occupation,
+        question_4_answer: payload.adoption_reason,
+        is_consent_agreed: payload.is_commitment_agreed,
         ai_match_score: null,
         status: 'Baru',
         return_reason: null,
@@ -656,6 +675,14 @@ export const mockApi = {
         is_simulated: false,
         created_at: nowIso(),
         updated_at: nowIso(),
+        occupation: payload.occupation,
+        adoption_reason: payload.adoption_reason,
+        financial_readiness: payload.financial_readiness,
+        existing_cats_sterilized: payload.existing_cats_sterilized,
+        readiness_level: payload.readiness_level,
+        proposed_interview_date: payload.proposed_interview_date,
+        proposed_interview_time: payload.proposed_interview_time,
+        source: 'mock',
       };
       state.applications.unshift(row);
       save();

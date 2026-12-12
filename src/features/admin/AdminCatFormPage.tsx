@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from '@/lib/api';
+import { api, isMockMode } from '@/lib/api';
 import { PageHeader, Panel } from '@/features/admin/AdminUI';
 import { useToast } from '@/components/ui/Toast';
 import { Button, ButtonLink } from '@/components/ui/Button';
@@ -39,6 +39,7 @@ const empty: CatDraft = {
   sociability_score: 3,
   is_simulated: false,
   photo_url: '/media/cats/tuna.webp',
+  weight_kg: 3.5,
 };
 
 export function AdminCatFormPage() {
@@ -213,7 +214,7 @@ export function AdminCatFormPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <Select
                 label="Tingkat energi"
-                value={draft.energy_score}
+                value={draft.energy_score ?? 3}
                 onChange={(e) => set('energy_score', Number(e.target.value))}
               >
                 {[1, 2, 3, 4, 5].map((score) => (
@@ -224,7 +225,7 @@ export function AdminCatFormPage() {
               </Select>
               <Select
                 label="Sosialisasi"
-                value={draft.sociability_score}
+                value={draft.sociability_score ?? 3}
                 onChange={(e) => set('sociability_score', Number(e.target.value))}
               >
                 {[1, 2, 3, 4, 5].map((score) => (
@@ -238,26 +239,39 @@ export function AdminCatFormPage() {
               label="Usia dalam bulan"
               type="number"
               min={1}
-              value={draft.age_months}
+              value={draft.age_months ?? ''}
               onChange={(e) => set('age_months', Number(e.target.value))}
               hint="Dipakai untuk filter dan perhitungan kecocokan."
             />
+            <Input
+              label="Berat badan (kg)"
+              type="number"
+              min={0}
+              step="0.1"
+              value={draft.weight_kg ?? ''}
+              onChange={(e) => set('weight_kg', Number(e.target.value))}
+              hint="Dipakai cuking-be untuk perhitungan AI."
+            />
             <div className="flex flex-col gap-3">
-              <Checkbox
-                label="Sudah vaksin"
-                checked={draft.is_vaccinated}
-                onChange={(e) => set('is_vaccinated', e.target.checked)}
-              />
-              <Checkbox
-                label="Sudah steril"
-                checked={draft.is_sterilized}
-                onChange={(e) => set('is_sterilized', e.target.checked)}
-              />
-              <Checkbox
-                label="Bulu relatif aman untuk alergi"
-                checked={draft.is_hypoallergenic}
-                onChange={(e) => set('is_hypoallergenic', e.target.checked)}
-              />
+              {isMockMode ? (
+                <>
+                  <Checkbox
+                    label="Sudah vaksin"
+                    checked={draft.is_vaccinated ?? false}
+                    onChange={(e) => set('is_vaccinated', e.target.checked)}
+                  />
+                  <Checkbox
+                    label="Sudah steril"
+                    checked={draft.is_sterilized ?? false}
+                    onChange={(e) => set('is_sterilized', e.target.checked)}
+                  />
+                  <Checkbox
+                    label="Bulu relatif aman untuk alergi"
+                    checked={draft.is_hypoallergenic ?? false}
+                    onChange={(e) => set('is_hypoallergenic', e.target.checked)}
+                  />
+                </>
+              ) : null}
               <Checkbox
                 label="Tandai sebagai data simulasi"
                 description="Dipakai tim data untuk membedakan data latihan."

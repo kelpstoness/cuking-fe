@@ -38,7 +38,8 @@ export function CatCard({
           </Link>
         </Heading>
         <p className="mt-1 text-[15px] text-body">
-          {cat.gender}, {cat.age_category} {usia(cat.age_months)}
+          {cat.gender}, {cat.age_category}
+          {usia(cat.age_months) ? ` ${usia(cat.age_months)}` : ''}
         </p>
         <ScoreMeter label="Ramah" score={cat.sociability_score} className="mt-3" />
       </div>

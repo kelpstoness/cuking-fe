@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { api } from '@/lib/api';
+import { api, isMockMode } from '@/lib/api';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
 import { ChatCircleTextIcon, XIcon } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/Button';
@@ -91,6 +91,10 @@ export function ChatWidget() {
       setBusy(false);
     }
   };
+
+  // cuking-be belum punya endpoint chat, jadi panel ini hanya ada di mode contoh.
+  // Versi live memakai tautan WhatsApp yang sudah ada di header dan footer.
+  if (!isMockMode) return null;
 
   return (
     <>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { api } from '@/lib/api';
+import { api, isMockMode } from '@/lib/api';
 import { PageHeader, Table, Td, Toolbar, Tr } from '@/features/admin/AdminUI';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { FilterChips } from '@/components/ui/FilterChips';
@@ -9,7 +9,18 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { nomorLokal, tanggalSingkat } from '@/lib/format';
 import type { ApplicationStatus } from '@/types/domain';
 
-const statuses: ApplicationStatus[] = ['Baru', 'Ditinjau', 'Diterima', 'Ditolak', 'Dikembalikan'];
+// Status tiket mengikuti alur cuking-be saat live, dan status ringkas saat mode contoh.
+const statuses: ApplicationStatus[] = isMockMode
+  ? ['Baru', 'Ditinjau', 'Diterima', 'Ditolak', 'Dikembalikan']
+  : [
+      'Menunggu Konfirmasi WA',
+      'Jadwal Wawancara Disepakati',
+      'Wawancara Selesai',
+      'Disetujui (Diadopsi)',
+      'Ditolak',
+      'Dibatalkan',
+      'Dikembalikan',
+    ];
 
 export function AdminApplicationsPage() {
   const [status, setStatus] = useState<ApplicationStatus | 'semua'>('semua');

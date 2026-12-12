@@ -3,8 +3,7 @@ import { quizStore } from '@/features/quiz/quizStore';
 import { ButtonLink } from '@/components/ui/Button';
 import { PageHead } from '@/components/ui/PageHead';
 import { EmptyState } from '@/components/ui/States';
-import { primaryPhoto } from '@/lib/catPhoto';
-import { scoreLabel, usia } from '@/lib/format';
+import { scoreLabel } from '@/lib/format';
 import { usePageMeta } from '@/lib/usePageMeta';
 import { cn } from '@/lib/cn';
 
@@ -32,12 +31,19 @@ export function ResultPage() {
 
   const { preferences, result } = snapshot;
   const answers = [
-    ['Tempat tinggal', preferences.living_condition],
-    ['Alergi', preferences.allergy_status],
-    ['Izin penghuni', preferences.family_permission],
-    ['Waktu luang', preferences.daily_free_time],
-    ['Pengalaman', preferences.cat_experience],
-    ['Sifat yang dicari', preferences.preferred_traits.join(', ') || '-'],
+    ['Tempat tinggal', preferences.housing_type],
+    ['Area perawatan', preferences.care_location.join(', ') || '-'],
+    [
+      'Kucing lain',
+      preferences.existing_cat_count === '0' ? 'Belum ada' : preferences.existing_cat_count,
+    ],
+    ['Anak kecil', preferences.has_children === 1 ? 'Ada' : 'Tidak ada'],
+    ['Pengalaman', preferences.cat_experience === 1 ? 'Sudah pernah' : 'Belum pernah'],
+    ['Rumah kosong', `${preferences.daily_alone_hours} jam`],
+    ['Keramahan', `${preferences.pref_friendly} dari 5`],
+    ['Energi', preferences.pref_energy === 2 ? 'Aktif' : 'Tenang'],
+    ['Jenis kelamin', preferences.pref_gender === 'Tidak Ada' ? 'Bebas' : preferences.pref_gender],
+    ['Umur', preferences.pref_age === 'Tidak Ada' ? 'Bebas' : preferences.pref_age],
   ];
 
   return (
@@ -62,7 +68,7 @@ export function ResultPage() {
               )}
             >
               <img
-                src={primaryPhoto(cat)}
+                src={item.cat.photo_url ?? '/illustrations/dusty.webp'}
                 alt={`Foto ${cat.name}`}
                 className={cn(
                   'h-56 w-full object-cover sm:h-full',
@@ -81,7 +87,7 @@ export function ResultPage() {
                       {cat.name}
                     </h2>
                     <p className="mt-1.5 text-[15px]">
-                      {cat.gender}, {cat.age_category} {usia(cat.age_months)}
+                      {cat.gender}, {cat.age_category}
                     </p>
                   </div>
                   <p
