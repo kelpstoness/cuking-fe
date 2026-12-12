@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import type { Cat } from '@/types/domain';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { ScoreMeter } from '@/features/cats/ScoreMeter';
-import { primaryPhoto } from '@/lib/catPhoto';
+import { onPhotoError, primaryPhoto } from '@/lib/catPhoto';
 import { usia } from '@/lib/format';
 
 export function CatCard({
@@ -21,6 +21,7 @@ export function CatCard({
           <img
             src={photo}
             alt={`Foto ${cat.name}`}
+            onError={onPhotoError}
             loading="lazy"
             className="size-full object-cover"
           />

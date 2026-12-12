@@ -8,7 +8,7 @@ import { ButtonAnchor, ButtonLink } from '@/components/ui/Button';
 import { ErrorState, LoadingState } from '@/components/ui/States';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
-import { catPhotoThumb } from '@/lib/catPhoto';
+import { catPhotoThumb, onPhotoError } from '@/lib/catPhoto';
 import { usia, waLink } from '@/lib/format';
 import { usePageMeta } from '@/lib/usePageMeta';
 import { cn } from '@/lib/cn';
@@ -73,7 +73,12 @@ export function CatDetailPage() {
         <div className="self-start md:sticky md:top-24">
           <div className="aspect-square overflow-hidden rounded-photo bg-track lg:aspect-5/6">
             {photo ? (
-              <img src={photo} alt={`Foto ${data.name}`} className="size-full object-cover" />
+              <img
+                src={photo}
+                alt={`Foto ${data.name}`}
+                onError={onPhotoError}
+                className="size-full object-cover"
+              />
             ) : (
               <span className="grid size-full place-items-center text-mute">
                 Foto belum tersedia
@@ -97,6 +102,7 @@ export function CatDetailPage() {
                   <img
                     src={catPhotoThumb(item.photo_url)}
                     alt=""
+                    onError={onPhotoError}
                     loading="lazy"
                     className="size-full object-cover"
                   />

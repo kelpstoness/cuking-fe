@@ -14,7 +14,7 @@ import { Button, ButtonAnchor, ButtonLink } from '@/components/ui/Button';
 import { Checkbox, FormError, Input, Select, Textarea } from '@/components/ui/Field';
 import { ErrorState, LoadingState } from '@/components/ui/States';
 import { StatusTag } from '@/components/ui/StatusTag';
-import { primaryPhoto } from '@/lib/catPhoto';
+import { onPhotoError, primaryPhoto } from '@/lib/catPhoto';
 import { localDate, nomorLokal, usia, waLink } from '@/lib/format';
 import { useNoIndex } from '@/lib/usePageMeta';
 import type { AdoptionApplication } from '@/types/domain';
@@ -169,7 +169,12 @@ export function AdoptionPage() {
           </p>
           <div className="mt-7 flex items-center gap-4 rounded-card border border-line bg-white p-4 shadow-raised">
             {photo ? (
-              <img src={photo} alt="" className="size-16 rounded-photo object-cover" />
+              <img
+                src={photo}
+                alt=""
+                onError={onPhotoError}
+                className="size-16 rounded-photo object-cover"
+              />
             ) : null}
             <p className="flex-1 font-display text-2xl font-extrabold">{data.name}</p>
             <StatusTag status={created.status} />
@@ -336,6 +341,7 @@ export function AdoptionPage() {
             <img
               src={photo}
               alt={`Foto ${data.name}`}
+              onError={onPhotoError}
               className="w-28 object-cover sm:w-40 lg:aspect-square lg:w-full"
             />
           ) : null}
