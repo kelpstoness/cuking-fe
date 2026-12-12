@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { Cat } from '@/types/domain';
 import { usia } from '@/lib/format';
-import { primaryPhoto } from '@/lib/catPhoto';
+import { onPhotoError, primaryPhoto } from '@/lib/catPhoto';
 import { cn } from '@/lib/cn';
 
 /** Perbandingan tinggi dua foto per kolom, supaya ritmenya tidak seragam. */
@@ -40,6 +40,7 @@ export function CatGallery({ cats }: { cats: Cat[] }) {
                 <img
                   src={primaryPhoto(cat)}
                   alt=""
+                  onError={onPhotoError}
                   className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                 />
               ) : null}

@@ -3,6 +3,7 @@ import { quizStore } from '@/features/quiz/quizStore';
 import { ButtonLink } from '@/components/ui/Button';
 import { PageHead } from '@/components/ui/PageHead';
 import { EmptyState } from '@/components/ui/States';
+import { onPhotoError } from '@/lib/catPhoto';
 import { scoreLabel } from '@/lib/format';
 import { usePageMeta } from '@/lib/usePageMeta';
 import { cn } from '@/lib/cn';
@@ -70,6 +71,7 @@ export function ResultPage() {
               <img
                 src={item.cat.photo_url ?? '/illustrations/dusty.webp'}
                 alt={`Foto ${cat.name}`}
+                onError={onPhotoError}
                 className={cn(
                   'h-56 w-full object-cover sm:h-full',
                   first ? 'sm:min-h-80' : 'sm:max-h-64',
