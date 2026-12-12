@@ -1,25 +1,10 @@
-import { createBrowserRouter, Link, useRouteError } from 'react-router-dom';
+import { createBrowserRouter } from 'react-router-dom';
 import { PublicLayout } from '@/components/layout/PublicLayout';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { HomePage } from '@/features/home/HomePage';
 import { RequireAuth } from '@/app/RequireAuth';
+import { RouteError } from '@/app/RouteError';
 import { DefaultMeta, ScrollToTop } from '@/app/RouteEffects';
-import { Button } from '@/components/ui/Button';
-
-function RouteError() {
-  const error = useRouteError();
-  return (
-    <div className="mx-auto max-w-xl px-4 py-20 text-center">
-      <h1 className="text-4xl text-ink">Ada yang error di halaman ini</h1>
-      <p className="mt-3 text-sm text-ink-muted">
-        {error instanceof Error ? error.message : 'Muat ulang halaman, atau kembali ke beranda.'}
-      </p>
-      <Link to="/" className="mt-6 inline-block">
-        <Button>Ke beranda</Button>
-      </Link>
-    </div>
-  );
-}
 
 /**
  * Beranda ikut bundel awal karena itu halaman pertama yang dicat. Halaman lain
@@ -37,11 +22,14 @@ export const router = createBrowserRouter([
       </>
     ),
     errorElement: <RouteError />,
+    hydrateFallbackElement: <div className="min-h-dvh" />,
     children: [
       { index: true, element: <HomePage /> },
       {
         path: 'kucing',
-        lazy: async () => ({ Component: (await import('@/features/cats/CatalogPage')).CatalogPage }),
+        lazy: async () => ({
+          Component: (await import('@/features/cats/CatalogPage')).CatalogPage,
+        }),
       },
       {
         path: 'kucing/:catId',
@@ -101,6 +89,44 @@ export const router = createBrowserRouter([
         }),
       },
       {
+        path: 'reservasi',
+        lazy: async () => ({
+          Component: (await import('@/features/reservation/ReservationPage')).ReservationPage,
+        }),
+      },
+      {
+        path: 'reservasi/terkirim',
+        lazy: async () => ({
+          Component: (await import('@/features/reservation/ReservationSentPage'))
+            .ReservationSentPage,
+        }),
+      },
+      {
+        path: 'reservasi/cek',
+        lazy: async () => ({
+          Component: (await import('@/features/reservation/ReservationLookupPage'))
+            .ReservationLookupPage,
+        }),
+      },
+      {
+        path: 'verifikasi-email',
+        lazy: async () => ({
+          Component: (await import('@/features/auth/VerifyEmailPage')).VerifyEmailPage,
+        }),
+      },
+      {
+        path: 'lupa-password',
+        lazy: async () => ({
+          Component: (await import('@/features/auth/ForgotPasswordPage')).ForgotPasswordPage,
+        }),
+      },
+      {
+        path: 'reset-password',
+        lazy: async () => ({
+          Component: (await import('@/features/auth/ResetPasswordPage')).ResetPasswordPage,
+        }),
+      },
+      {
         path: 'akun',
         lazy: async () => {
           const { AccountPage } = await import('@/features/account/AccountPage');
@@ -127,11 +153,13 @@ export const router = createBrowserRouter([
       Component: (await import('@/features/admin/AdminLoginPage')).AdminLoginPage,
     }),
     errorElement: <RouteError />,
+    hydrateFallbackElement: <div className="min-h-dvh" />,
   },
   {
     path: '/admin',
     element: <AdminLayout />,
     errorElement: <RouteError />,
+    hydrateFallbackElement: <div className="min-h-dvh" />,
     children: [
       {
         index: true,
@@ -191,13 +219,45 @@ export const router = createBrowserRouter([
       {
         path: 'artikel/baru',
         lazy: async () => ({
-          Component: (await import('@/features/admin/AdminArticleEditorPage')).AdminArticleEditorPage,
+          Component: (await import('@/features/admin/AdminArticleEditorPage'))
+            .AdminArticleEditorPage,
         }),
       },
       {
         path: 'artikel/:id',
         lazy: async () => ({
-          Component: (await import('@/features/admin/AdminArticleEditorPage')).AdminArticleEditorPage,
+          Component: (await import('@/features/admin/AdminArticleEditorPage'))
+            .AdminArticleEditorPage,
+        }),
+      },
+      {
+        path: 'reservasi',
+        lazy: async () => ({
+          Component: (await import('@/features/admin/AdminReservationsPage')).AdminReservationsPage,
+        }),
+      },
+      {
+        path: 'shelter',
+        lazy: async () => ({
+          Component: (await import('@/features/admin/AdminSheltersPage')).AdminSheltersPage,
+        }),
+      },
+      {
+        path: 'pengguna',
+        lazy: async () => ({
+          Component: (await import('@/features/admin/AdminUsersPage')).AdminUsersPage,
+        }),
+      },
+      {
+        path: 'pengetahuan',
+        lazy: async () => ({
+          Component: (await import('@/features/admin/AdminKnowledgePage')).AdminKnowledgePage,
+        }),
+      },
+      {
+        path: 'keamanan',
+        lazy: async () => ({
+          Component: (await import('@/features/admin/AdminSecurityPage')).AdminSecurityPage,
         }),
       },
       {

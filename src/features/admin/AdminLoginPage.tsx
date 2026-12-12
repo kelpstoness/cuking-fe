@@ -6,8 +6,10 @@ import { z } from 'zod';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useNoIndex } from '@/lib/usePageMeta';
 import { isMockMode } from '@/lib/api';
+import { AuthCard, MockNote } from '@/features/auth/AuthCard';
+import { authLink } from '@/features/auth/styles';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Field';
+import { FormError, Input } from '@/components/ui/Field';
 
 const schema = z.object({
   email: z.string().email('Format email belum benar.'),
@@ -27,13 +29,13 @@ export function AdminLoginPage() {
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({ resolver: zodResolver(schema) });
 
-  if (user && user.role !== 'adopter') return <Navigate to="/admin" replace />;
+  if (user && user.role === 'admin') return <Navigate to="/admin" replace />;
 
   const onSubmit = async (values: FormValues) => {
     setError(null);
     try {
       const account = await login(values.email, values.password);
-      if (account.role === 'adopter') {
+      if (account.role !== 'admin') {
         setError('Akun ini bukan akun pengelola.');
         return;
       }
@@ -44,60 +46,41 @@ export function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-dvh bg-page">
-      <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-4 py-12 sm:px-6">
-        <div>
-          <img
-            src="/brand/logo-original.png"
-            alt="Bilik Kucing"
-            className="h-10 w-auto"
-            width={1146}
-            height={517}
+    <main className="grid min-h-dvh place-items-center [&>div]:w-full">
+      <AuthCard cat="face" title="Masuk admin" description="Khusus pengelola Bilik Kucing.">
+        <form
+          onSubmit={(event) => void handleSubmit(onSubmit)(event)}
+          className="mt-6 grid gap-5"
+          noValidate
+        >
+          <Input
+            label="Email"
+            type="email"
+            autoComplete="email"
+            error={errors.email?.message}
+            {...register('email')}
           />
-          <h1 className="mt-8 text-4xl text-ink">Masuk admin</h1>
-          <p className="mt-2 text-sm text-ink-muted">Khusus pengelola kafe.</p>
-
-          <form onSubmit={handleSubmit(onSubmit)} className="mt-8 flex flex-col gap-4" noValidate>
-            <Input
-              label="Email"
-              type="email"
-              required
-              autoComplete="email"
-              error={errors.email?.message}
-              {...register('email')}
-            />
-            <Input
-              label="Kata sandi"
-              type="password"
-              required
-              autoComplete="current-password"
-              error={errors.password?.message}
-              {...register('password')}
-            />
-            {error ? (
-              <p role="alert" className="text-sm font-semibold text-clay-deep">
-                {error}
-              </p>
-            ) : null}
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'Memeriksa akun' : 'Masuk'}
-            </Button>
-          </form>
-
-          {isMockMode ? (
-            <p className="mt-6 border-t border-ink/12 pt-3 text-xs text-ink-muted">
-              Mode contoh. admin@bilikkucing.test / admin123
-            </p>
-          ) : null}
-
-          <Link
-            to="/"
-            className="mt-6 inline-block text-sm font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
-          >
+          <Input
+            label="Kata sandi"
+            type="password"
+            autoComplete="current-password"
+            error={errors.password?.message}
+            {...register('password')}
+          />
+          <FormError>{error}</FormError>
+          <Button type="submit" size="lg" busy={isSubmitting}>
+            Masuk
+          </Button>
+        </form>
+        <p className="mt-5 text-[15px]">
+          <Link to="/" className={authLink}>
             Kembali ke situs
           </Link>
-        </div>
-      </div>
-    </div>
+        </p>
+        {isMockMode ? (
+          <MockNote>Mode data contoh: admin@bilikkucing.test, admin123.</MockNote>
+        ) : null}
+      </AuthCard>
+    </main>
   );
 }

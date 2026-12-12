@@ -6,6 +6,7 @@ export interface ApiEnvelope<T> {
     total?: number;
     page?: number;
     per_page?: number;
+    limit?: number;
     last_page?: number;
   };
 }

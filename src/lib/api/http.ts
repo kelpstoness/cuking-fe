@@ -26,7 +26,8 @@ export async function request<T>(
   options: RequestOptions = {},
 ): Promise<ApiEnvelope<T>> {
   const { method = 'GET', body, query, signal } = options;
-  const url = new URL(`${BASE_URL}${path}`);
+  const url = new URL(`${BASE_URL}${path}`, window.location.origin);
+  const isForm = body instanceof FormData;
   if (query) {
     Object.entries(query).forEach(([key, value]) => {
       if (value !== undefined && value !== '' && value !== 'semua') {
@@ -40,10 +41,11 @@ export async function request<T>(
     method,
     signal,
     headers: {
-      'Content-Type': 'application/json',
+      // Browser yang mengisi boundary untuk FormData, jadi jangan ditimpa.
+      ...(isForm ? {} : { 'Content-Type': 'application/json' }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
   });
 
   const text = await response.text();
@@ -87,4 +89,15 @@ export async function request<T>(
   }
 
   return payload;
+}
+
+export async function download(path: string): Promise<Blob> {
+  const token = tokenStore.get();
+  const response = await fetch(`${BASE_URL}${path}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!response.ok) {
+    throw new ApiError(`Unduhan gagal (${response.status}).`, response.status);
+  }
+  return response.blob();
 }

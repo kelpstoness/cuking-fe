@@ -7,6 +7,8 @@ import type {
   CatDraft,
   ChatMessage,
   Feedback,
+  Knowledge,
+  KnowledgeDraft,
   MenuDraft,
   PromoDraft,
   Menu,
@@ -14,25 +16,35 @@ import type {
   PreferenceResult,
   Promo,
   Recommendation,
+  Reservation,
+  ReservationDraft,
+  ReservationQuery,
+  ReservationUpdate,
+  SecurityLog,
+  SecuritySummary,
+  Shelter,
+  ShelterDraft,
   SiteSettings,
   User,
+  UserDraft,
 } from '@/types/domain';
-import type {
-  AdoptionApplicationPayload,
-  UserPreferencePayload,
-} from '@/types/domain';
+import type { AdoptionApplicationPayload, UserPreferencePayload } from '@/types/domain';
 import { ApiError } from '@/types/api';
 import {
   applicationSeed,
   articleSeed,
   catSeed,
   feedbackSeed,
+  knowledgeSeed,
   menuSeed,
   promoSeed,
+  reservationSeed,
+  securityLogSeed,
   settingsSeed,
-  shelterSeed,
+  sheltersSeed,
   userSeed,
 } from '@/mocks/seed';
+import { hariTanggal, jamSingkat, waLink } from '@/lib/format';
 
 /* ------------------------------------------------------------------ */
 /* Penyimpanan                                                         */
@@ -46,11 +58,18 @@ interface MockState {
   applications: AdoptionApplication[];
   feedback: Feedback[];
   settings: SiteSettings;
+  shelters: Shelter[];
+  reservations: Reservation[];
+  knowledge: Knowledge[];
   users: (User & { password: string })[];
   session: string | null;
 }
 
-const STORAGE_KEY = 'cuking-mock-v1';
+// Naik ke v2 karena peran 'adopter' berganti nama jadi 'user' seperti di cuking-be.
+const STORAGE_KEY = 'cuking-mock-v2';
+
+/** Mode contoh tidak mengirim email, jadi kodenya tetap dan ditampilkan di layar. */
+export const MOCK_OTP = '481027';
 
 const freshState = (): MockState => ({
   cats: structuredClone(catSeed),
@@ -60,6 +79,9 @@ const freshState = (): MockState => ({
   applications: structuredClone(applicationSeed),
   feedback: structuredClone(feedbackSeed),
   settings: structuredClone(settingsSeed),
+  shelters: structuredClone(sheltersSeed),
+  reservations: reservationSeed(),
+  knowledge: structuredClone(knowledgeSeed),
   users: [
     ...structuredClone(userSeed).map((u) => ({
       ...u,
@@ -119,7 +141,7 @@ const slugify = (value: string) =>
 
 const withShelter = (cat: Cat): Cat => ({
   ...cat,
-  shelter: cat.shelter_id ? shelterSeed : null,
+  shelter: state.shelters.find((row) => row.id === cat.shelter_id) ?? null,
 });
 
 const currentUser = () => {
@@ -223,16 +245,16 @@ const chatKnowledge = () => {
     {
       keys: ['adopsi', 'adopt', 'ambil kucing', 'syarat'],
       answer:
-        'Alurnya: isi kuis kecocokan, lihat hasil saran, lalu ajukan adopsi di profil kucing. Pengajuan ditinjau pengelola lewat WhatsApp dan bisa diterima atau ditolak.',
+        'Alurnya: isi screening, lihat hasil saran, lalu ajukan adopsi di profil kucing. Pengajuan ditinjau pengelola lewat WhatsApp dan bisa diterima atau ditolak.',
     },
     {
       keys: ['reservasi', 'booking', 'meja', 'datang'],
-      answer: `Reservasi meja lewat WhatsApp ${state.settings.whatsapp_number}. Sebutkan tanggal, jam, dan jumlah orang.`,
+      answer:
+        'Pesan meja di halaman Reservasi: pilih tanggal, jam, dan jumlah tamu. Setelah terkirim kamu dapat kode, lalu konfirmasi ke admin lewat WhatsApp.',
     },
     {
       keys: ['bayar', 'pembayaran', 'cash', 'qris'],
-      answer:
-        'Pembayaran di kafe langsung di kasir. Website ini tidak memproses pembayaran.',
+      answer: 'Pembayaran di kafe langsung di kasir. Website ini tidak memproses pembayaran.',
     },
     {
       keys: ['kucing', 'profil', 'siapa saja'],
@@ -260,6 +282,7 @@ export const mockApi = {
       if (!user || user.password !== password) {
         throw new ApiError('Email atau kata sandi salah.', 401);
       }
+      if (!user.is_email_verified) throw new ApiError('Email belum diverifikasi.', 403);
       state.session = user.id;
       save();
       return { user: publicUser(user), token: `mock.${user.id}` };
@@ -277,15 +300,39 @@ export const mockApi = {
         whatsapp_number: null,
         city_or_address: null,
         avatar_url: null,
-        role: 'adopter' as const,
+        role: 'user' as const,
+        is_email_verified: false,
         is_simulated: false,
         created_at: nowIso(),
         password: payload.password,
       };
       state.users.push(user);
-      state.session = user.id;
       save();
-      return { user: publicUser(user), token: `mock.${user.id}` };
+      return { user: publicUser(user), requires_verification: true };
+    },
+
+    async verifyEmail(email: string, otp: string) {
+      await wait(360);
+      const user = state.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
+      if (!user || otp !== MOCK_OTP) throw new ApiError('Kode salah atau kedaluwarsa.', 400);
+      user.is_email_verified = true;
+      save();
+    },
+
+    async resendVerification(_email: string) {
+      await wait(300);
+    },
+
+    async forgotPassword(_email: string) {
+      await wait(360);
+    },
+
+    async resetPassword(email: string, otp: string, newPassword: string) {
+      await wait(360);
+      const user = state.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
+      if (!user || otp !== MOCK_OTP) throw new ApiError('Kode salah atau kedaluwarsa.', 400);
+      user.password = newPassword;
+      save();
     },
 
     async googleLogin(idToken: string) {
@@ -305,7 +352,9 @@ export const mockApi = {
       return publicUser(user);
     },
 
-    async updateProfile(payload: Partial<Pick<User, 'full_name' | 'whatsapp_number' | 'city_or_address'>>) {
+    async updateProfile(
+      payload: Partial<Pick<User, 'full_name' | 'whatsapp_number' | 'city_or_address'>>,
+    ) {
       await wait(300);
       const user = currentUser();
       if (!user) throw new ApiError('Belum masuk.', 401);
@@ -462,9 +511,7 @@ export const mockApi = {
       if (shouldFail()) throw new ApiError('Promo gagal dimuat.', 500);
       const today = new Date().toISOString().slice(0, 10);
       return structuredClone(
-        state.promos.filter(
-          (promo) => !onlyActive || (promo.is_active && promo.end_date >= today),
-        ),
+        state.promos.filter((promo) => !onlyActive || (promo.is_active && promo.end_date >= today)),
       );
     },
     async create(payload: PromoDraft) {
@@ -502,7 +549,7 @@ export const mockApi = {
       return structuredClone(
         state.articles
           .filter((article) => article.status === 'Terbit')
-          .sort((a, b) => (a.published_at ?? '') < (b.published_at ?? '') ? 1 : -1),
+          .sort((a, b) => ((a.published_at ?? '') < (b.published_at ?? '') ? 1 : -1)),
       );
     },
     async listAll(): Promise<Article[]> {
@@ -676,6 +723,279 @@ export const mockApi = {
       await wait(240);
       if (shouldFail()) throw new ApiError('Ulasan gagal dimuat.', 500);
       return structuredClone(state.feedback);
+    },
+  },
+
+  reservations: {
+    async create(payload: ReservationDraft): Promise<Reservation> {
+      await wait(420);
+      const suffix = Math.floor(Math.random() * 0xffff)
+        .toString(16)
+        .toUpperCase()
+        .padStart(4, '0');
+      const row: Reservation = {
+        id: uid('rsv'),
+        reservation_code: `RSV-${new Date().getFullYear()}-${suffix}`,
+        user_id: state.session,
+        customer_name: payload.customer_name,
+        whatsapp_number: payload.whatsapp_number,
+        customer_email: payload.customer_email || null,
+        reservation_date: payload.reservation_date,
+        reservation_time: payload.reservation_time,
+        guest_count: payload.guest_count,
+        table_area: payload.table_area || null,
+        special_requests: payload.special_requests || null,
+        status: 'Menunggu Konfirmasi',
+        table_number: null,
+        admin_notes: null,
+        created_at: nowIso(),
+        updated_at: nowIso(),
+      };
+      state.reservations.unshift(row);
+      save();
+      return {
+        ...row,
+        whatsapp_confirmation_url: waLink(
+          state.settings.whatsapp_number,
+          [
+            'Halo Admin Bilik Kucing! Saya ingin konfirmasi reservasi meja kafe:',
+            `• Kode Booking: ${row.reservation_code}`,
+            `• Nama: ${row.customer_name}`,
+            `• Tanggal: ${hariTanggal(row.reservation_date)}`,
+            `• Jam: ${jamSingkat(row.reservation_time)} WIB`,
+            `• Jumlah Tamu: ${row.guest_count} orang`,
+          ].join('\n'),
+        ),
+      };
+    },
+    async getByCode(code: string): Promise<Reservation> {
+      await wait(300);
+      const row = state.reservations.find(
+        (item) => item.reservation_code.toLowerCase() === code.trim().toLowerCase(),
+      );
+      if (!row) throw new ApiError('Reservasi tidak ditemukan.', 404);
+      return structuredClone(row);
+    },
+    async mine(): Promise<Reservation[]> {
+      await wait(220);
+      return structuredClone(
+        state.reservations.filter((row) => state.session && row.user_id === state.session),
+      );
+    },
+    async cancel(id: string): Promise<Reservation> {
+      await wait(260);
+      const row = state.reservations.find((item) => item.id === id);
+      if (!row || row.user_id !== state.session) {
+        throw new ApiError('Reservasi tidak ditemukan.', 404);
+      }
+      row.status = 'Dibatalkan';
+      save();
+      return structuredClone(row);
+    },
+    async list(query: ReservationQuery = {}): Promise<Paginated<Reservation>> {
+      await wait(280);
+      if (shouldFail()) throw new ApiError('Reservasi gagal dimuat.', 500);
+      const { status = 'semua', reservation_date, search = '', page = 1, limit = 10 } = query;
+      const needle = search.trim().toLowerCase();
+      const rows = state.reservations.filter(
+        (row) =>
+          (status === 'semua' || row.status === status) &&
+          (!reservation_date || row.reservation_date === reservation_date) &&
+          (!needle ||
+            [row.customer_name, row.reservation_code, row.whatsapp_number].some((value) =>
+              value.toLowerCase().includes(needle),
+            )),
+      );
+      const start = (page - 1) * limit;
+      return {
+        items: structuredClone(rows.slice(start, start + limit)),
+        total: rows.length,
+        page,
+        per_page: limit,
+      };
+    },
+    async update(id: string, payload: ReservationUpdate): Promise<Reservation> {
+      await wait(280);
+      const row = state.reservations.find((item) => item.id === id);
+      if (!row) throw new ApiError('Reservasi tidak ditemukan.', 404);
+      Object.assign(row, payload, { updated_at: nowIso() });
+      save();
+      return structuredClone(row);
+    },
+    async remove(id: string) {
+      await wait(220);
+      state.reservations = state.reservations.filter((row) => row.id !== id);
+      save();
+    },
+  },
+
+  shelters: {
+    async list(): Promise<Shelter[]> {
+      await wait(240);
+      if (shouldFail()) throw new ApiError('Shelter gagal dimuat.', 500);
+      return structuredClone(state.shelters);
+    },
+    async create(payload: ShelterDraft): Promise<Shelter> {
+      await wait(280);
+      const row: Shelter = { ...payload, photo_url: payload.photo_url ?? null, id: uid('shl') };
+      state.shelters.unshift(row);
+      save();
+      return structuredClone(row);
+    },
+    async update(id: string, payload: Partial<ShelterDraft>): Promise<Shelter> {
+      await wait(260);
+      const row = state.shelters.find((item) => item.id === id);
+      if (!row) throw new ApiError('Shelter tidak ditemukan.', 404);
+      Object.assign(row, payload);
+      save();
+      return structuredClone(row);
+    },
+    async remove(id: string) {
+      await wait(220);
+      state.shelters = state.shelters.filter((row) => row.id !== id);
+      save();
+    },
+    async template() {
+      return {
+        blob: new Blob(['name,story,contact_info,is_active\n'], { type: 'text/csv' }),
+        name: 'template-shelter.csv',
+      };
+    },
+    /** Mode contoh hanya membaca CSV tanpa koma di dalam sel. BE menerima xlsx, xls, dan csv. */
+    async importFile(file: File) {
+      await wait(320);
+      if (!file.name.toLowerCase().endsWith('.csv')) {
+        throw new ApiError('Mode contoh hanya bisa membaca berkas CSV.', 400);
+      }
+      const rows = (await file.text())
+        .split(/\r?\n/)
+        .slice(1)
+        .map((line) => line.split(',').map((cell) => cell.trim()))
+        .filter(([name, story]) => name && story);
+      rows.forEach(([name, story, contact, active]) =>
+        state.shelters.unshift({
+          id: uid('shl'),
+          name,
+          story,
+          contact_info: contact || null,
+          photo_url: null,
+          is_active: active !== 'false',
+        }),
+      );
+      save();
+      return { imported_count: rows.length };
+    },
+  },
+
+  users: {
+    async list(page = 1, limit = 10): Promise<Paginated<User>> {
+      await wait(240);
+      if (shouldFail()) throw new ApiError('Pengguna gagal dimuat.', 500);
+      const start = (page - 1) * limit;
+      return {
+        items: state.users.slice(start, start + limit).map(publicUser),
+        total: state.users.length,
+        page,
+        per_page: limit,
+      };
+    },
+    async create(payload: UserDraft): Promise<User> {
+      await wait(280);
+      if (state.users.some((u) => u.email.toLowerCase() === payload.email.toLowerCase())) {
+        throw new ApiError('Email sudah terdaftar.', 409);
+      }
+      const row = {
+        id: uid('usr'),
+        full_name: payload.full_name,
+        email: payload.email,
+        role: payload.role,
+        whatsapp_number: payload.whatsapp_number || null,
+        city_or_address: payload.city_or_address || null,
+        avatar_url: null,
+        is_email_verified: true,
+        is_simulated: false,
+        created_at: nowIso(),
+        password: payload.password ?? '',
+      };
+      state.users.push(row);
+      save();
+      return publicUser(row);
+    },
+    async update(id: string, payload: Partial<UserDraft>): Promise<User> {
+      await wait(260);
+      const row = state.users.find((item) => item.id === id);
+      if (!row) throw new ApiError('Pengguna tidak ditemukan.', 404);
+      Object.assign(row, payload);
+      save();
+      return publicUser(row);
+    },
+    async remove(id: string) {
+      await wait(220);
+      state.users = state.users.filter((row) => row.id !== id);
+      save();
+    },
+  },
+
+  knowledge: {
+    async list(): Promise<Knowledge[]> {
+      await wait(240);
+      if (shouldFail()) throw new ApiError('Dokumen gagal dimuat.', 500);
+      return structuredClone(state.knowledge);
+    },
+    async create(payload: KnowledgeDraft): Promise<Knowledge> {
+      await wait(280);
+      const row = { ...payload, id: uid('kb'), created_at: nowIso(), updated_at: nowIso() };
+      state.knowledge.unshift(row);
+      save();
+      return structuredClone(row);
+    },
+    async update(id: string, payload: Partial<KnowledgeDraft>): Promise<Knowledge> {
+      await wait(260);
+      const row = state.knowledge.find((item) => item.id === id);
+      if (!row) throw new ApiError('Dokumen tidak ditemukan.', 404);
+      Object.assign(row, payload, { updated_at: nowIso() });
+      save();
+      return structuredClone(row);
+    },
+    async remove(id: string) {
+      await wait(220);
+      state.knowledge = state.knowledge.filter((row) => row.id !== id);
+      save();
+    },
+  },
+
+  security: {
+    async logs(query: { event?: string; ip?: string } = {}): Promise<SecurityLog[]> {
+      await wait(240);
+      if (shouldFail()) throw new ApiError('Log gagal dimuat.', 500);
+      return securityLogSeed().filter(
+        (row) => (!query.event || row.event === query.event) && (!query.ip || row.ip === query.ip),
+      );
+    },
+    async summary(): Promise<SecuritySummary> {
+      await wait(200);
+      const rows = securityLogSeed();
+      const event_counts: Record<string, number> = {};
+      const ips = new Map<string, SecuritySummary['top_ips'][number]>();
+      rows.forEach((row) => {
+        event_counts[row.event] = (event_counts[row.event] ?? 0) + 1;
+        const seen = ips.get(row.ip);
+        if (seen) seen.count += 1;
+        else {
+          ips.set(row.ip, {
+            ip: row.ip,
+            count: 1,
+            last_seen: row.timestamp,
+            last_event: row.event,
+          });
+        }
+      });
+      return {
+        total_events: rows.length,
+        alert_count: rows.filter((row) => row.level === 'error').length,
+        event_counts,
+        top_ips: [...ips.values()].sort((a, b) => b.count - a.count),
+      };
     },
   },
 

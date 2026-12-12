@@ -1,51 +1,170 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/features/auth/AuthContext';
 import { api } from '@/lib/api';
 import { useToast } from '@/components/ui/Toast';
-import { ApplicationStatusLabel } from '@/components/ui/StatusPill';
+import { StatusTag } from '@/components/ui/StatusTag';
 import { Button, ButtonLink } from '@/components/ui/Button';
+import { Dialog } from '@/components/ui/Dialog';
 import { Input } from '@/components/ui/Field';
+import { PageHead } from '@/components/ui/PageHead';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
-import { tanggal } from '@/lib/format';
+import { hariTanggal, jamSingkat, tanggal } from '@/lib/format';
 import { usePageMeta } from '@/lib/usePageMeta';
-import { TicketIcon } from '@/components/ui/icons';
+import { cn } from '@/lib/cn';
+import type { Reservation } from '@/types/domain';
 
-export function AccountPage() {
-  const { user, updateProfile, logout } = useAuth();
-  const toast = useToast();
+const tabs = [
+  { id: 'pengajuan', label: 'Pengajuan adopsi' },
+  { id: 'reservasi', label: 'Reservasi' },
+  { id: 'profil', label: 'Profil' },
+] as const;
+
+type Tab = (typeof tabs)[number]['id'];
+
+const row = 'flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line py-5';
+
+function Applications() {
+  const applications = useQuery({
+    queryKey: ['applications', 'mine'],
+    queryFn: () => api.applications.mine(),
+  });
+
+  if (applications.isPending) return <LoadingState label="Memuat pengajuan" rows={2} />;
+  if (applications.isError) {
+    return (
+      <ErrorState
+        description="Pengajuanmu gagal dimuat."
+        onRetry={() => void applications.refetch()}
+      />
+    );
+  }
+  if (applications.data.length === 0) {
+    return (
+      <EmptyState
+        title="Belum ada pengajuan"
+        description="Buka profil kucing yang kamu suka, lalu kirim pengajuan dari sana."
+        action={<ButtonLink to="/kucing?status=Tersedia">Lihat yang bisa diadopsi</ButtonLink>}
+      />
+    );
+  }
+
+  return (
+    <ul className="border-b border-line">
+      {applications.data.map((item) => (
+        <li key={item.id} className={row}>
+          <div className="min-w-0 flex-1">
+            <Link
+              to={`/kucing/${item.cat_id}`}
+              className="font-display text-2xl font-extrabold underline-offset-4 hover:underline"
+            >
+              {item.cat_name}
+            </Link>
+            <p className="mt-0.5 text-[15px] text-body">Dikirim {tanggal(item.created_at)}</p>
+          </div>
+          <StatusTag status={item.status} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Reservations() {
   const queryClient = useQueryClient();
+  const toast = useToast();
+  const [target, setTarget] = useState<Reservation | null>(null);
+  const reservations = useQuery({
+    queryKey: ['reservations', 'mine'],
+    queryFn: () => api.reservations.mine(),
+  });
+  const cancel = useMutation({
+    mutationFn: (id: string) => api.reservations.cancel(id),
+    onSuccess: () => {
+      toast.show('Reservasi dibatalkan.');
+      setTarget(null);
+      void queryClient.invalidateQueries({ queryKey: ['reservations'] });
+    },
+    onError: () => toast.show('Reservasi gagal dibatalkan.', 'gagal'),
+  });
+
+  if (reservations.isPending) return <LoadingState label="Memuat reservasi" rows={2} />;
+  if (reservations.isError) {
+    return (
+      <ErrorState
+        description="Reservasimu gagal dimuat."
+        onRetry={() => void reservations.refetch()}
+      />
+    );
+  }
+  if (reservations.data.length === 0) {
+    return (
+      <EmptyState
+        title="Belum ada reservasi"
+        description="Reservasi yang dibuat saat kamu masuk akan muncul di sini."
+        action={<ButtonLink to="/reservasi">Reservasi meja</ButtonLink>}
+      />
+    );
+  }
+
+  return (
+    <>
+      <ul className="border-b border-line">
+        {reservations.data.map((item) => (
+          <li key={item.id} className={row}>
+            <div className="min-w-0 flex-1 basis-64">
+              <p className="font-display text-2xl font-extrabold">
+                {hariTanggal(item.reservation_date)}, {jamSingkat(item.reservation_time)}
+              </p>
+              <p className="mt-0.5 text-[15px] text-body">
+                {item.guest_count} orang{item.table_area ? `, ${item.table_area}` : ''}. Kode{' '}
+                {item.reservation_code}
+              </p>
+            </div>
+            <StatusTag status={item.status} />
+            {item.status === 'Menunggu Konfirmasi' || item.status === 'Dikonfirmasi' ? (
+              <Button variant="secondary" size="sm" onClick={() => setTarget(item)}>
+                Batalkan
+              </Button>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      <Dialog
+        open={Boolean(target)}
+        onClose={() => setTarget(null)}
+        title="Batalkan reservasi ini?"
+        description={
+          target
+            ? `${hariTanggal(target.reservation_date)}, ${jamSingkat(target.reservation_time)} untuk ${target.guest_count} orang. Kamu bisa membuat reservasi baru kapan saja.`
+            : undefined
+        }
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setTarget(null)}>
+              Kembali
+            </Button>
+            <Button
+              variant="danger"
+              busy={cancel.isPending}
+              onClick={() => target && cancel.mutate(target.id)}
+            >
+              Batalkan reservasi
+            </Button>
+          </>
+        }
+      />
+    </>
+  );
+}
+
+function Profile() {
+  const { user, updateProfile } = useAuth();
+  const toast = useToast();
   const [fullName, setFullName] = useState(user?.full_name ?? '');
   const [whatsapp, setWhatsapp] = useState(user?.whatsapp_number ?? '');
   const [city, setCity] = useState(user?.city_or_address ?? '');
   const [saving, setSaving] = useState(false);
-
-  usePageMeta(
-    'Akun saya, Bilik Kucing',
-    'Data kontak dan riwayat pengajuan adopsi kamu di Bilik Kucing.',
-    { index: false },
-  );
-
-  const applications = useQuery({
-    queryKey: ['applications', 'mine'],
-    queryFn: () => api.applications.mine(),
-    enabled: Boolean(user),
-  });
-
-  if (!user) {
-    return (
-      <div className="wrap py-16">
-        <div className="mx-auto max-w-xl">
-          <h1 className="display-xl text-ink">Belum masuk</h1>
-          <p className="mt-3 text-ink-muted">Masuk untuk melihat status pengajuan adopsimu.</p>
-          <ButtonLink to="/masuk" className="mt-6">
-            Masuk
-          </ButtonLink>
-        </div>
-      </div>
-    );
-  }
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -65,103 +184,89 @@ export function AccountPage() {
   };
 
   return (
-    <div className="wrap py-10 sm:py-14">
-      <header className="border-t border-ink/20 pt-5">
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <p className="text-xs font-semibold text-ink-muted">Akun</p>
-          <p className="text-xs text-ink-muted">{user.email}</p>
-        </div>
-        <div className="mt-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-          <h1 className="display-xl text-ink">Akun saya</h1>
+    <form onSubmit={(event) => void save(event)} className="grid max-w-xl gap-5">
+      <p className="leading-relaxed text-body">
+        Dipakai untuk mengisi formulir adopsi dan reservasi secara otomatis.
+      </p>
+      <Input
+        label="Nama lengkap"
+        value={fullName}
+        onChange={(event) => setFullName(event.target.value)}
+        autoComplete="name"
+        minLength={2}
+        required
+      />
+      <Input label="Email" value={user?.email ?? ''} disabled hint="Email tidak bisa diganti." />
+      <Input
+        label="Nomor WhatsApp"
+        value={whatsapp}
+        onChange={(event) => setWhatsapp(event.target.value)}
+        inputMode="tel"
+        autoComplete="tel"
+      />
+      <Input
+        label="Kota atau alamat"
+        value={city}
+        onChange={(event) => setCity(event.target.value)}
+        autoComplete="address-level2"
+      />
+      <Button type="submit" busy={saving} className="justify-self-start">
+        Simpan profil
+      </Button>
+    </form>
+  );
+}
+
+export function AccountPage() {
+  const { user, logout } = useAuth();
+  const queryClient = useQueryClient();
+  const [params, setParams] = useSearchParams();
+  const active: Tab = tabs.find((tab) => tab.id === params.get('tab'))?.id ?? 'pengajuan';
+
+  usePageMeta('Akun saya, Bilik Kucing', undefined, { index: false });
+
+  return (
+    <div className="wrap pt-10 pb-20 sm:pt-14 lg:pb-28">
+      <PageHead
+        title={`Halo, ${user?.full_name.split(' ')[0] ?? ''}`}
+        aside={
           <Button
-            variant="ghost"
+            variant="secondary"
             onClick={() => {
-              void logout();
-              void queryClient.clear();
+              void logout().then(() => queryClient.clear());
             }}
           >
             Keluar
           </Button>
-        </div>
-      </header>
+        }
+      />
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
-        <form onSubmit={save} className="card-flat flex flex-col gap-4 p-5">
-          <h2 className="text-2xl text-ink">Data kontak</h2>
-          <p className="-mt-2 text-sm text-ink-muted">
-            Dipakai untuk mengisi formulir adopsi otomatis.
-          </p>
-          <Input
-            label="Nama lengkap"
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            autoComplete="name"
-            required
-          />
-          <Input
-            label="Nomor WhatsApp"
-            value={whatsapp}
-            onChange={(e) => setWhatsapp(e.target.value)}
-            inputMode="tel"
-            autoComplete="tel"
-            placeholder="08xxxxxxxxxx"
-          />
-          <Input
-            label="Kota atau alamat"
-            value={city}
-            onChange={(e) => setCity(e.target.value)}
-            autoComplete="address-level2"
-          />
-          <Button type="submit" disabled={saving}>
-            {saving ? 'Menyimpan' : 'Simpan perubahan'}
-          </Button>
-        </form>
+      <nav
+        aria-label="Bagian akun"
+        className="-mx-5 mt-8 flex [scrollbar-width:none] gap-7 overflow-x-auto border-b border-line px-5 md:mx-0 md:px-0"
+      >
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            aria-current={active === tab.id ? 'page' : undefined}
+            onClick={() => setParams({ tab: tab.id }, { replace: true })}
+            className={cn(
+              '-mb-px min-h-12 shrink-0 border-b-2 font-semibold',
+              active === tab.id
+                ? 'border-green text-green'
+                : 'border-transparent text-body hover:text-ink',
+            )}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </nav>
 
-        <section>
-          <h2 className="text-2xl text-ink">Pengajuan kamu</h2>
-          <div className="mt-4">
-            {applications.isPending ? <LoadingState label="Memuat pengajuan" rows={2} /> : null}
-            {applications.isError ? (
-              <ErrorState
-                description="Riwayat pengajuan gagal dimuat."
-                onRetry={() => void applications.refetch()}
-              />
-            ) : null}
-            {applications.data && applications.data.length === 0 ? (
-              <EmptyState
-                icon={<TicketIcon size={36} />}
-                title="Belum ada pengajuan"
-                description="Ceritakan dulu soal rumahmu, lalu ajukan dari profil kucing yang muncul."
-                action={<ButtonLink to="/kuis">Isi kuis kecocokan</ButtonLink>}
-              />
-            ) : null}
-            {applications.data && applications.data.length > 0 ? (
-              <ul className="flex flex-col gap-3">
-                {applications.data.map((application) => (
-                  <li
-                    key={application.id}
-                    className="card-flat flex flex-wrap items-center gap-3 p-4"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="font-semibold text-ink">{application.cat_name}</p>
-                      <p className="text-xs text-ink-muted">
-                        Diajukan {tanggal(application.created_at)} · {application.city_or_address}
-                      </p>
-                    </div>
-                    <ApplicationStatusLabel status={application.status} />
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            <p className="mt-4 text-xs text-ink-muted">
-              Butuh mengubah pengajuan? Hubungi pengelola lewat{' '}
-              <Link to="/tentang" className="underline underline-offset-4">
-                halaman kontak
-              </Link>
-              .
-            </p>
-          </div>
-        </section>
+      <div className="mt-8">
+        {active === 'pengajuan' ? <Applications /> : null}
+        {active === 'reservasi' ? <Reservations /> : null}
+        {active === 'profil' ? <Profile /> : null}
       </div>
     </div>
   );
