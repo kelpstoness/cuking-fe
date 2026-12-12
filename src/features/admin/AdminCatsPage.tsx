@@ -68,7 +68,7 @@ export function AdminCatsPage() {
 
       {cats.data && cats.data.items.length > 0 ? (
         <div className="card-flat overflow-x-auto">
-          <p className="border-b border-brown/10 px-3 py-2 text-xs text-brown-muted">
+          <p className="border-b border-ink/10 px-3 py-2 text-xs text-ink-muted">
             {cats.data.items.length} profil ditampilkan
           </p>
           <table className="w-full min-w-[46rem] border-collapse">
@@ -94,7 +94,7 @@ export function AdminCatsPage() {
                       />
                       <div>
                         <p className="font-semibold">{cat.name}</p>
-                        <p className="text-xs text-brown-muted">
+                        <p className="text-xs text-ink-muted">
                           {cat.gender} · {cat.personality_tags.slice(0, 2).join(', ')}
                         </p>
                       </div>
@@ -110,14 +110,14 @@ export function AdminCatsPage() {
                     <div className="flex justify-end gap-1">
                       <Link
                         to={`/admin/kucing/${cat.id}`}
-                        className="grid size-11 place-items-center rounded-full text-brown hover:bg-sand"
+                        className="grid size-11 place-items-center rounded-[2px] text-ink hover:bg-sand"
                         aria-label={`Ubah data ${cat.name}`}
                       >
                         <EditIcon size={17} />
                       </Link>
                       <Button
                         variant="ghost"
-                        className="size-11 rounded-full px-0"
+                        className="size-11 rounded-[2px] px-0!"
                         onClick={() => setTarget(cat)}
                         aria-label={`Hapus data ${cat.name}`}
                       >

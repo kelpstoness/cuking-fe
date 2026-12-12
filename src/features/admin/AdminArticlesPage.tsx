@@ -61,14 +61,14 @@ export function AdminArticlesPage() {
                 <tr key={row.id}>
                   <Td>
                     <p className="font-semibold">{row.title}</p>
-                    <p className="text-xs text-brown-muted">/{row.slug}</p>
+                    <p className="text-xs text-ink-muted">/{row.slug}</p>
                   </Td>
                   <Td>
                     <span
                       className={
                         row.status === 'Terbit'
-                          ? 'rounded-full bg-tosca px-3 py-1 text-xs font-bold text-brown'
-                          : 'rounded-full bg-sand px-3 py-1 text-xs font-bold text-brown'
+                          ? 'rounded-[2px] bg-tosca px-3 py-1 text-xs font-bold text-ink'
+                          : 'rounded-[2px] bg-sand px-3 py-1 text-xs font-bold text-ink'
                       }
                     >
                       {row.status}
@@ -79,14 +79,14 @@ export function AdminArticlesPage() {
                     <div className="flex justify-end gap-1">
                       <Link
                         to={`/admin/artikel/${row.id}`}
-                        className="grid size-11 place-items-center rounded-full text-brown hover:bg-sand"
+                        className="grid size-11 place-items-center rounded-[2px] text-ink hover:bg-sand"
                         aria-label={`Ubah artikel ${row.title}`}
                       >
                         <EditIcon size={17} />
                       </Link>
                       <Button
                         variant="ghost"
-                        className="size-11 rounded-full px-0"
+                        className="size-11 rounded-[2px] px-0!"
                         onClick={() => setTarget(row)}
                         aria-label={`Hapus artikel ${row.title}`}
                       >

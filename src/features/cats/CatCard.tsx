@@ -1,20 +1,28 @@
 import { Link } from 'react-router-dom';
 import type { Cat } from '@/types/domain';
-import { StatusLabel } from '@/components/ui/StatusPill';
-import { mascotFor } from '@/lib/mascots';
+import { CatStatusChip } from '@/components/ui/StatusPill';
 
 /**
- * Kartu kucing tanpa kotak: foto, nama, satu baris keterangan, dan maskot
- * kecil di ujung baris. Penanda status berupa teks, bukan pil.
+ * Satu anatomi kartu kucing untuk beranda, katalog, dan blok "yang lain":
+ * foto penuh dengan status di sudutnya, nama, lalu dua keterangan singkat.
  */
-export function CatCard({ cat }: { cat: Cat }) {
+export function CatCard({
+  cat,
+  size = 'md',
+  headingLevel: Heading = 'h3',
+}: {
+  cat: Cat;
+  size?: 'md' | 'lg';
+  headingLevel?: 'h2' | 'h3';
+}) {
   const photo = cat.photos.find((item) => item.is_primary)?.photo_url ?? cat.photos[0]?.photo_url;
+  const nama = size === 'lg' ? 'text-3xl' : 'text-2xl';
 
   return (
     <article className="group flex flex-col">
       <Link
         to={`/kucing/${cat.id}`}
-        className="block overflow-hidden rounded-[10px] bg-tosca-soft"
+        className="relative block aspect-4/5 overflow-hidden rounded-[var(--radius-card)] bg-shell"
         aria-label={`Lihat profil ${cat.name}`}
       >
         {photo ? (
@@ -22,34 +30,36 @@ export function CatCard({ cat }: { cat: Cat }) {
             src={photo}
             alt={`Foto ${cat.name}`}
             loading="lazy"
-            className="aspect-square w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
           />
-        ) : null}
+        ) : (
+          <span className="grid size-full place-items-center px-4 text-center text-sm text-ink-muted">
+            Foto {cat.name} belum tersedia
+          </span>
+        )}
+        <span className="absolute left-3 top-3">
+          <CatStatusChip status={cat.status} />
+        </span>
       </Link>
 
-      <div className="mt-3 flex items-end gap-3 border-t border-brown/12 pt-3">
-        <div className="min-w-0 flex-1">
-          <h3 className="text-2xl leading-tight text-brown">
-            <Link to={`/kucing/${cat.id}`} className="hover:underline decoration-brown/30 underline-offset-4">
-              {cat.name}
-            </Link>
-          </h3>
-          <p className="mt-1 truncate text-sm text-brown-muted">
-            {cat.gender} · {cat.age_category} {cat.age_months} bulan
-          </p>
-          <div className="mt-1.5">
-            <StatusLabel status={cat.status} />
-          </div>
-        </div>
-        <span className="mb-0.5 mr-0.5 grid size-12 shrink-0 place-items-center">
-          <img
-            src={mascotFor(cat.id)}
-            alt=""
-            aria-hidden="true"
-            className="max-h-12 max-w-12 rotate-[-3deg] object-contain transition-transform duration-300 group-hover:-translate-y-1"
-          />
+      <div className="mt-3 flex items-baseline justify-between gap-3">
+        <Heading className={`${nama} leading-none text-ink`}>
+          <Link
+            to={`/kucing/${cat.id}`}
+            className="inline-flex min-h-8 items-center decoration-ink/30 underline-offset-4 hover:underline"
+          >
+            {cat.name}
+          </Link>
+        </Heading>
+        <span className="shrink-0 text-xs font-semibold text-ink-muted">
+          {cat.age_category} {cat.age_months} bln
         </span>
       </div>
+
+      <p className="mt-1.5 text-sm text-ink-muted">
+        {cat.gender}
+        {cat.personality_tags.length > 0 ? ` · ${cat.personality_tags.slice(0, 2).join(', ')}` : ''}
+      </p>
     </article>
   );
 }

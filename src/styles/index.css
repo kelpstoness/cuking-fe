@@ -3,9 +3,11 @@
 /* Token warna dan huruf diambil dari Design Guide Bilik Kucing 2024, bukan dari selera default. */
 @theme {
   --color-cream: #f4f1e5;
-  /* Latar halaman: cream brand dicerahkan supaya tidak terasa kuning. */
-  --color-base: #faf9f5;
-  --color-paper: #ffffff;
+  /* Latar halaman memakai krem merek, bukan putih. Krem adalah bidang utama
+     situs, dan putih dipakai untuk kartu serta panel yang perlu menonjol. */
+  --color-page: #f4f1e5;
+  --color-paper: #fffdf8;
+  --color-shell: #efe9d8;
   --color-sand: #eddaa8;
   --color-tosca: #9fd5c7;
   --color-tosca-soft: #d7ece5;
@@ -13,49 +15,75 @@
   --color-tosca-deep: #24564c;
   --color-orange: #f9af56;
   --color-orange-deep: #c57c25;
+  /* Tinta utama: hitam dari palet merek (#150D0D), bukan coklat. Coklat tetap
+     ada untuk logo dan materi cetak, tapi tidak dipakai sebagai warna teks UI. */
+  --color-ink: #150d0d;
+  --color-ink-muted: #57534e;
+  /* Coklat merek tetap ada untuk logo, tidak dipakai di UI. */
   --color-brown: #512e2d;
-  --color-brown-muted: #65635d;
   --color-clay: #b05c5b;
   --color-clay-deep: #8a3b3b;
 
   --font-display: 'Capuche', 'Trebuchet MS', ui-rounded, sans-serif;
-  --font-sans: 'Noto Sans', system-ui, -apple-system, sans-serif;
+  /* Teks isi pakai Figtree, bukan Noto Sans. Noto Sans adalah font default
+     Google yang bentuknya netral, jadi paragraf di bawah Capuche terbaca
+     seperti teks sistem. Figtree tetap tenang tapi punya bentuk huruf yang
+     lebih hangat, dan satu berkas variabel menutup 300 sampai 900. */
+  --font-sans: 'Figtree', 'Noto Sans', system-ui, -apple-system, sans-serif;
 
-  --radius-card: 10px;
-  --radius-field: 8px;
-  --radius-arch: 160px 160px 10px 10px;
+  /* Enam langkah ukuran saja: 13, 16, 18, 24, 36, 64. Nama lama tetap ada
+     supaya kelas yang sudah dipakai tidak perlu diganti semua, tapi nilainya
+     jatuh ke langkah yang sama. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.5;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1rem;
+  --text-base--line-height: 1.65;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.6;
+  --text-xl: 1.5rem;
+  --text-xl--line-height: 1.25;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 1.25;
+  --text-3xl: 2.25rem;
+  --text-3xl--line-height: 1.12;
+  --text-4xl: 2.25rem;
+  --text-4xl--line-height: 1.12;
+  --text-5xl: 4rem;
+  --text-5xl--line-height: 1.02;
+  --text-6xl: 4rem;
+  --text-6xl--line-height: 1.02;
+
+  /* Radius kecil dan konsisten. Kotak besar, sudut nyaris lurus. */
+  --radius-card: 4px;
+  --radius-field: 2px;
 }
 
 @layer base {
   @font-face {
     font-family: 'Capuche';
-    src: url('/fonts/capuche.otf') format('opentype');
+    src:
+      url('/fonts/capuche.woff2') format('woff2'),
+      url('/fonts/capuche.otf') format('opentype');
     font-weight: 400;
     font-style: normal;
     font-display: swap;
   }
 
+  @font-face {
+    font-family: 'Figtree';
+    src: url('/fonts/figtree-var.woff2') format('woff2');
+    font-weight: 300 900;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  /* Cadangan kalau ada glyph yang tidak ada di Figtree. Bukan font utama lagi. */
   @font-face {
     font-family: 'Noto Sans';
     src: url('/fonts/NotoSans-Regular.woff2') format('woff2');
     font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-  }
-
-  /* Sub-headline sesuai design guide: Noto Sans Medium. */
-  @font-face {
-    font-family: 'Noto Sans';
-    src: url('/fonts/NotoSans-Medium.woff2') format('woff2');
-    font-weight: 500;
-    font-style: normal;
-    font-display: swap;
-  }
-
-  @font-face {
-    font-family: 'Noto Sans';
-    src: url('/fonts/NotoSans-Bold.woff2') format('woff2');
-    font-weight: 700;
     font-style: normal;
     font-display: swap;
   }
@@ -65,8 +93,8 @@
   }
 
   body {
-    background-color: var(--color-base);
-    color: var(--color-brown);
+    background-color: var(--color-page);
+    color: var(--color-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
@@ -87,33 +115,50 @@
     text-wrap: pretty;
   }
 
-  /* Fokus selalu terlihat. Aturan antislop R-32. */
+  /* Fokus selalu terlihat di latar terang maupun gelap. Aturan antislop R-32. */
   :focus-visible {
-    outline: 3px solid var(--color-tosca-deep);
+    outline: 3px solid var(--color-ink);
     outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--color-cream);
     border-radius: 6px;
   }
 
   ::selection {
     background-color: var(--color-tosca);
-    color: var(--color-brown);
+    color: var(--color-ink);
   }
 }
 
 @layer components {
-  /* Bingkai foto melengkung meniru potret kucing di feed @bilik.kucing. */
-  .arch-frame {
-    border-radius: var(--radius-arch);
+  /* Satu kolom konten untuk semua seksi. Tepi kiri dan kanan harus sama di
+     setiap bagian, jadi angka max width dan padding hanya hidup di sini. */
+  .wrap {
+    width: 100%;
+    max-width: 76rem;
+    margin-inline: auto;
+    padding-inline: 1rem;
+  }
+
+  @media (min-width: 640px) {
+    .wrap {
+      padding-inline: 1.5rem;
+    }
+  }
+
+  /* Foto selalu persegi dengan sudut kecil. Dipakai untuk semua foto kucing,
+     menu, dan kafe, supaya satu bahasa visual dan tidak ada bentuk khusus. */
+  .photo-frame {
+    border-radius: var(--radius-card);
     overflow: hidden;
     background-color: var(--color-tosca-soft);
   }
 
-  /* Kotak bukan bahasa utama. Blok dipisah garis tipis, bukan bingkai dan bayangan. */
+  /* Panel kerja: kertas putih dengan garis tipis. Dipakai untuk formulir,
+     daftar akun, dan keadaan kosong, bukan untuk setiap seksi. */
   .card-flat {
-    background-color: transparent;
-    border: 0;
-    border-top: 1px solid color-mix(in srgb, var(--color-brown) 14%, transparent);
-    border-radius: 0;
+    background-color: var(--color-paper);
+    border: 1px solid color-mix(in srgb, var(--color-ink) 12%, transparent);
+    border-radius: var(--radius-card);
   }
 
   .block-quiet {
@@ -122,22 +167,89 @@
   }
 
   .rule {
-    border-top: 1px solid color-mix(in srgb, var(--color-brown) 16%, transparent);
+    border-top: 1px solid color-mix(in srgb, var(--color-ink) 16%, transparent);
   }
 
-  /* Harga di papan menu: lingkaran pastel seperti menuboard asli. */
-  .price-tag {
-    display: inline-flex;
+  /* Skala judul editorial. Satu keluarga ukuran dengan tiga peran: sampul,
+     judul bab, dan nama subjek. Semua fluid supaya tidak ada lompatan besar
+     antara ponsel dan layar lebar. */
+  .display-hero {
+    font-family: var(--font-display);
+    font-size: clamp(2.6rem, 6.2vw, 5.4rem);
+    line-height: 0.96;
+    letter-spacing: -0.02em;
+  }
+
+  .display-xl {
+    font-family: var(--font-display);
+    font-size: clamp(2.15rem, 4.4vw, 3.6rem);
+    line-height: 1;
+    letter-spacing: -0.015em;
+  }
+
+  .display-lg {
+    font-family: var(--font-display);
+    font-size: clamp(1.7rem, 3vw, 2.4rem);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+  }
+
+  .display-name {
+    font-family: var(--font-display);
+    font-size: clamp(2.8rem, 6.6vw, 5.2rem);
+    line-height: 0.94;
+    letter-spacing: -0.02em;
+  }
+
+  /* Penanda bab: nomor kecil, garis rambut, label. Dipakai sekali per seksi
+     supaya urutan halaman terbaca seperti daftar isi majalah. */
+  .chapter {
+    display: flex;
     align-items: center;
-    justify-content: center;
-    min-width: 3rem;
-    padding: 0.15rem 0.6rem;
-    border-radius: 999px;
-    background-color: var(--color-orange);
-    color: var(--color-brown);
-    font-weight: 700;
-    font-size: 0.875rem;
+    gap: 0.65rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-ink-muted);
+  }
+
+  .chapter::before {
+    content: '';
+    width: 2rem;
+    height: 1px;
+    background-color: currentColor;
+    opacity: 0.45;
+  }
+
+  .chapter-num {
     font-variant-numeric: tabular-nums;
+    color: var(--color-clay-deep);
+  }
+
+  /* Titik pemandu harga seperti papan menu kafe. */
+  .leader {
+    flex: 1 1 auto;
+    min-width: 1.5rem;
+    margin: 0 0.7rem 0.35rem;
+    border-bottom: 1px dotted color-mix(in srgb, currentColor 35%, transparent);
+  }
+
+  /* Huruf awal besar untuk paragraf cerita. Hanya dipakai di halaman yang
+     memang berisi narasi panjang, bukan di kartu atau formulir. */
+  .dropcap::first-letter {
+    float: left;
+    font-family: var(--font-display);
+    font-size: 3.6em;
+    line-height: 0.76;
+    padding-top: 0.08em;
+    padding-right: 0.1em;
+  }
+
+  /* Harga di papan menu: angka tabular biasa, bukan pil. Pil dipakai untuk
+     menandai keadaan, bukan untuk setiap angka. */
+  .price {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 }
 
@@ -165,6 +277,27 @@
     transform: none;
   }
 
+  .reveal-fade {
+    transform: none;
+    transition: opacity 0.7s cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+
+  /* Tautan teks tanpa garis diam. Perubahan warna saat hover dan fokus yang
+     sudah terlihat jadi penanda interaksi, bukan garis bawah. */
+  .link-quiet {
+    font-weight: 600;
+    color: var(--color-tosca-deep);
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  .link-quiet:hover {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 5px;
+  }
+
   /* Konten yang sudah terlihat saat halaman dibuka: tampil tanpa transisi. */
   .reveal-instant {
     opacity: 1;
@@ -183,17 +316,108 @@
     transform: translateY(-4px);
   }
 
-  .float-slow {
-    animation: float 7s ease-in-out infinite;
+  /* Foto terungkap seperti halaman dibuka: potongan naik, gambarnya
+     menetap sedikit lebih besar lalu diam. Dipakai untuk foto utama saja. */
+  .reveal-mask {
+    clip-path: inset(0 0 100% 0);
+    transition: clip-path 0.9s cubic-bezier(0.22, 0.61, 0.36, 1);
   }
 
-  @keyframes float {
-    0%,
-    100% {
-      transform: translateY(0);
+  .reveal-mask.reveal-mask-in {
+    clip-path: inset(0 0 0 0);
+  }
+
+  .reveal-mask.reveal-instant {
+    clip-path: inset(0 0 0 0);
+    transition: none;
+  }
+
+  .reveal-mask.reveal-instant img {
+    transform: none;
+    transition: none;
+  }
+
+  .reveal-mask img {
+    transform: scale(1.06);
+    transition: transform 1.4s cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+
+  .reveal-mask.reveal-mask-in img {
+    transform: none;
+  }
+
+  /* Garis bawah yang tumbuh dari kiri saat hover. Dipakai untuk tautan teks,
+     bukan tombol, supaya tombol tetap punya bidang sendiri. */
+  .link-wipe {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-position: 0 100%;
+    background-size: 0% 1px;
+    background-repeat: no-repeat;
+    transition: background-size 0.3s cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+
+  .link-wipe:hover,
+  .link-wipe:focus-visible {
+    background-size: 100% 1px;
+  }
+
+  /* Rel geser untuk deretan foto atau pilihan. Di ponsel jadi satu baris
+     yang bisa digeser, di layar lebar berhenti jadi kisi. */
+  .rail {
+    display: flex;
+    gap: 0.75rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+  }
+
+  .rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rail > * {
+    scroll-snap-align: start;
+    flex: 0 0 auto;
+  }
+
+  @media (min-width: 640px) {
+    .rail {
+      margin-inline: 0;
+      padding-inline: 0;
     }
-    50% {
-      transform: translateY(-10px);
+  }
+
+  /* Judul dan foto hero naik sekali saat halaman dibuka. Gerak menuntun mata
+     ke judul lalu ke tombol, bukan dekorasi yang berulang. */
+  .enter {
+    animation: enter 0.7s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .photo-in {
+    animation: photo-in 1.05s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+
+  @keyframes photo-in {
+    from {
+      opacity: 0;
+      transform: scale(1.035);
+    }
+    to {
+      opacity: 1;
+      transform: none;
     }
   }
 
@@ -227,6 +451,15 @@
 
   .reveal {
     opacity: 1;
+    transform: none;
+  }
+
+  .reveal-mask,
+  .reveal-mask.reveal-mask-in {
+    clip-path: none;
+  }
+
+  .reveal-mask img {
     transform: none;
   }
 }

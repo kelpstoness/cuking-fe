@@ -6,6 +6,11 @@ interface RevealProps {
   children: ReactNode;
   delay?: number;
   className?: string;
+  /**
+   * up: konten naik sedikit. mask: foto terungkap dari bawah seperti halaman
+   * dibuka. fade: hanya opasitas, untuk teks yang sudah dekat dengan lipatan.
+   */
+  variant?: 'up' | 'mask' | 'fade';
 }
 
 /**
@@ -15,7 +20,7 @@ interface RevealProps {
  * supaya tidak ada frame pudar di atas lipatan. Kalau IntersectionObserver tidak
  * ada atau pengguna minta gerak minim, konten juga langsung tampil.
  */
-export function Reveal({ children, delay = 0, className }: RevealProps) {
+export function Reveal({ children, delay = 0, className, variant = 'up' }: RevealProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(false);
   const [instant, setInstant] = useState(false);
@@ -66,10 +71,31 @@ export function Reveal({ children, delay = 0, className }: RevealProps) {
     };
   }, []);
 
+  const mask = variant === 'mask';
+
+  if (mask) {
+    return (
+      <div ref={ref} className={className}>
+        <div
+          className={cn('reveal-mask', shown && 'reveal-mask-in', instant && 'reveal-instant')}
+          style={!instant && delay ? { transitionDelay: `${delay}ms` } : undefined}
+        >
+          {children}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       ref={ref}
-      className={cn('reveal', shown && 'reveal-in', instant && 'reveal-instant', className)}
+      className={cn(
+        'reveal',
+        shown && 'reveal-in',
+        instant && 'reveal-instant',
+        variant === 'fade' && 'reveal-fade',
+        className,
+      )}
       style={!instant && delay ? { transitionDelay: `${delay}ms` } : undefined}
     >
       {children}

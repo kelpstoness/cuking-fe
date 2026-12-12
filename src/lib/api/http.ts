@@ -1,7 +1,11 @@
 import { ApiError } from '@/types/api';
 import type { ApiEnvelope } from '@/types/api';
 
-const BASE_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:5000/api/v1';
+// Build produksi memakai path relatif supaya API bisa dipasang di domain yang
+// sama lewat reverse proxy. Alamat localhost hanya untuk pengembangan.
+const BASE_URL =
+  (import.meta.env.VITE_API_URL as string | undefined) ??
+  (import.meta.env.DEV ? 'http://localhost:5000/api/v1' : '/api/v1');
 const TOKEN_KEY = 'cuking.token';
 
 export const tokenStore = {
@@ -17,7 +21,10 @@ interface RequestOptions {
   signal?: AbortSignal;
 }
 
-export async function request<T>(path: string, options: RequestOptions = {}): Promise<ApiEnvelope<T>> {
+export async function request<T>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<ApiEnvelope<T>> {
   const { method = 'GET', body, query, signal } = options;
   const url = new URL(`${BASE_URL}${path}`);
   if (query) {
@@ -40,11 +47,40 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   });
 
   const text = await response.text();
-  const payload = text ? (JSON.parse(text) as ApiEnvelope<T>) : null;
+  let payload: ApiEnvelope<T> | null = null;
+  if (text) {
+    try {
+      payload = JSON.parse(text) as ApiEnvelope<T>;
+    } catch {
+      // Balasan non-JSON (misalnya halaman error HTML dari proxy) tidak boleh
+      // membuat aplikasi melempar SyntaxError yang tidak terbaca pengguna.
+      payload = null;
+    }
+  }
 
-  if (!response.ok || !payload?.success) {
+  if (response.status === 401 && token) {
+    // Sesi kedaluwarsa: bersihkan token dan beri tahu AuthProvider supaya
+    // halaman yang butuh akun langsung kembali ke formulir masuk.
+    tokenStore.clear();
+    window.dispatchEvent(new Event('cuking:unauthorized'));
+  }
+
+  if (!response.ok) {
     throw new ApiError(
       payload?.message ?? `Permintaan gagal (${response.status}).`,
+      response.status,
+      (payload as unknown as { errors?: unknown })?.errors ?? null,
+    );
+  }
+
+  // DELETE dan logout boleh membalas 204 tanpa isi. Itu tetap berhasil.
+  if (!payload) {
+    return { success: true, message: '', data: null as T };
+  }
+
+  if (!payload.success) {
+    throw new ApiError(
+      payload.message ?? `Permintaan gagal (${response.status}).`,
       response.status,
       (payload as unknown as { errors?: unknown })?.errors ?? null,
     );

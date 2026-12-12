@@ -5,8 +5,13 @@ import { usePageMeta } from '@/lib/usePageMeta';
 import { tanggal, toParagraphs } from '@/lib/format';
 import { Button } from '@/components/ui/Button';
 import { ErrorState, LoadingState } from '@/components/ui/States';
-import { ArrowLeftIcon, WhatsAppIcon } from '@/components/ui/icons';
+import { ChapterHead } from '@/components/ui/Editorial';
+import { ArrowLeftIcon, ArrowRightIcon, WhatsAppIcon } from '@/components/ui/icons';
 
+/**
+ * Halaman baca. Teks dikunci ke lebar baca yang nyaman, sementara foto
+ * pembuka memakai lebar penuh supaya terasa seperti halaman majalah.
+ */
 export function ArticleDetailPage() {
   const { slug } = useParams();
   const article = useArticle(slug);
@@ -30,24 +35,31 @@ export function ArticleDetailPage() {
 
   if (article.isPending) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-        <LoadingState label="Memuat artikel" rows={4} />
+      <div className="wrap py-10 sm:py-14">
+        <div className="max-w-3xl">
+          <LoadingState label="Memuat artikel" rows={4} />
+        </div>
       </div>
     );
   }
 
   if (article.isError || !article.data) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
-        <ErrorState
-          title="Artikel tidak ditemukan"
-          description="Alamat artikel mungkin salah, atau artikelnya sudah ditarik dari publikasi."
-          onRetry={() => void article.refetch()}
-        />
-        <div className="mt-6 text-center">
-          <Link to="/artikel" className="text-sm font-semibold underline underline-offset-4">
-            Kembali ke daftar artikel
-          </Link>
+      <div className="wrap py-16">
+        <div className="mx-auto max-w-2xl">
+          <ErrorState
+            title="Artikel tidak ditemukan"
+            description="Alamat artikel mungkin salah, atau artikelnya sudah ditarik dari publikasi."
+            onRetry={() => void article.refetch()}
+          />
+          <p className="mt-6">
+            <Link
+              to="/artikel"
+              className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4"
+            >
+              Kembali ke daftar artikel
+            </Link>
+          </p>
         </div>
       </div>
     );
@@ -57,59 +69,100 @@ export function ArticleDetailPage() {
   const paragraphs = toParagraphs(data.content);
 
   return (
-    <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <Link to="/artikel" className="inline-flex items-center gap-2 text-sm font-semibold text-brown hover:underline">
+    <article className="wrap py-8 sm:py-12">
+      <Link
+        to="/artikel"
+        className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ink hover:underline"
+      >
         <ArrowLeftIcon size={16} /> Semua artikel
       </Link>
 
-      <header className="mt-5">
-        <p className="text-sm text-brown-muted">{tanggal(data.published_at)}</p>
-        <h1 className="mt-2 text-4xl text-brown sm:text-5xl">{data.title}</h1>
-        {data.excerpt ? <p className="mt-4 text-lg leading-relaxed text-brown-muted">{data.excerpt}</p> : null}
+      <header className="mt-5 border-t border-ink/20 pt-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-xs text-ink-muted">
+          <span>{tanggal(data.published_at)}</span>
+          <span>Catatan pengelola</span>
+        </div>
+        <h1 className="display-xl mt-5 max-w-4xl text-ink">{data.title}</h1>
+        {data.excerpt ? (
+          <p className="mt-4 max-w-2xl text-lg leading-relaxed text-ink-muted">{data.excerpt}</p>
+        ) : null}
       </header>
 
       {data.cover_image_url ? (
-        <img
-          src={data.cover_image_url}
-          alt={data.title}
-          className="mt-7 aspect-video w-full rounded-[var(--radius-card)] object-cover"
-        />
+        <figure className="mt-8">
+          <img
+            src={data.cover_image_url}
+            alt={data.title}
+            className="aspect-[16/9] w-full rounded-[var(--radius-card)] object-cover"
+          />
+          <figcaption className="mt-2.5 border-t border-ink/15 pt-2 text-xs text-ink-muted">
+            {data.title} · Bilik Kucing
+          </figcaption>
+        </figure>
       ) : null}
 
-      <div className="mt-8 flex flex-col gap-5 text-[1.02rem] leading-[1.75] text-brown">
-        {paragraphs.map((paragraph, index) => (
-          <p key={index}>{paragraph}</p>
-        ))}
-      </div>
+      <div className="mx-auto mt-10 max-w-2xl">
+        <div className="flex flex-col gap-5 text-lg leading-[1.8] text-ink">
+          {paragraphs.map((paragraph, index) => (
+            <p key={index} className={index === 0 ? 'dropcap' : undefined}>
+              {paragraph}
+            </p>
+          ))}
+        </div>
 
-      <div className="mt-10 flex flex-wrap items-center gap-3 border-t border-brown/15 pt-6">
-        <p className="text-sm font-semibold text-brown">Bagikan</p>
-        <Button variant="link" size="sm" onClick={() => void share()}>
-          {copied ? 'Tautan tersalin' : 'Salin tautan'}
-        </Button>
-        <a
-          href={`https://wa.me/?text=${encodeURIComponent(`${data.title} ${window.location.href}`)}`}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-field)] border border-brown/25 px-3 text-sm font-semibold text-brown hover:bg-paper"
-        >
-          <WhatsAppIcon size={16} /> Kirim ke WhatsApp
-        </a>
+        <div className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-ink/15 pt-5">
+          <p className="text-sm font-semibold text-ink">Bagikan</p>
+          <Button variant="link" size="sm" className="px-0!" onClick={() => void share()}>
+            {copied ? 'Tautan tersalin' : 'Salin tautan'}
+          </Button>
+          <a
+            href={`https://wa.me/?text=${encodeURIComponent(`${data.title} ${window.location.href}`)}`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-field)] border border-ink/25 px-3 text-sm font-semibold text-ink hover:bg-paper"
+          >
+            <WhatsAppIcon size={16} /> Kirim ke WhatsApp
+          </a>
+        </div>
       </div>
 
       {others.data && others.data.length > 1 ? (
-        <section className="mt-12">
-          <h2 className="text-2xl text-brown">Artikel lain</h2>
-          <ul className="mt-4 divide-y divide-brown/12 border-y border-brown/12">
+        <section className="mt-14 border-t border-ink/20 pt-8 sm:mt-20">
+          <ChapterHead
+            label="Artikel lain"
+            title="Bacaan berikutnya"
+            action={
+              <Link
+                to="/artikel"
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
+              >
+                Semua artikel
+              </Link>
+            }
+          />
+          <ul className="mt-6 border-t border-ink/15">
             {others.data
               .filter((item) => item.id !== data.id)
               .slice(0, 3)
               .map((item) => (
-                <li key={item.id} className="py-3">
-                  <Link to={`/artikel/${item.slug}`} className="font-semibold text-brown hover:underline">
-                    {item.title}
+                <li key={item.id} className="border-b border-ink/15">
+                  <Link
+                    to={`/artikel/${item.slug}`}
+                    className="group flex items-baseline justify-between gap-6 py-4"
+                  >
+                    <span>
+                      <span className="block font-display text-2xl leading-tight text-ink group-hover:text-tosca-deep">
+                        {item.title}
+                      </span>
+                      <span className="mt-1 block text-xs text-ink-muted">
+                        {tanggal(item.published_at)}
+                      </span>
+                    </span>
+                    <ArrowRightIcon
+                      size={18}
+                      className="shrink-0 text-ink-muted group-hover:text-ink"
+                    />
                   </Link>
-                  <p className="text-xs text-brown-muted">{tanggal(item.published_at)}</p>
                 </li>
               ))}
           </ul>

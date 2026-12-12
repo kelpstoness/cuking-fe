@@ -19,7 +19,7 @@ export function Pagination({
       <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => onChange(page - 1)}>
         Sebelumnya
       </Button>
-      <p className="text-sm text-brown-muted">
+      <p className="text-sm text-ink-muted">
         Halaman {page} dari {lastPage}
       </p>
       <Button variant="ghost" size="sm" disabled={page >= lastPage} onClick={() => onChange(page + 1)}>

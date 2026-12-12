@@ -9,12 +9,12 @@ export function Stepper({ step, total }: { step: number; total: number }) {
             key={index}
             className={cn(
               'h-1.5 flex-1 rounded-full transition-colors duration-300',
-              index < step ? 'bg-tosca-deep' : 'bg-brown/15',
+              index < step ? 'bg-tosca-deep' : 'bg-ink/15',
             )}
           />
         ))}
       </div>
-      <span className="text-xs font-bold text-brown-muted tabular-nums" aria-hidden="true">
+      <span className="text-xs font-bold text-ink-muted tabular-nums" aria-hidden="true">
         {step}/{total}
       </span>
     </div>

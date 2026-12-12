@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+
+# Halaman akun dan panel pengelola tidak perlu diindeks.
+Disallow: /admin
+Disallow: /akun
+Disallow: /masuk
+Disallow: /daftar
+Disallow: /hasil
+
+Sitemap: https://bilikkucing.com/sitemap.xml

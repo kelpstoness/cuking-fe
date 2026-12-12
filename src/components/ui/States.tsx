@@ -16,8 +16,8 @@ export function SectionHeading({
   return (
     <div className={cn('flex flex-wrap items-end justify-between gap-4', className)}>
       <div className="max-w-2xl">
-        <h2 className="text-3xl text-brown sm:text-4xl">{title}</h2>
-        {description ? <p className="mt-2 text-brown-muted">{description}</p> : null}
+        <h2 className="text-3xl text-ink sm:text-4xl">{title}</h2>
+        {description ? <p className="mt-2 text-ink-muted">{description}</p> : null}
       </div>
       {action}
     </div>
@@ -75,8 +75,8 @@ export function EmptyState({
   return (
     <div className="card-flat flex flex-col items-center gap-3 px-6 py-14 text-center">
       {icon ? <div className="text-tosca-deep">{icon}</div> : null}
-      <h3 className="text-2xl text-brown">{title}</h3>
-      <p className="max-w-md text-sm leading-relaxed text-brown-muted">{description}</p>
+      <h3 className="text-2xl text-ink">{title}</h3>
+      <p className="max-w-md text-sm leading-relaxed text-ink-muted">{description}</p>
       {action ? <div className="mt-2">{action}</div> : null}
     </div>
   );
@@ -94,10 +94,10 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="rounded-[var(--radius-card)] border border-clay/40 bg-[#f9efee] px-6 py-10 text-center"
+      className="rounded-[var(--radius-card)] border border-clay/40 bg-paper px-6 py-10 text-center"
     >
       <h3 className="text-2xl text-clay-deep">{title}</h3>
-      <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-brown">{description}</p>
+      <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink">{description}</p>
       {onRetry ? (
         <Button variant="link" className="mt-4" onClick={onRetry}>
           Coba muat ulang

@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useAuth } from '@/features/auth/AuthContext';
+import { useNoIndex } from '@/lib/usePageMeta';
 import { isMockMode } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Field';
@@ -16,6 +17,7 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>;
 
 export function AdminLoginPage() {
+  useNoIndex();
   const { user, login } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
@@ -42,8 +44,8 @@ export function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-dvh bg-base">
-      <div className="mx-auto grid max-w-5xl items-center gap-10 px-4 py-12 sm:px-8 lg:grid-cols-[minmax(0,22rem)_1fr] lg:py-20">
+    <div className="min-h-dvh bg-page">
+      <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-4 py-12 sm:px-6">
         <div>
           <img
             src="/brand/logo-original.png"
@@ -52,8 +54,8 @@ export function AdminLoginPage() {
             width={1146}
             height={517}
           />
-          <h1 className="mt-8 text-4xl text-brown">Masuk admin</h1>
-          <p className="mt-2 text-sm text-brown-muted">Khusus pengelola kafe.</p>
+          <h1 className="mt-8 text-4xl text-ink">Masuk admin</h1>
+          <p className="mt-2 text-sm text-ink-muted">Khusus pengelola kafe.</p>
 
           <form onSubmit={handleSubmit(onSubmit)} className="mt-8 flex flex-col gap-4" noValidate>
             <Input
@@ -83,21 +85,17 @@ export function AdminLoginPage() {
           </form>
 
           {isMockMode ? (
-            <p className="mt-6 border-t border-brown/12 pt-3 text-xs text-brown-muted">
+            <p className="mt-6 border-t border-ink/12 pt-3 text-xs text-ink-muted">
               Mode contoh. admin@bilikkucing.test / admin123
             </p>
           ) : null}
 
           <Link
             to="/"
-            className="mt-6 inline-block text-sm font-semibold text-brown underline decoration-brown/30 underline-offset-4 hover:decoration-brown"
+            className="mt-6 inline-block text-sm font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
           >
             Kembali ke situs
           </Link>
-        </div>
-
-        <div className="hidden justify-end lg:flex">
-          <img src="/illustrations/tuna.webp" alt="" aria-hidden="true" className="float-slow w-72" />
         </div>
       </div>
     </div>

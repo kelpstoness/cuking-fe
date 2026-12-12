@@ -9,7 +9,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   if (loading) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-20 text-center">
-        <p className="text-sm text-brown-muted">Memeriksa sesi</p>
+        <p className="text-sm text-ink-muted">Memeriksa sesi</p>
       </div>
     );
   }
