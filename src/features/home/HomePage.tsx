@@ -60,7 +60,14 @@ export function HomePage() {
   const menus = useMenus();
 
   const items = cats.data?.items ?? [];
-  const residents = items.filter((cat) => cat.status === 'Hanya di Kafe').slice(0, 3);
+  const cafeCats = useCats({ is_in_cafe: 'Ya', status: 'semua', per_page: 12 });
+
+  // Penghuni kafe ditentukan kolom is_in_cafe, bukan status adopsi: kucing yang
+  // masih bisa diadopsi pun bisa tinggal di kafe. Yang menetap ditampilkan dulu.
+  const residents = (cafeCats.data?.items ?? [])
+    .filter((cat) => (cat.is_in_cafe ? cat.is_in_cafe === 'Ya' : cat.status === 'Hanya di Kafe'))
+    .sort((a, b) => Number(b.status === 'Hanya di Kafe') - Number(a.status === 'Hanya di Kafe'))
+    .slice(0, 3);
   const menuList = (menus.data ?? []).filter((row) => row.is_available).slice(0, 4);
 
   return (

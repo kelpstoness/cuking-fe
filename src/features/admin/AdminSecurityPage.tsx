@@ -104,6 +104,7 @@ export function AdminSecurityPage() {
       {logs.data && logs.data.length > 0 ? (
         <>
           <Table
+            label="Log keamanan"
             minWidth="60rem"
             head={['Waktu', 'Level', 'Event', 'IP', 'Permintaan', 'Kode', 'Pesan']}
           >

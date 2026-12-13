@@ -10,10 +10,14 @@ import type {
   Promo,
   Recommendation,
   Reservation,
+  RiskLevel,
+  RiskReason,
   Shelter,
   SiteSettings,
   User,
 } from '@/types/domain';
+import { CAT_CARE_AREAS, CAT_HOUSINGS } from '@/types/domain';
+import { dateOnly } from '@/lib/format';
 
 /**
  * Penerjemah balasan cuking-be ke bentuk yang dipakai antarmuka.
@@ -29,12 +33,29 @@ type Be = Record<string, unknown>;
 const str = (value: unknown): string => (typeof value === 'string' ? value : '');
 const strOrNull = (value: unknown): string | null =>
   typeof value === 'string' && value.trim() !== '' ? value : null;
+const dateOrNull = (value: unknown): string | null =>
+  typeof value === 'string' && value ? dateOnly(value) : null;
 const numOrNull = (value: unknown): number | null => {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
   if (typeof value === 'string' && value.trim() !== '' && !Number.isNaN(Number(value))) {
     return Number(value);
   }
   return null;
+};
+/** cuking-be menyimpan skor kecocokan 0 sampai 1 (decimal 5,4); antarmuka memakai 0 sampai 100. */
+const percent = (value: unknown): number | null => {
+  const score = numOrNull(value);
+  if (score === null) return null;
+  return score <= 1 ? Math.round(score * 1000) / 10 : score;
+};
+/** Kolom multi-label cuking-be tersimpan sebagai "Rumah tapak; Apartemen". */
+const labels = <T extends string>(value: unknown, allowed: readonly T[]): T[] => {
+  const parts = Array.isArray(value)
+    ? value.map(String)
+    : typeof value === 'string'
+      ? value.split(/[;,]/)
+      : [];
+  return parts.map((part) => part.trim()).filter((part): part is T => allowed.includes(part as T));
 };
 const yesNo = (value: unknown): 'Ya' | 'Tidak' | null =>
   value === 'Ya' || value === 'Tidak' ? value : null;
@@ -130,6 +151,11 @@ export function catFromBe(row: Be): Cat {
       str(row.req_experience) === 'Pemula' || str(row.req_experience) === 'Berpengalaman'
         ? (str(row.req_experience) as 'Pemula' | 'Berpengalaman')
         : null,
+    req_housing: labels(row.req_housing, CAT_HOUSINGS),
+    req_care_area: labels(row.req_care_area, CAT_CARE_AREAS),
+    scratching_score: numOrNull(row.scratching_score),
+    biting_score: numOrNull(row.biting_score),
+    deceased_date: dateOrNull(row.deceased_date),
   };
 }
 
@@ -140,6 +166,7 @@ export function menuFromBe(row: Be): Menu {
     category: str(row.category),
     price: numOrNull(row.price) ?? 0,
     is_available: row.is_available !== false,
+    description: strOrNull(row.description),
     created_at: str(row.created_at),
     updated_at: str(row.updated_at) || str(row.created_at),
   };
@@ -159,9 +186,10 @@ export function promoFromBe(row: Be): Promo {
     id: str(row.id),
     title: str(row.title),
     image_url: firstImage(row) ?? '',
-    start_date: str(row.start_date),
-    end_date: str(row.end_date),
+    start_date: dateOnly(str(row.start_date)),
+    end_date: dateOnly(str(row.end_date)),
     is_active: row.is_active !== false,
+    description: strOrNull(row.description),
     created_at: str(row.created_at),
     updated_at: str(row.updated_at) || str(row.created_at),
   };
@@ -198,7 +226,9 @@ export function articleFromBe(row: Be): Article {
     slug: str(row.slug),
     cover_image_url: firstImage(row),
     excerpt: strOrNull(row.excerpt) ? htmlToText(str(row.excerpt)) : null,
-    content: htmlToText(str(row.content)),
+    // Isi dibiarkan apa adanya supaya format HTML tidak hilang saat admin menyimpan ulang.
+    // Halaman artikel merendernya lewat ArticleBody.
+    content: str(row.content),
     status,
     meta_title: strOrNull(row.meta_title),
     meta_description: strOrNull(row.meta_description),
@@ -234,6 +264,9 @@ export function siteFromBe(row: Be): SiteSettings {
     opening_hours: str(row.opening_hours),
     whatsapp_number: str(row.whatsapp_number),
     instagram_handle: strOrNull(row.instagram_handle),
+    google_maps_url: strOrNull(row.google_maps_url),
+    email_contact: strOrNull(row.email_contact),
+    chatbot_knowledge_base: strOrNull(row.chatbot_knowledge_base),
     default_meta_title: strOrNull(row.default_meta_title),
     default_meta_description: strOrNull(row.default_meta_description),
     updated_at: str(row.updated_at),
@@ -294,7 +327,7 @@ export function reservationFromBe(row: Be): Reservation {
     customer_name: str(row.customer_name),
     whatsapp_number: str(row.whatsapp_number),
     customer_email: strOrNull(row.customer_email),
-    reservation_date: str(row.reservation_date).slice(0, 10),
+    reservation_date: dateOnly(str(row.reservation_date)),
     reservation_time: str(row.reservation_time).slice(0, 5),
     guest_count: numOrNull(row.guest_count) ?? 1,
     table_area: strOrNull(row.table_area),
@@ -306,6 +339,31 @@ export function reservationFromBe(row: Be): Reservation {
     updated_at: str(row.updated_at) || str(row.created_at),
     whatsapp_confirmation_url: strOrNull(row.whatsapp_confirmation_url) ?? undefined,
   };
+}
+
+function riskLevel(value: unknown): RiskLevel | null {
+  return value === 'Aman' || value === 'Perlu Konfirmasi' || value === 'Red Flag' ? value : null;
+}
+
+/** Kolom jsonb biasanya sudah berupa larik, tapi baris lama bisa tersimpan sebagai teks JSON. */
+function riskReasons(value: unknown): RiskReason[] {
+  let list: unknown = value;
+  if (typeof value === 'string') {
+    try {
+      list = JSON.parse(value);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((item): item is Be => typeof item === 'object' && item !== null)
+    .map((item): RiskReason => ({
+      level: item.level === 'red' ? 'red' : 'yellow',
+      field: str(item.field),
+      message: str(item.message),
+    }))
+    .filter((item) => item.message);
 }
 
 export function ticketFromBe(row: Be): AdoptionApplication {
@@ -324,7 +382,9 @@ export function ticketFromBe(row: Be): AdoptionApplication {
     question_3_answer: str(row.occupation),
     question_4_answer: strOrNull(row.adoption_reason),
     is_consent_agreed: Boolean(row.is_commitment_agreed),
-    ai_match_score: numOrNull(row.match_score),
+    ai_match_score: percent(
+      row.match_score ?? ((row.recommendation_summary ?? {}) as Be).match_score,
+    ),
     status: (status || 'Menunggu Konfirmasi WA') as AdoptionApplication['status'],
     return_reason: strOrNull(row.return_reason),
     admin_notes: strOrNull(row.admin_notes),
@@ -343,10 +403,12 @@ export function ticketFromBe(row: Be): AdoptionApplication {
       row.existing_cats_sterilized,
     ) as AdoptionApplication['existing_cats_sterilized'],
     readiness_level: strOrNull(row.readiness_level),
-    proposed_interview_date: strOrNull(row.proposed_interview_date),
+    proposed_interview_date: dateOrNull(row.proposed_interview_date),
     proposed_interview_time: strOrNull(row.proposed_interview_time),
-    scheduled_interview_date: strOrNull(row.scheduled_interview_date),
+    scheduled_interview_date: dateOrNull(row.scheduled_interview_date),
     scheduled_interview_time: strOrNull(row.scheduled_interview_time),
+    risk_level: riskLevel(row.risk_level),
+    red_flag_reasons: riskReasons(row.red_flag_reasons),
     source: 'live',
   };
 }
@@ -376,7 +438,7 @@ export function recommendationFromBe(row: Be): Recommendation {
       is_in_cafe: (str(cat.is_in_cafe) || str(row.cat_is_in_cafe)) === 'Tidak' ? 'Tidak' : 'Ya',
     },
     rank_order: numOrNull(row.rank_order) ?? 1,
-    match_score: numOrNull(row.match_score) ?? 0,
+    match_score: percent(row.match_score) ?? 0,
     match_reason: reasons.join(' '),
   };
 }

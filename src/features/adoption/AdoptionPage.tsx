@@ -15,43 +15,54 @@ import { Checkbox, FormError, Input, Select, Textarea } from '@/components/ui/Fi
 import { ErrorState, LoadingState } from '@/components/ui/States';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { onPhotoError, primaryPhoto } from '@/lib/catPhoto';
-import { localDate, nomorLokal, usia, waLink } from '@/lib/format';
+import { localDate, nomorLokal, waLink } from '@/lib/format';
 import { useNoIndex } from '@/lib/usePageMeta';
+import { ApiError } from '@/types/api';
 import type { AdoptionApplication } from '@/types/domain';
+import { ADOPTION_REASONS, OCCUPATIONS, OTHER } from './options';
 
 const today = localDate(new Date());
 
-const schema = z.object({
-  applicant_name: z.string().min(2, 'Nama minimal 2 karakter.'),
-  whatsapp_number: z
-    .string()
-    .min(9, 'Nomor WhatsApp terlalu pendek.')
-    .regex(/^[0-9+\s-]+$/, 'Isi angka saja, boleh pakai tanda plus.'),
-  city_or_address: z.string().min(3, 'Sebutkan kota atau alamat singkat.'),
-  occupation: z
-    .string()
-    .min(2, 'Isi pekerjaan atau kegiatan utama.')
-    .max(100, 'Maksimal 100 karakter.'),
-  financial_readiness: z.enum(['Ya', 'Tidak'], { message: 'Pilih salah satu.' }),
-  existing_cats_sterilized: z.enum(['Sudah', 'Belum', 'Tidak punya'], {
-    message: 'Pilih salah satu.',
-  }),
-  adoption_reason: z
-    .string()
-    .min(10, 'Tulis minimal satu kalimat.')
-    .max(500, 'Maksimal 500 karakter.'),
-  readiness_level: z.enum(['Sangat siap', 'Jangka dekat', 'Masih jauh', 'Tidak Siap'], {
-    message: 'Pilih salah satu.',
-  }),
-  proposed_interview_date: z
-    .string()
-    .min(1, 'Pilih tanggal wawancara.')
-    .refine((value) => value >= today, 'Tanggal tidak boleh sudah lewat.'),
-  proposed_interview_time: z
-    .string()
-    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Pakai format 24 jam, misalnya 13:00.'),
-  is_commitment_agreed: z.literal(true, { message: 'Persetujuan perlu dicentang.' }),
-});
+const schema = z
+  .object({
+    applicant_name: z.string().min(2, 'Nama minimal 2 karakter.'),
+    whatsapp_number: z
+      .string()
+      .min(9, 'Nomor WhatsApp terlalu pendek.')
+      .regex(/^[0-9+\s-]+$/, 'Isi angka saja, boleh pakai tanda plus.'),
+    city_or_address: z.string().min(3, 'Sebutkan kota atau alamat singkat.'),
+    occupation: z.string().min(1, 'Pilih pekerjaan atau kegiatan utama.'),
+    occupation_other: z.string().max(100, 'Maksimal 100 karakter.'),
+    financial_readiness: z.enum(['Ya', 'Tidak'], { message: 'Pilih salah satu.' }),
+    existing_cats_sterilized: z.enum(['Sudah', 'Belum', 'Tidak punya'], {
+      message: 'Pilih salah satu.',
+    }),
+    adoption_reason: z.string().min(1, 'Pilih alasan yang paling dekat.'),
+    adoption_reason_other: z.string().max(500, 'Maksimal 500 karakter.'),
+    readiness_level: z.enum(['Sangat siap', 'Jangka dekat', 'Masih jauh', 'Tidak Siap'], {
+      message: 'Pilih salah satu.',
+    }),
+    proposed_interview_date: z
+      .string()
+      .min(1, 'Pilih tanggal wawancara.')
+      .refine((value) => value >= today, 'Tanggal tidak boleh sudah lewat.'),
+    proposed_interview_time: z
+      .string()
+      .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Pakai format 24 jam, misalnya 13:00.'),
+    is_commitment_agreed: z.literal(true, { message: 'Persetujuan perlu dicentang.' }),
+  })
+  // Zod melewati refine kalau ada field lain yang salah. `when` memaksanya tetap
+  // jalan, jadi semua pesan error muncul sekaligus dalam satu kali kirim.
+  .refine((values) => values.occupation !== OTHER || values.occupation_other.trim().length >= 2, {
+    path: ['occupation_other'],
+    message: 'Tulis pekerjaan atau kegiatan utamamu.',
+    when: () => true,
+  })
+  .refine(
+    (values) =>
+      values.adoption_reason !== OTHER || values.adoption_reason_other.trim().length >= 10,
+    { path: ['adoption_reason_other'], message: 'Tulis minimal satu kalimat.', when: () => true },
+  );
 
 type FormValues = z.infer<typeof schema>;
 
@@ -69,6 +80,7 @@ export function AdoptionPage() {
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -77,9 +89,11 @@ export function AdoptionPage() {
       whatsapp_number: user?.whatsapp_number ?? '',
       city_or_address: user?.city_or_address ?? '',
       occupation: '',
+      occupation_other: '',
       financial_readiness: 'Ya',
       existing_cats_sterilized: 'Tidak punya',
       adoption_reason: '',
+      adoption_reason_other: '',
       readiness_level: 'Sangat siap',
       proposed_interview_date: '',
       proposed_interview_time: '11:00',
@@ -96,20 +110,43 @@ export function AdoptionPage() {
         applicant_name: values.applicant_name,
         whatsapp_number: values.whatsapp_number,
         city_or_address: values.city_or_address,
-        occupation: values.occupation,
+        occupation:
+          values.occupation === OTHER ? values.occupation_other.trim() : values.occupation,
         financial_readiness: values.financial_readiness,
         existing_cats_sterilized: values.existing_cats_sterilized,
-        adoption_reason: values.adoption_reason,
+        adoption_reason:
+          values.adoption_reason === OTHER
+            ? values.adoption_reason_other.trim()
+            : values.adoption_reason,
         readiness_level: values.readiness_level,
         proposed_interview_date: values.proposed_interview_date,
         proposed_interview_time: values.proposed_interview_time,
         is_commitment_agreed: values.is_commitment_agreed,
       });
       setCreated(result);
-    } catch {
-      setServerError('Pengajuan gagal dikirim. Periksa koneksi lalu coba lagi.');
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 409) {
+        setServerError(
+          /already have an active/i.test(error.message)
+            ? 'Kamu sudah punya pengajuan aktif untuk kucing ini. Pantau statusnya di halaman akun.'
+            : 'Kucing ini sedang tidak bisa diajukan. Mungkin sudah ada pengajuan lain yang diproses.',
+        );
+      } else if (
+        error instanceof ApiError &&
+        error.status === 400 &&
+        /outdated/i.test(error.message)
+      ) {
+        setServerError(
+          'Hasil screening-mu sudah berganti. Buka hasil terbaru, lalu ajukan dari sana.',
+        );
+      } else {
+        setServerError('Pengajuan gagal dikirim. Periksa koneksi lalu coba lagi.');
+      }
     }
   };
+
+  const occupation = watch('occupation');
+  const reason = watch('adoption_reason');
 
   if (loading || cat.isPending) {
     return (
@@ -256,13 +293,28 @@ export function AdoptionPage() {
               error={errors.city_or_address?.message}
               {...register('city_or_address')}
             />
-            <Input
-              label="Pekerjaan atau kegiatan"
+            <Select
+              label="Pekerjaan atau kegiatan utama"
               required
-              hint="Contoh: karyawan swasta, mahasiswa, wiraswasta."
               error={errors.occupation?.message}
               {...register('occupation')}
-            />
+            >
+              <option value="">Pilih salah satu</option>
+              {OCCUPATIONS.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+              <option value={OTHER}>Lainnya</option>
+            </Select>
+            {occupation === OTHER ? (
+              <Input
+                label="Tulis pekerjaanmu"
+                required
+                error={errors.occupation_other?.message}
+                {...register('occupation_other')}
+              />
+            ) : null}
             <Select
               label="Siap menanggung biaya makan dan perawatan?"
               required
@@ -282,15 +334,32 @@ export function AdoptionPage() {
               <option value="Sudah">Sudah steril</option>
               <option value="Belum">Belum steril</option>
             </Select>
-            <Textarea
+            <Select
               className="sm:col-span-2"
               label="Kenapa ingin mengadopsi kucing ini?"
               required
-              rows={4}
-              hint="Tulis apa adanya. Ini bahan wawancara, bukan ujian."
+              hint="Jawab apa adanya. Ini bahan wawancara, bukan ujian."
               error={errors.adoption_reason?.message}
               {...register('adoption_reason')}
-            />
+            >
+              <option value="">Pilih yang paling dekat</option>
+              {ADOPTION_REASONS.map((item) => (
+                <option key={item.value} value={item.value}>
+                  {item.label}
+                </option>
+              ))}
+              <option value={OTHER}>Alasan lain</option>
+            </Select>
+            {reason === OTHER ? (
+              <Textarea
+                className="sm:col-span-2"
+                label="Ceritakan alasanmu"
+                required
+                rows={4}
+                error={errors.adoption_reason_other?.message}
+                {...register('adoption_reason_other')}
+              />
+            ) : null}
             <Select
               label="Seberapa siap sekarang?"
               required
@@ -348,7 +417,7 @@ export function AdoptionPage() {
           <div className="p-5">
             <p className="font-display text-3xl font-extrabold tracking-tight">{data.name}</p>
             <p className="mt-1 text-[15px] text-body">
-              {data.gender}, {data.age_category} {usia(data.age_months)}
+              {data.gender}, {data.age_display}
             </p>
             {data.personality_tags.length > 0 ? (
               <p className="mt-1 text-[15px] text-body">{data.personality_tags.join(', ')}</p>

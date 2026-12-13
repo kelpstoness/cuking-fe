@@ -177,6 +177,7 @@ export function AdminUsersPage() {
       {users.data ? (
         <>
           <Table
+            label="Daftar pengguna"
             minWidth="56rem"
             head={['Nama', 'Peran', 'WhatsApp', 'Kota', 'Email', 'Bergabung', '']}
           >
