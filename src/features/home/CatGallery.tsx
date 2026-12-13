@@ -1,8 +1,8 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { Cat } from '@/types/domain';
-import { usia } from '@/lib/format';
-import { onPhotoError, primaryPhoto } from '@/lib/catPhoto';
 import { cn } from '@/lib/cn';
+import { heroCats } from './heroCats';
 
 /** Perbandingan tinggi dua foto per kolom, supaya ritmenya tidak seragam. */
 const ratios = [
@@ -12,10 +12,17 @@ const ratios = [
   ['grow-[2]', 'grow-[3]'],
 ];
 
+/**
+ * Galeri beranda memakai foto lokal (heroCats). Data API hanya dipakai untuk
+ * menautkan kartu ke profil dan mengambil kategori usia terbaru. Kucing yang
+ * tidak ada di data tetap tampil, tapi tidak bisa diklik.
+ */
 export function CatGallery({ cats }: { cats: Cat[] }) {
-  const columns = ratios
-    .map((ratio, column) => ({ ratio, cats: cats.filter((_, index) => index % 4 === column) }))
-    .filter((column) => column.cats.length > 0);
+  const live = new Map(cats.map((cat) => [cat.name.trim().toLowerCase(), cat]));
+  const columns = ratios.map((ratio, column) => ({
+    ratio,
+    cats: heroCats.filter((_, index) => index % 4 === column),
+  }));
 
   return (
     <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-3 lg:grid-cols-4">
@@ -27,32 +34,39 @@ export function CatGallery({ cats }: { cats: Cat[] }) {
             index === 3 && 'md:max-lg:hidden',
           )}
         >
-          {column.cats.map((cat, row) => (
-            <Link
-              key={cat.id}
-              to={`/kucing/${cat.id}`}
-              className={cn(
-                'group relative min-h-0 basis-0 overflow-hidden rounded-photo bg-track',
-                column.ratio[row],
-              )}
-            >
-              {primaryPhoto(cat) ? (
+          {column.cats.map((hero, row) => {
+            const match = live.get(hero.name.toLowerCase());
+            const className = cn(
+              'group relative min-h-0 basis-0 overflow-hidden rounded-photo bg-track',
+              column.ratio[row],
+            );
+            const body: ReactNode = (
+              <>
                 <img
-                  src={primaryPhoto(cat)}
+                  src={hero.photo}
                   alt=""
-                  onError={onPhotoError}
+                  fetchPriority={index < 2 && row === 0 ? 'high' : undefined}
+                  style={hero.focus ? { objectPosition: hero.focus } : undefined}
                   className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                 />
-              ) : null}
-              <span className="absolute bottom-2 left-2 rounded-photo bg-white px-2.5 py-1.5 leading-tight md:bottom-2.5 md:left-2.5">
-                <span className="block text-sm font-semibold text-ink">{cat.name}</span>
-                <span className="block text-xs text-mute">
-                  {cat.age_category}
-                  {usia(cat.age_months) ? `, ${usia(cat.age_months)}` : ''}
+                <span className="absolute bottom-2 left-2 rounded-photo bg-white px-2.5 py-1.5 leading-tight md:bottom-2.5 md:left-2.5">
+                  <span className="block text-sm font-semibold text-ink">{hero.name}</span>
+                  <span className="block text-xs text-mute">
+                    {match?.age_category ?? hero.age_category}
+                  </span>
                 </span>
-              </span>
-            </Link>
-          ))}
+              </>
+            );
+            return match ? (
+              <Link key={hero.name} to={`/kucing/${match.id}`} className={className}>
+                {body}
+              </Link>
+            ) : (
+              <div key={hero.name} className={className}>
+                {body}
+              </div>
+            );
+          })}
         </div>
       ))}
     </div>
