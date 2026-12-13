@@ -2,14 +2,26 @@ import { Link } from 'react-router-dom';
 import { quizStore } from '@/features/quiz/quizStore';
 import { ButtonLink } from '@/components/ui/Button';
 import { PageHead } from '@/components/ui/PageHead';
-import { EmptyState } from '@/components/ui/States';
+import { EmptyState, LoadingState } from '@/components/ui/States';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '@/lib/api';
+import { useAuth } from '@/features/auth/AuthContext';
 import { onPhotoError } from '@/lib/catPhoto';
 import { scoreLabel } from '@/lib/format';
 import { usePageMeta } from '@/lib/usePageMeta';
 import { cn } from '@/lib/cn';
 
 export function ResultPage() {
-  const snapshot = quizStore.read();
+  const { user } = useAuth();
+  const stored = quizStore.read();
+  // Hasil di tab ini dipakai dulu. Kalau tab baru atau perangkat lain, ambil
+  // hasil terakhir yang disimpan cuking-be untuk akun ini.
+  const latest = useQuery({
+    queryKey: ['screening', 'latest', user?.id],
+    queryFn: () => api.quiz.latest(),
+    enabled: !stored?.result && Boolean(user),
+  });
+  const snapshot = stored?.result ? stored : latest.data;
 
   usePageMeta(
     'Hasil screening, Bilik Kucing',
@@ -17,13 +29,22 @@ export function ResultPage() {
     { index: false },
   );
 
+  if (!stored?.result && latest.isLoading) {
+    return (
+      <div className="wrap py-14">
+        <h1 className="sr-only">Hasil screening</h1>
+        <LoadingState label="Memuat hasil screening" />
+      </div>
+    );
+  }
+
   if (!snapshot?.result || snapshot.result.recommendations.length === 0) {
     return (
       <div className="wrap py-14 sm:py-20">
         <h1 className="sr-only">Hasil screening</h1>
         <EmptyState
           title="Belum ada hasil screening"
-          description="Hasil muncul setelah kamu menjawab semua pertanyaan, dan hanya tersimpan di tab ini."
+          description="Hasil muncul setelah kamu menjawab semua pertanyaan screening."
           action={<ButtonLink to="/kuis">Mulai screening</ButtonLink>}
         />
       </div>
@@ -31,21 +52,26 @@ export function ResultPage() {
   }
 
   const { preferences, result } = snapshot;
-  const answers = [
-    ['Tempat tinggal', preferences.housing_type],
-    ['Area perawatan', preferences.care_location.join(', ') || '-'],
-    [
-      'Kucing lain',
-      preferences.existing_cat_count === '0' ? 'Belum ada' : preferences.existing_cat_count,
-    ],
-    ['Anak kecil', preferences.has_children === 1 ? 'Ada' : 'Tidak ada'],
-    ['Pengalaman', preferences.cat_experience === 1 ? 'Sudah pernah' : 'Belum pernah'],
-    ['Rumah kosong', `${preferences.daily_alone_hours} jam`],
-    ['Keramahan', `${preferences.pref_friendly} dari 5`],
-    ['Energi', preferences.pref_energy === 2 ? 'Aktif' : 'Tenang'],
-    ['Jenis kelamin', preferences.pref_gender === 'Tidak Ada' ? 'Bebas' : preferences.pref_gender],
-    ['Umur', preferences.pref_age === 'Tidak Ada' ? 'Bebas' : preferences.pref_age],
-  ];
+  const p = preferences;
+  const answers = !p
+    ? []
+    : [
+        ['Tempat tinggal', p.housing_type],
+        [
+          'Area perawatan',
+          (Array.isArray(p.care_location)
+            ? p.care_location.join(', ')
+            : String(p.care_location ?? '')) || '-',
+        ],
+        ['Kucing lain', p.existing_cat_count === '0' ? 'Belum ada' : p.existing_cat_count],
+        ['Anak kecil', Number(p.has_children) === 1 ? 'Ada' : 'Tidak ada'],
+        ['Pengalaman', Number(p.cat_experience) === 1 ? 'Sudah pernah' : 'Belum pernah'],
+        ['Rumah kosong', `${p.daily_alone_hours} jam`],
+        ['Keramahan', `${p.pref_friendly} dari 5`],
+        ['Energi', Number(p.pref_energy) === 2 ? 'Aktif' : 'Tenang'],
+        ['Jenis kelamin', p.pref_gender === 'Tidak Ada' ? 'Bebas' : p.pref_gender],
+        ['Umur', p.pref_age === 'Tidak Ada' ? 'Bebas' : p.pref_age],
+      ];
 
   return (
     <div className="wrap pt-10 pb-20 sm:pt-14 lg:pb-28">

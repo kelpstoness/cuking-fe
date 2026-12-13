@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { PageHeader, Panel } from '@/features/admin/AdminUI';
+import { ImageField } from '@/components/ui/ImageField';
 import { useToast } from '@/components/ui/Toast';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { FormError, Input, Textarea } from '@/components/ui/Field';
@@ -36,6 +37,7 @@ export function AdminArticleEditorPage() {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<Draft>(empty);
   const [saving, setSaving] = useState(false);
+  const [cover, setCover] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const existing = useQuery({
@@ -83,8 +85,8 @@ export function AdminArticleEditorPage() {
         meta_description: draft.meta_description || null,
         status,
       };
-      if (editing && id) await api.articles.update(id, payload);
-      else await api.articles.create(payload);
+      if (editing && id) await api.articles.update(id, payload, cover);
+      else await api.articles.create(payload, cover);
       toast.show(status === 'Terbit' ? 'Artikel diterbitkan.' : 'Draf disimpan.');
       void queryClient.invalidateQueries({ queryKey: ['articles'] });
       navigate('/admin/artikel');
@@ -142,10 +144,12 @@ export function AdminArticleEditorPage() {
             onChange={(event) => set('excerpt', event.target.value)}
             hint="Satu dua baris untuk daftar artikel."
           />
-          <Input
-            label="URL gambar sampul"
-            value={draft.cover_image_url}
-            onChange={(event) => set('cover_image_url', event.target.value)}
+          <ImageField
+            label="Gambar sampul"
+            url={draft.cover_image_url}
+            onUrlChange={(url) => set('cover_image_url', url)}
+            file={cover}
+            onFileChange={setCover}
           />
           <Input
             label="Meta title"

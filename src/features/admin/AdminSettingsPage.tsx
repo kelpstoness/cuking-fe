@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
 import { PageHeader, Panel } from '@/features/admin/AdminUI';
+import { ImageField } from '@/components/ui/ImageField';
 import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
 import { Input, Textarea } from '@/components/ui/Field';
@@ -15,6 +16,7 @@ export function AdminSettingsPage() {
   const toast = useToast();
   const [draft, setDraft] = useState<Partial<SiteSettings>>({});
   const [saving, setSaving] = useState(false);
+  const [hero, setHero] = useState<File | null>(null);
 
   useEffect(() => {
     if (settings.data) setDraft(settings.data);
@@ -28,6 +30,10 @@ export function AdminSettingsPage() {
     setSaving(true);
     try {
       await api.site.update(draft);
+      if (hero) {
+        await api.site.uploadHero(hero);
+        setHero(null);
+      }
       toast.show('Pengaturan situs tersimpan.');
       void queryClient.invalidateQueries({ queryKey: ['site-settings'] });
     } catch {
@@ -75,10 +81,13 @@ export function AdminSettingsPage() {
             value={draft.instagram_handle ?? ''}
             onChange={(event) => set('instagram_handle', event.target.value)}
           />
-          <Input
-            label="URL gambar hero"
-            value={draft.hero_image_url ?? ''}
-            onChange={(event) => set('hero_image_url', event.target.value)}
+          <ImageField
+            label="Gambar hero"
+            hint="JPG, PNG, atau WebP. Maksimal 5 MB."
+            url={draft.hero_image_url ?? ''}
+            onUrlChange={(url) => set('hero_image_url', url)}
+            file={hero}
+            onFileChange={setHero}
           />
           <Textarea
             label="Tagline"

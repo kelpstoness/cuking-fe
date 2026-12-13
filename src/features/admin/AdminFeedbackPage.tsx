@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { StarIcon } from '@phosphor-icons/react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { StarIcon, TrashIcon } from '@phosphor-icons/react';
+import { IconButton } from '@/components/ui/Button';
+import { useToast } from '@/components/ui/Toast';
 import { api } from '@/lib/api';
-import { PageHeader, StatTiles, Toolbar } from '@/features/admin/AdminUI';
+import { ConfirmDelete, PageHeader, StatTiles, Toolbar } from '@/features/admin/AdminUI';
 import { FilterChips } from '@/components/ui/FilterChips';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { StatusTag } from '@/components/ui/StatusTag';
@@ -14,6 +16,36 @@ const sentiments: SentimentLabel[] = ['Positif', 'Netral', 'Negatif'];
 export function AdminFeedbackPage() {
   const [filter, setFilter] = useState<SentimentLabel | 'semua'>('semua');
   const feedback = useQuery({ queryKey: ['feedback'], queryFn: () => api.feedback.list() });
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const [target, setTarget] = useState<Feedback | null>(null);
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: ['feedback'] });
+  const setSentiment = useMutation({
+    mutationFn: ({ id, label }: { id: string; label: SentimentLabel }) =>
+      api.feedback.setSentiment(id, label),
+    onSuccess: () => {
+      toast.show('Sentimen diubah.');
+      refresh();
+    },
+    onError: () => toast.show('Sentimen gagal diubah.', 'gagal'),
+  });
+  const analyze = useMutation({
+    mutationFn: (id: string) => api.feedback.analyze(id),
+    onSuccess: () => {
+      toast.show('Sentimen dianalisis ulang.');
+      refresh();
+    },
+    onError: () => toast.show('Analisis gagal. Layanan AI mungkin sedang tidak tersedia.', 'gagal'),
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) => api.feedback.remove(id),
+    onSuccess: () => {
+      toast.show('Ulasan dihapus.');
+      setTarget(null);
+      refresh();
+    },
+    onError: () => toast.show('Ulasan gagal dihapus.', 'gagal'),
+  });
   const all: Feedback[] = feedback.data ?? [];
   const count = (label: SentimentLabel) =>
     all.filter((row) => row.sentiment_label === label).length;
@@ -90,10 +122,56 @@ export function AdminFeedbackPage() {
               {row.comment ? (
                 <p className="mt-2 max-w-3xl leading-relaxed text-body">{row.comment}</p>
               ) : null}
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <label className="sr-only" htmlFor={`sentimen-${row.id}`}>
+                  Sentimen ulasan {row.customer_name}
+                </label>
+                <select
+                  id={`sentimen-${row.id}`}
+                  value={row.sentiment_label ?? ''}
+                  onChange={(event) =>
+                    setSentiment.mutate({ id: row.id, label: event.target.value as SentimentLabel })
+                  }
+                  className="min-h-11 rounded-control border border-field bg-white px-3 text-sm sm:min-h-9"
+                >
+                  <option value="" disabled>
+                    Belum ada sentimen
+                  </option>
+                  {sentiments.map((label) => (
+                    <option key={label}>{label}</option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => analyze.mutate(row.id)}
+                  disabled={analyze.isPending}
+                  className="min-h-11 px-2 text-sm font-semibold text-green underline underline-offset-4 disabled:text-mute sm:min-h-9"
+                >
+                  Analisis ulang
+                </button>
+                <span className="ml-auto">
+                  <IconButton
+                    danger
+                    label={`Hapus ulasan ${row.customer_name}`}
+                    onClick={() => setTarget(row)}
+                  >
+                    <TrashIcon size={18} />
+                  </IconButton>
+                </span>
+              </div>
             </li>
           ))}
         </ul>
       ) : null}
+
+      <ConfirmDelete
+        open={Boolean(target)}
+        title={`Hapus ulasan ${target?.customer_name ?? ''}?`}
+        description="Ulasan ini hilang dari panel dan dari ringkasan rating."
+        busy={remove.isPending}
+        onCancel={() => setTarget(null)}
+        onConfirm={() => target && remove.mutate(target.id)}
+      />
     </div>
   );
 }

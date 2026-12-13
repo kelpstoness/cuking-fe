@@ -37,6 +37,8 @@ export function SiteHeader() {
   // pengguna keyboard terjebak di panel menu.
   useEffect(() => {
     if (!open) return;
+    // Fokus pindah ke panel supaya pengguna keyboard dan pembaca layar langsung di menu.
+    document.querySelector<HTMLElement>('#menu-ponsel a')?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setOpen(false);

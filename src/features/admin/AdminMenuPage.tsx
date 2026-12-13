@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { SheetImport } from '@/features/admin/SheetImport';
 import { api } from '@/lib/api';
 import {
   ConfirmDelete,
@@ -61,6 +62,14 @@ export function AdminMenuPage() {
       <PageHeader
         title="Menu"
         description="Harga dan ketersediaan yang tampil di halaman menu publik."
+        action={
+          <SheetImport
+            noun="menu"
+            queryKey="menus"
+            template={() => api.menus.template()}
+            importFile={(file) => api.menus.importFile(file)}
+          />
+        }
       />
 
       <Panel className="mb-5">

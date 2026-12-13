@@ -6,68 +6,131 @@ import { PageHeader, Panel } from '@/features/admin/AdminUI';
 import { useToast } from '@/components/ui/Toast';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { Button, ButtonAnchor, ButtonLink } from '@/components/ui/Button';
-import { Select, Textarea } from '@/components/ui/Field';
+import { FormError, Input, Select, Textarea } from '@/components/ui/Field';
+import { ApiError } from '@/types/api';
 import { ErrorState, LoadingState } from '@/components/ui/States';
 import { nomorLokal, tanggal, waLink } from '@/lib/format';
+import { TICKET_TRANSITIONS } from '@/types/domain';
 import type { AdoptionApplication, ApplicationStatus } from '@/types/domain';
 
-const statuses: ApplicationStatus[] = isMockMode
-  ? ['Baru', 'Ditinjau', 'Diterima', 'Ditolak', 'Dikembalikan']
-  : [
-      'Menunggu Konfirmasi WA',
-      'Jadwal Wawancara Disepakati',
-      'Wawancara Selesai',
-      'Disetujui (Diadopsi)',
-      'Ditolak',
-      'Dibatalkan',
-      'Dikembalikan',
-    ];
+const mockStatuses: ApplicationStatus[] = [
+  'Baru',
+  'Ditinjau',
+  'Diterima',
+  'Ditolak',
+  'Dikembalikan',
+];
 
 function StatusForm({ row }: { row: AdoptionApplication }) {
   const toast = useToast();
   const queryClient = useQueryClient();
+  const next = isMockMode
+    ? mockStatuses.filter((item) => item !== row.status)
+    : (TICKET_TRANSITIONS[row.status] ?? []);
   const [status, setStatus] = useState<ApplicationStatus>(row.status);
   const [notes, setNotes] = useState(row.admin_notes ?? '');
+  const [reason, setReason] = useState(row.return_reason ?? '');
+  const [date, setDate] = useState(
+    row.scheduled_interview_date ?? row.proposed_interview_date ?? '',
+  );
+  const [time, setTime] = useState(
+    (row.scheduled_interview_time ?? row.proposed_interview_time ?? '').slice(0, 5),
+  );
+  const [error, setError] = useState<string | null>(null);
+
+  const changed = status !== row.status;
+  const scheduling = changed && status === 'Jadwal Wawancara Disepakati';
+  const returning = changed && status === 'Dikembalikan';
 
   const update = useMutation({
-    mutationFn: () => api.applications.updateStatus(row.id, status, notes),
+    mutationFn: () =>
+      api.applications.updateStatus(row.id, {
+        status,
+        admin_notes: notes,
+        return_reason: returning ? reason : undefined,
+        scheduled_interview_date: scheduling ? date : undefined,
+        scheduled_interview_time: scheduling ? time : undefined,
+      }),
     onSuccess: () => {
       toast.show('Status pengajuan diperbarui.');
       void queryClient.invalidateQueries({ queryKey: ['applications'] });
       void queryClient.invalidateQueries({ queryKey: ['application', row.id] });
     },
-    onError: () => toast.show('Status gagal diperbarui.', 'gagal'),
+    onError: (cause) =>
+      setError(cause instanceof ApiError ? `Gagal: ${cause.message}` : 'Status gagal diperbarui.'),
   });
+
+  if (next.length === 0) {
+    return (
+      <Panel title="Keputusan" className="xl:sticky xl:top-6">
+        <p className="leading-relaxed text-body">
+          Tiket berstatus {row.status} sudah selesai dan tidak bisa diubah lagi.
+        </p>
+      </Panel>
+    );
+  }
 
   return (
     <Panel title="Keputusan" className="xl:sticky xl:top-6">
       <form
         className="grid gap-5"
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
+          if (status === row.status) return setError('Pilih status berikutnya dulu.');
+          if (returning && reason.trim().length === 0) {
+            return setError('Tulis alasan kucing dikembalikan.');
+          }
+          if (scheduling && (!date || !time)) return setError('Isi tanggal dan jam wawancara.');
+          setError(null);
           update.mutate();
         }}
       >
         <Select
-          label="Status"
-          hint="Terlihat pemohon di halaman akun."
+          label="Ubah status ke"
+          hint={`Sekarang: ${row.status}. Pemohon melihat status ini di halaman akun.`}
           value={status}
           onChange={(event) => setStatus(event.target.value as ApplicationStatus)}
         >
-          {statuses.map((item) => (
+          <option value={row.status} disabled>
+            Pilih status berikutnya
+          </option>
+          {next.map((item) => (
             <option key={item}>{item}</option>
           ))}
         </Select>
+        {scheduling ? (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              label="Tanggal wawancara"
+              type="date"
+              value={date}
+              onChange={(event) => setDate(event.target.value)}
+            />
+            <Input
+              label="Jam wawancara"
+              type="time"
+              value={time}
+              onChange={(event) => setTime(event.target.value)}
+            />
+          </div>
+        ) : null}
+        {returning ? (
+          <Textarea
+            label="Alasan dikembalikan"
+            required
+            hint="Wajib diisi. Dipakai tim data untuk membaca pola pengembalian."
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+          />
+        ) : null}
         <Textarea
           label="Catatan untuk tim"
-          hint={
-            status === 'Dikembalikan'
-              ? 'Tulis alasan kucing dikembalikan.'
-              : 'Tidak dikirim ke pemohon.'
-          }
+          hint="Tidak dikirim ke pemohon."
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
         />
+        <FormError>{error}</FormError>
         <Button type="submit" busy={update.isPending}>
           Simpan keputusan
         </Button>
@@ -105,9 +168,15 @@ export function AdminApplicationDetailPage() {
         ['Kucing lain sudah steril', row.existing_cats_sterilized ?? '-'],
         ['Kesiapan', row.readiness_level ?? '-'],
         [
-          'Jadwal wawancara',
+          'Usulan jadwal wawancara',
           row.proposed_interview_date
             ? `${row.proposed_interview_date} ${row.proposed_interview_time ?? ''}`.trim()
+            : '-',
+        ],
+        [
+          'Jadwal disepakati',
+          row.scheduled_interview_date
+            ? `${row.scheduled_interview_date} ${(row.scheduled_interview_time ?? '').slice(0, 5)}`.trim()
             : '-',
         ],
         [
@@ -116,7 +185,8 @@ export function AdminApplicationDetailPage() {
             ? 'Tidak mengisi'
             : `${Math.round(row.ai_match_score)} dari 100`,
         ],
-        ['Jenis data', row.is_simulated ? 'Simulasi' : 'Asli'],
+        ['Kode tiket', row.ticket_code ?? '-'],
+        ...(row.return_reason ? [['Alasan dikembalikan', row.return_reason]] : []),
       ]
     : [
         ['WhatsApp', nomorLokal(row.whatsapp_number)],

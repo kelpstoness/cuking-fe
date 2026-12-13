@@ -2,45 +2,87 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, isMockMode } from '@/lib/api';
+import { ApiError } from '@/types/api';
 import { PageHeader, Panel } from '@/features/admin/AdminUI';
 import { useToast } from '@/components/ui/Toast';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Checkbox, FormError, Input, Select, Textarea } from '@/components/ui/Field';
+import { ImageField } from '@/components/ui/ImageField';
 import { ErrorState, LoadingState } from '@/components/ui/States';
-import { cn } from '@/lib/cn';
-import type { AgeCategory, CatDraft, CatStatus } from '@/types/domain';
+import type { AgeCategory, CatDraft, CatStatus, YesNo } from '@/types/domain';
 
-const tagOptions = [
-  'Ramah',
-  'Manja',
-  'Kalem',
-  'Pemalu',
-  'Suka Bermain',
-  'Soliter',
-  'Vokal',
-  'Rakus',
-];
+const thisYear = new Date().getFullYear();
 
 const empty: CatDraft = {
-  shelter_id: 'shl-01',
+  shelter_id: null,
   name: '',
   age_display: 'Dewasa',
   age_months: 24,
   age_category: 'Dewasa',
+  birth_year: thisYear - 2,
   gender: 'Jantan',
   story: '',
   personality_tags: [],
   health_notes: '',
+  care_needs: '',
   status: 'Tersedia',
-  is_vaccinated: true,
-  is_sterilized: false,
-  is_hypoallergenic: false,
+  is_vaccinated: null,
+  is_sterilized: null,
+  is_hypoallergenic: null,
   energy_score: 3,
   sociability_score: 3,
+  friendliness_score: 3,
+  energy_level: 'Tinggi',
+  compatible_with_kids: 'Ya',
+  compatible_with_cats: 'Ya',
+  requires_cat_companion: 'Tidak',
+  needs_regular_play: 'Ya',
+  req_experience: 'Pemula',
+  is_in_cafe: 'Ya',
   is_simulated: false,
-  photo_url: '/media/cats/tuna.webp',
-  weight_kg: 3.5,
+  photo_url: '',
+  photo_file: null,
+  weight_kg: null,
 };
+
+const statusOptions: { value: CatStatus; label: string }[] = [
+  { value: 'Tersedia', label: 'Tersedia untuk adopsi' },
+  { value: 'Dalam proses', label: 'Dalam proses adopsi' },
+  { value: 'Diadopsi', label: 'Sudah diadopsi' },
+  { value: 'Hanya di Kafe', label: 'Tidak dibuka untuk adopsi' },
+];
+
+/** Tag tampilan diturunkan dari kolom yang sama dengan yang dipakai pencocokan. */
+const tagsFrom = (draft: CatDraft) =>
+  [
+    draft.compatible_with_kids === 'Ya' && 'Ramah anak',
+    draft.compatible_with_cats === 'Ya' && 'Bisa dengan kucing lain',
+    draft.requires_cat_companion === 'Ya' && 'Butuh teman kucing',
+    draft.needs_regular_play === 'Ya' && 'Suka bermain',
+    draft.energy_level === 'Tinggi' ? 'Aktif' : 'Kalem',
+    draft.req_experience === 'Pemula' && 'Cocok pemula',
+  ].filter((tag): tag is string => Boolean(tag));
+
+function YesNoSelect({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: YesNo | null | undefined;
+  onChange: (value: YesNo) => void;
+}) {
+  return (
+    <Select
+      label={label}
+      value={value ?? 'Tidak'}
+      onChange={(e) => onChange(e.target.value as YesNo)}
+    >
+      <option value="Ya">Ya</option>
+      <option value="Tidak">Tidak</option>
+    </Select>
+  );
+}
 
 export function AdminCatFormPage() {
   const { catId } = useParams();
@@ -57,46 +99,61 @@ export function AdminCatFormPage() {
     queryFn: () => api.cats.get(catId as string),
     enabled: editing,
   });
-
   const shelters = useQuery({ queryKey: ['shelters'], queryFn: () => api.shelters.list() });
 
   useEffect(() => {
     if (!existing.data) return;
     const { id: _id, created_at: _c, updated_at: _u, photos, shelter: _s, ...rest } = existing.data;
-    setDraft({ ...rest, photo_url: photos[0]?.photo_url ?? empty.photo_url });
+    setDraft({
+      ...empty,
+      ...rest,
+      care_needs: rest.care_needs ?? rest.health_notes ?? '',
+      friendliness_score: rest.friendliness_score ?? rest.sociability_score ?? 3,
+      energy_level: rest.energy_level ?? ((rest.energy_score ?? 3) >= 4 ? 'Tinggi' : 'Rendah'),
+      photo_url: photos[0]?.photo_url ?? '',
+      photo_file: null,
+    });
   }, [existing.data]);
 
   const set = <K extends keyof CatDraft>(key: K, value: CatDraft[K]) =>
     setDraft((prev) => ({ ...prev, [key]: value }));
 
-  const toggleTag = (tag: string) =>
-    setDraft((prev) => ({
-      ...prev,
-      personality_tags: prev.personality_tags.includes(tag)
-        ? prev.personality_tags.filter((item) => item !== tag)
-        : [...prev.personality_tags, tag],
-    }));
-
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
+    // Batas ini sama dengan createCatSchema di cuking-be.
+    const problems = [
+      draft.name.trim().length < 1 && 'Nama kucing wajib diisi.',
+      (draft.story ?? '').trim().length < 10 && 'Cerita minimal 10 karakter.',
+      (draft.care_needs ?? '').trim().length < 3 && 'Catatan perawatan minimal 3 karakter.',
+    ].filter(Boolean);
+    if (problems.length > 0) {
+      setError(problems.join(' '));
+      return;
+    }
     setError(null);
-    if (draft.name.trim().length < 2) {
-      setError('Nama kucing minimal 2 karakter.');
-      return;
-    }
-    if (draft.personality_tags.length === 0) {
-      setError('Pilih minimal satu sifat supaya filter katalog berguna.');
-      return;
-    }
     setSaving(true);
+    const body: CatDraft = {
+      ...draft,
+      health_notes: draft.care_needs ?? null,
+      sociability_score: draft.friendliness_score ?? 3,
+      energy_score: draft.energy_level === 'Tinggi' ? 4 : 2,
+      personality_tags: tagsFrom(draft),
+      age_months: draft.birth_year ? (thisYear - draft.birth_year) * 12 : draft.age_months,
+      age_display: draft.age_category,
+    };
     try {
-      if (editing) await api.cats.update(catId as string, draft);
-      else await api.cats.create(draft);
+      if (editing) await api.cats.update(catId as string, body);
+      else await api.cats.create(body);
       toast.show(editing ? 'Perubahan tersimpan.' : 'Kucing baru ditambahkan.');
       void queryClient.invalidateQueries({ queryKey: ['cats'] });
+      void queryClient.invalidateQueries({ queryKey: ['cat', catId] });
       navigate('/admin/kucing');
-    } catch {
-      setError('Gagal menyimpan. Coba lagi.');
+    } catch (cause) {
+      setError(
+        cause instanceof ApiError && cause.message
+          ? `Gagal menyimpan: ${cause.message}`
+          : 'Gagal menyimpan. Coba lagi.',
+      );
     } finally {
       setSaving(false);
     }
@@ -129,93 +186,98 @@ export function AdminCatFormPage() {
         className="grid items-start gap-5 xl:grid-cols-2"
         noValidate
       >
-        <Panel title="Identitas" className="grid gap-5">
-          <Input
-            label="Nama"
-            required
-            value={draft.name}
-            onChange={(e) => set('name', e.target.value)}
-          />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Select
-              label="Status"
-              value={draft.status}
-              onChange={(e) => set('status', e.target.value as CatStatus)}
-            >
-              <option value="Tersedia">Tersedia</option>
-              <option value="Hanya di Kafe">Hanya di kafe</option>
-              <option value="Diadopsi">Diadopsi</option>
-            </Select>
-            <Select
-              label="Jenis kelamin"
-              value={draft.gender}
-              onChange={(e) => set('gender', e.target.value as 'Jantan' | 'Betina')}
-            >
-              <option value="Jantan">Jantan</option>
-              <option value="Betina">Betina</option>
-            </Select>
-            <Select
-              label="Kategori usia"
-              value={draft.age_category}
-              onChange={(e) => set('age_category', e.target.value as AgeCategory)}
-            >
-              <option value="Kitten">Kitten</option>
-              <option value="Dewasa">Dewasa</option>
-              <option value="Senior">Senior</option>
-            </Select>
+        <div className="grid gap-5">
+          <Panel title="Identitas" className="grid gap-5">
             <Input
-              label="Usia tampil"
-              hint="Contoh: Kitten, Dewasa, atau 8 bulan"
-              value={draft.age_display}
-              onChange={(e) => set('age_display', e.target.value)}
+              label="Nama"
+              required
+              value={draft.name}
+              onChange={(e) => set('name', e.target.value)}
             />
-          </div>
-
-          <fieldset>
-            <legend className="text-sm font-semibold text-ink">Sifat</legend>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {tagOptions.map((tag) => {
-                const active = draft.personality_tags.includes(tag);
-                return (
-                  <button
-                    key={tag}
-                    type="button"
-                    onClick={() => toggleTag(tag)}
-                    aria-pressed={active}
-                    className={cn(
-                      'min-h-11 rounded-full border px-4 text-sm font-medium transition-colors sm:min-h-9',
-                      active
-                        ? 'border-green bg-green text-white'
-                        : 'border-field bg-white text-ink hover:bg-track',
-                    )}
-                  >
-                    {tag}
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
-
-          <Textarea
-            label="Cerita rescue"
-            rows={5}
-            value={draft.story ?? ''}
-            onChange={(e) => set('story', e.target.value)}
-          />
-          <Textarea
-            label="Catatan kesehatan"
-            value={draft.health_notes ?? ''}
-            onChange={(e) => set('health_notes', e.target.value)}
-          />
-        </Panel>
-
-        <div className="flex flex-col gap-5">
-          <Panel title="Skor dan kelengkapan" className="grid gap-5">
             <div className="grid gap-4 sm:grid-cols-2">
               <Select
-                label="Tingkat energi"
-                value={draft.energy_score ?? 3}
-                onChange={(e) => set('energy_score', Number(e.target.value))}
+                label="Status"
+                value={draft.status}
+                onChange={(e) => set('status', e.target.value as CatStatus)}
+              >
+                {statusOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </Select>
+              <YesNoSelect
+                label="Tinggal di kafe"
+                value={draft.is_in_cafe}
+                onChange={(value) => set('is_in_cafe', value)}
+              />
+              <Select
+                label="Jenis kelamin"
+                value={draft.gender}
+                onChange={(e) => set('gender', e.target.value as 'Jantan' | 'Betina')}
+              >
+                <option value="Jantan">Jantan</option>
+                <option value="Betina">Betina</option>
+              </Select>
+              <Select
+                label="Kategori usia"
+                value={draft.age_category}
+                onChange={(e) => set('age_category', e.target.value as AgeCategory)}
+              >
+                <option value="Kitten">Kitten</option>
+                {isMockMode ? null : <option value="Remaja">Remaja</option>}
+                <option value="Dewasa">Dewasa</option>
+                {isMockMode ? <option value="Senior">Senior</option> : null}
+              </Select>
+              <Input
+                label="Tahun lahir"
+                type="number"
+                min={2000}
+                max={thisYear + 1}
+                value={draft.birth_year ?? ''}
+                onChange={(e) =>
+                  set('birth_year', e.target.value ? Number(e.target.value) : undefined)
+                }
+              />
+              <Input
+                label="Berat badan (kg)"
+                type="number"
+                min={0}
+                max={30}
+                step={0.1}
+                value={draft.weight_kg ?? ''}
+                onChange={(e) => set('weight_kg', e.target.value ? Number(e.target.value) : null)}
+              />
+            </div>
+            <Textarea
+              label="Cerita"
+              required
+              rows={5}
+              hint="Minimal 10 karakter. Tampil di halaman profil kucing."
+              value={draft.story ?? ''}
+              onChange={(e) => set('story', e.target.value)}
+            />
+            <Textarea
+              label="Catatan perawatan dan kesehatan"
+              required
+              rows={3}
+              hint="Minimal 3 karakter. Misalnya vaksin, steril, atau makanan khusus."
+              value={draft.care_needs ?? ''}
+              onChange={(e) => set('care_needs', e.target.value)}
+            />
+          </Panel>
+        </div>
+
+        <div className="grid gap-5">
+          <Panel title="Sifat dan kecocokan" className="grid gap-5">
+            <p className="-mt-2 text-sm text-body">
+              Dipakai screening untuk mencocokkan kucing dengan rumah calon adopter.
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Select
+                label="Keramahan"
+                value={draft.friendliness_score ?? 3}
+                onChange={(e) => set('friendliness_score', Number(e.target.value))}
               >
                 {[1, 2, 3, 4, 5].map((score) => (
                   <option key={score} value={score}>
@@ -224,61 +286,50 @@ export function AdminCatFormPage() {
                 ))}
               </Select>
               <Select
-                label="Sosialisasi"
-                value={draft.sociability_score ?? 3}
-                onChange={(e) => set('sociability_score', Number(e.target.value))}
+                label="Energi"
+                value={draft.energy_level ?? 'Tinggi'}
+                onChange={(e) => set('energy_level', e.target.value as 'Rendah' | 'Tinggi')}
               >
-                {[1, 2, 3, 4, 5].map((score) => (
-                  <option key={score} value={score}>
-                    {score} dari 5
-                  </option>
-                ))}
+                <option value="Rendah">Rendah, suka santai</option>
+                <option value="Tinggi">Tinggi, suka bermain</option>
+              </Select>
+              <YesNoSelect
+                label="Cocok dengan anak"
+                value={draft.compatible_with_kids}
+                onChange={(value) => set('compatible_with_kids', value)}
+              />
+              <YesNoSelect
+                label="Cocok dengan kucing lain"
+                value={draft.compatible_with_cats}
+                onChange={(value) => set('compatible_with_cats', value)}
+              />
+              <YesNoSelect
+                label="Butuh teman kucing"
+                value={draft.requires_cat_companion}
+                onChange={(value) => set('requires_cat_companion', value)}
+              />
+              <YesNoSelect
+                label="Perlu diajak main rutin"
+                value={draft.needs_regular_play}
+                onChange={(value) => set('needs_regular_play', value)}
+              />
+              <Select
+                label="Pengalaman adopter"
+                value={draft.req_experience ?? 'Pemula'}
+                onChange={(e) =>
+                  set('req_experience', e.target.value as 'Pemula' | 'Berpengalaman')
+                }
+              >
+                <option value="Pemula">Cocok untuk pemula</option>
+                <option value="Berpengalaman">Butuh yang berpengalaman</option>
               </Select>
             </div>
-            <Input
-              label="Usia dalam bulan"
-              type="number"
-              min={1}
-              value={draft.age_months ?? ''}
-              onChange={(e) => set('age_months', Number(e.target.value))}
-              hint="Dipakai untuk filter dan perhitungan kecocokan."
+            <Checkbox
+              label="Tandai sebagai data simulasi"
+              description="Dipakai tim data untuk membedakan data latihan."
+              checked={draft.is_simulated}
+              onChange={(e) => set('is_simulated', e.target.checked)}
             />
-            <Input
-              label="Berat badan (kg)"
-              type="number"
-              min={0}
-              step="0.1"
-              value={draft.weight_kg ?? ''}
-              onChange={(e) => set('weight_kg', Number(e.target.value))}
-              hint="Dipakai cuking-be untuk perhitungan AI."
-            />
-            <div className="flex flex-col gap-3">
-              {isMockMode ? (
-                <>
-                  <Checkbox
-                    label="Sudah vaksin"
-                    checked={draft.is_vaccinated ?? false}
-                    onChange={(e) => set('is_vaccinated', e.target.checked)}
-                  />
-                  <Checkbox
-                    label="Sudah steril"
-                    checked={draft.is_sterilized ?? false}
-                    onChange={(e) => set('is_sterilized', e.target.checked)}
-                  />
-                  <Checkbox
-                    label="Bulu relatif aman untuk alergi"
-                    checked={draft.is_hypoallergenic ?? false}
-                    onChange={(e) => set('is_hypoallergenic', e.target.checked)}
-                  />
-                </>
-              ) : null}
-              <Checkbox
-                label="Tandai sebagai data simulasi"
-                description="Dipakai tim data untuk membedakan data latihan."
-                checked={draft.is_simulated}
-                onChange={(e) => set('is_simulated', e.target.checked)}
-              />
-            </div>
           </Panel>
 
           <Panel title="Foto dan asal" className="grid gap-5">
@@ -294,23 +345,17 @@ export function AdminCatFormPage() {
                 </option>
               ))}
             </Select>
-            <Input
-              label="URL foto utama"
-              value={draft.photo_url ?? ''}
-              onChange={(e) => set('photo_url', e.target.value)}
-              hint="Path aset atau URL gambar."
+            <ImageField
+              label="Foto utama"
+              hint="JPG, PNG, atau WebP. Maksimal 5 MB."
+              url={draft.photo_url ?? ''}
+              onUrlChange={(url) => set('photo_url', url)}
+              file={draft.photo_file ?? null}
+              onFileChange={(file) => set('photo_file', file)}
             />
-            {draft.photo_url ? (
-              <img
-                src={draft.photo_url}
-                alt="Pratinjau foto"
-                className="aspect-4/3 w-full rounded-photo object-cover"
-              />
-            ) : null}
           </Panel>
 
           <FormError>{error}</FormError>
-
           <div className="flex gap-3">
             <Button type="submit" busy={saving}>
               Simpan

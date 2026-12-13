@@ -9,6 +9,7 @@ import { usePageMeta } from '@/lib/usePageMeta';
 import { safeNextPath } from '@/lib/safeNextPath';
 import { Button } from '@/components/ui/Button';
 import { FormError, Input } from '@/components/ui/Field';
+import { GoogleButton } from '@/features/auth/GoogleButton';
 import { AuthCard, MockNote } from '@/features/auth/AuthCard';
 import { authLink } from '@/features/auth/styles';
 import { ApiError } from '@/types/api';
@@ -87,6 +88,7 @@ export function LoginPage() {
           Masuk
         </Button>
       </form>
+      <GoogleButton />
       <div className="mt-5 flex flex-wrap justify-between gap-x-6 gap-y-3 text-[15px] text-body">
         <Link to="/lupa-password" className={authLink}>
           Lupa kata sandi?

@@ -54,6 +54,24 @@ export function CatDetailPage() {
   const data = cat.data;
   const photo = data.photos[photoIndex]?.photo_url ?? data.photos[0]?.photo_url;
   const adoptable = data.status === 'Tersedia';
+  const copy = {
+    Tersedia: {
+      title: `Mau adopsi ${data.name}?`,
+      text: 'Kirim pengajuan dari sini. Pengelola membacanya, lalu menghubungimu lewat WhatsApp.',
+    },
+    'Dalam proses': {
+      title: `${data.name} sedang dalam proses adopsi`,
+      text: 'Sudah ada yang mengajukan dan sedang diproses pengelola. Lihat kucing lain yang masih mencari rumah.',
+    },
+    Diadopsi: {
+      title: `${data.name} sudah punya rumah`,
+      text: 'Masih ada kucing lain yang mencari rumah.',
+    },
+    'Hanya di Kafe': {
+      title: `${data.name} tinggal di kafe`,
+      text: 'Tidak dibuka untuk adopsi, tapi bisa kamu temui saat datang.',
+    },
+  }[data.status];
   const rest = others.data?.items.filter((item) => item.id !== data.id).slice(0, 3) ?? [];
 
   const facts = [
@@ -169,26 +187,14 @@ export function CatDetailPage() {
           ) : null}
 
           <div className="mt-8 rounded-card bg-green p-5 text-mint sm:p-7">
-            <h2 className="text-2xl text-cream">
-              {adoptable
-                ? `Mau adopsi ${data.name}?`
-                : data.status === 'Diadopsi'
-                  ? `${data.name} sudah punya rumah`
-                  : `${data.name} tinggal di kafe`}
-            </h2>
-            <p className="mt-2 leading-relaxed">
-              {adoptable
-                ? 'Kirim pengajuan dari sini. Pengelola membacanya, lalu menghubungimu lewat WhatsApp.'
-                : data.status === 'Diadopsi'
-                  ? 'Masih ada kucing lain yang mencari rumah.'
-                  : 'Tidak dibuka untuk adopsi, tapi bisa kamu temui saat datang.'}
-            </p>
+            <h2 className="text-2xl text-cream">{copy.title}</h2>
+            <p className="mt-2 leading-relaxed">{copy.text}</p>
             <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
               {adoptable ? (
                 <ButtonLink to={`/adopsi/${data.id}`} variant="light">
                   Ajukan adopsi
                 </ButtonLink>
-              ) : data.status === 'Diadopsi' ? (
+              ) : data.status === 'Diadopsi' || data.status === 'Dalam proses' ? (
                 <ButtonLink to="/kucing?status=Tersedia" variant="light">
                   Lihat yang bisa diadopsi
                 </ButtonLink>

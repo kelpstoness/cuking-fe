@@ -1,8 +1,14 @@
 export type Role = 'user' | 'admin';
 
-export type CatStatus = 'Tersedia' | 'Hanya di Kafe' | 'Diadopsi';
+/**
+ * 'Hanya di Kafe' adalah 'Tidak Tersedia' di cuking-be: tidak dibuka untuk adopsi.
+ * 'Dalam proses' berarti kucing sedang punya tiket adopsi yang berjalan.
+ */
+export type CatStatus = 'Tersedia' | 'Dalam proses' | 'Hanya di Kafe' | 'Diadopsi';
 
-export type AgeCategory = 'Kitten' | 'Dewasa' | 'Senior';
+export type YesNo = 'Ya' | 'Tidak';
+
+export type AgeCategory = 'Kitten' | 'Remaja' | 'Dewasa' | 'Senior';
 
 /**
  * Status pengajuan adopsi.
@@ -93,8 +99,13 @@ export interface Cat {
   care_needs?: string | null;
   energy_level?: 'Rendah' | 'Tinggi' | null;
   friendliness_score?: number | null;
-  is_in_cafe?: 'Ya' | 'Tidak' | null;
+  is_in_cafe?: YesNo | null;
   shelter_name?: string | null;
+  compatible_with_kids?: YesNo | null;
+  compatible_with_cats?: YesNo | null;
+  requires_cat_companion?: YesNo | null;
+  needs_regular_play?: YesNo | null;
+  req_experience?: 'Pemula' | 'Berpengalaman' | null;
 }
 
 export interface Menu {
@@ -284,6 +295,8 @@ export interface CatQuery {
 
 export type CatDraft = Omit<Cat, 'id' | 'created_at' | 'updated_at' | 'photos' | 'shelter'> & {
   photo_url?: string;
+  /** Berkas foto baru dari form admin. Dikirim sebagai multipart ke cuking-be. */
+  photo_file?: File | null;
 };
 
 export type MenuDraft = Pick<Menu, 'name' | 'category' | 'price' | 'is_available'>;
@@ -398,4 +411,40 @@ export interface SecuritySummary {
   alert_count: number;
   event_counts: Record<string, number>;
   top_ips: { ip: string; count: number; last_seen: string; last_event: string }[];
+}
+
+/** Isian admin untuk PATCH /adoptions/tickets/:id. */
+export interface TicketUpdate {
+  status: ApplicationStatus;
+  admin_notes?: string;
+  return_reason?: string;
+  scheduled_interview_date?: string;
+  scheduled_interview_time?: string;
+}
+
+/**
+ * Urutan status tiket yang diterima cuking-be. Status di luar daftar ini
+ * ditolak backend dengan 400, jadi pilihan di panel admin dibatasi di sini.
+ */
+export const TICKET_TRANSITIONS: Partial<Record<ApplicationStatus, ApplicationStatus[]>> = {
+  'Menunggu Konfirmasi WA': ['Jadwal Wawancara Disepakati', 'Ditolak', 'Dibatalkan'],
+  'Jadwal Wawancara Disepakati': ['Wawancara Selesai', 'Ditolak', 'Dibatalkan'],
+  'Wawancara Selesai': ['Disetujui (Diadopsi)', 'Ditolak'],
+  'Disetujui (Diadopsi)': ['Dikembalikan'],
+  Ditolak: [],
+  Dibatalkan: [],
+  Dikembalikan: [],
+};
+
+/** Status yang masih boleh dibatalkan sendiri oleh pemohon. */
+export const CANCELLABLE_TICKET: ApplicationStatus[] = [
+  'Menunggu Konfirmasi WA',
+  'Jadwal Wawancara Disepakati',
+  'Baru',
+  'Ditinjau',
+];
+
+export interface LatestScreening {
+  preferences: UserPreferencePayload | null;
+  result: PreferenceResult;
 }

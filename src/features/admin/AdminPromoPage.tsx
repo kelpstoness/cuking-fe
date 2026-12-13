@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { SheetImport } from '@/features/admin/SheetImport';
 import { api } from '@/lib/api';
 import { ConfirmDelete, PageHeader, Panel } from '@/features/admin/AdminUI';
+import { ImageField } from '@/components/ui/ImageField';
 import { useToast } from '@/components/ui/Toast';
 import { Button, IconButton } from '@/components/ui/Button';
 import { Checkbox, Input, Switch } from '@/components/ui/Field';
@@ -18,22 +20,27 @@ export function AdminPromoPage() {
   const [start, setStart] = useState('2026-11-01');
   const [end, setEnd] = useState('2026-12-31');
   const [active, setActive] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
   const [target, setTarget] = useState<Promo | null>(null);
 
   const promos = useQuery({ queryKey: ['promos', 'admin'], queryFn: () => api.promos.list(false) });
 
   const create = useMutation({
     mutationFn: () =>
-      api.promos.create({
-        title,
-        image_url: imageUrl,
-        start_date: start,
-        end_date: end,
-        is_active: active,
-      }),
+      api.promos.create(
+        {
+          title,
+          image_url: imageUrl,
+          start_date: start,
+          end_date: end,
+          is_active: active,
+        },
+        file,
+      ),
     onSuccess: () => {
       toast.show('Promo disimpan.');
       setTitle('');
+      setFile(null);
       void queryClient.invalidateQueries({ queryKey: ['promos'] });
     },
     onError: () => toast.show('Gagal menyimpan promo.', 'gagal'),
@@ -58,6 +65,14 @@ export function AdminPromoPage() {
       <PageHeader
         title="Promo"
         description="Promo hanya tampil di halaman publik kalau statusnya aktif dan tanggal berakhirnya belum lewat."
+        action={
+          <SheetImport
+            noun="promo"
+            queryKey="promos"
+            template={() => api.promos.template()}
+            importFile={(file) => api.promos.importFile(file)}
+          />
+        }
       />
 
       <Panel className="mb-5">
@@ -78,11 +93,15 @@ export function AdminPromoPage() {
             onChange={(event) => setTitle(event.target.value)}
             required
           />
-          <Input
-            label="URL gambar"
-            value={imageUrl}
-            onChange={(event) => setImageUrl(event.target.value)}
-          />
+          <div className="sm:col-span-2 sm:max-w-md">
+            <ImageField
+              label="Gambar promo"
+              url={imageUrl}
+              onUrlChange={setImageUrl}
+              file={file}
+              onFileChange={setFile}
+            />
+          </div>
           <Input
             label="Berlaku mulai"
             type="date"

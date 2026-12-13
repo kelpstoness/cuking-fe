@@ -9,6 +9,7 @@ import type {
   Feedback,
   Knowledge,
   KnowledgeDraft,
+  LatestScreening,
   MenuDraft,
   PromoDraft,
   Menu,
@@ -24,6 +25,8 @@ import type {
   SecuritySummary,
   Shelter,
   ShelterDraft,
+  SentimentLabel,
+  TicketUpdate,
   SiteSettings,
   User,
   UserDraft,
@@ -118,6 +121,13 @@ export function resetMockData() {
 /* ------------------------------------------------------------------ */
 /* Utilitas                                                            */
 /* ------------------------------------------------------------------ */
+
+/** Mode contoh tidak mengunggah berkas. Gambar hanya tampil selama tab terbuka. */
+const fileUrl = (file?: File | null) => (file ? URL.createObjectURL(file) : undefined);
+
+const onlyLive = (): never => {
+  throw new ApiError('Impor berkas hanya tersedia saat situs memakai data asli.', 400);
+};
 
 const wait = (ms = 320) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -367,6 +377,23 @@ export const mockApi = {
       return publicUser(user);
     },
 
+    async changePassword(oldPassword: string, newPassword: string) {
+      await wait(300);
+      const user = currentUser();
+      if (!user) throw new ApiError('Belum masuk.', 401);
+      if (user.password !== oldPassword) throw new ApiError('Kata sandi lama salah.', 400);
+      user.password = newPassword;
+      save();
+    },
+
+    async uploadAvatar(file: File) {
+      await wait(300);
+      const user = currentUser();
+      if (!user) throw new ApiError('Belum masuk.', 401);
+      user.avatar_url = fileUrl(file) ?? null;
+      return publicUser(user);
+    },
+
     async logout() {
       await wait(100);
       state.session = null;
@@ -385,6 +412,11 @@ export const mockApi = {
       await wait(300);
       state.settings = { ...state.settings, ...payload, updated_at: nowIso() };
       save();
+      return structuredClone(state.settings);
+    },
+    async uploadHero(file: File) {
+      await wait(300);
+      state.settings = { ...state.settings, hero_image_url: fileUrl(file) ?? null };
       return structuredClone(state.settings);
     },
   },
@@ -437,7 +469,7 @@ export const mockApi = {
 
     async create(payload: CatDraft) {
       await wait(320);
-      const { photo_url, ...catFields } = payload;
+      const { photo_url, photo_file, ...catFields } = payload;
       const cat: Cat = {
         ...catFields,
         id: uid('cat'),
@@ -447,7 +479,7 @@ export const mockApi = {
           {
             id: uid('ph'),
             cat_id: 'pending',
-            photo_url: photo_url ?? '/media/cats/tuna.webp',
+            photo_url: fileUrl(photo_file) ?? photo_url ?? '/media/cats/tuna.webp',
             is_primary: true,
             display_order: 1,
           },
@@ -462,7 +494,16 @@ export const mockApi = {
       await wait(300);
       const index = state.cats.findIndex((cat) => cat.id === id);
       if (index < 0) throw new ApiError('Kucing tidak ditemukan.', 404);
-      state.cats[index] = { ...state.cats[index], ...payload, updated_at: nowIso() };
+      const { photo_url, photo_file, ...fields } = payload as Partial<CatDraft>;
+      const photo = fileUrl(photo_file) ?? photo_url;
+      state.cats[index] = {
+        ...state.cats[index],
+        ...fields,
+        photos: photo
+          ? [{ id: uid('ph'), cat_id: id, photo_url: photo, is_primary: true, display_order: 1 }]
+          : state.cats[index].photos,
+        updated_at: nowIso(),
+      };
       save();
       return structuredClone(state.cats[index]);
     },
@@ -507,6 +548,12 @@ export const mockApi = {
       save();
       return { ok: true };
     },
+    async template(): Promise<{ blob: Blob; name: string }> {
+      return onlyLive();
+    },
+    async importFile(_file: File): Promise<{ imported_count: number }> {
+      return onlyLive();
+    },
   },
 
   promos: {
@@ -518,10 +565,11 @@ export const mockApi = {
         state.promos.filter((promo) => !onlyActive || (promo.is_active && promo.end_date >= today)),
       );
     },
-    async create(payload: PromoDraft) {
+    async create(payload: PromoDraft, file?: File | null) {
       await wait(260);
       const row: Promo = {
         ...payload,
+        image_url: fileUrl(file) ?? payload.image_url,
         id: uid('pr'),
         created_at: nowIso(),
         updated_at: nowIso(),
@@ -543,6 +591,12 @@ export const mockApi = {
       state.promos = state.promos.filter((row) => row.id !== id);
       save();
       return { ok: true };
+    },
+    async template(): Promise<{ blob: Blob; name: string }> {
+      return onlyLive();
+    },
+    async importFile(_file: File): Promise<{ imported_count: number }> {
+      return onlyLive();
     },
   },
 
@@ -569,8 +623,9 @@ export const mockApi = {
       if (!found) throw new ApiError('Artikel tidak ditemukan.', 404);
       return structuredClone(found);
     },
-    async create(payload: Partial<Article> & Pick<Article, 'title' | 'content'>) {
+    async create(input: Partial<Article> & Pick<Article, 'title' | 'content'>, file?: File | null) {
       await wait(300);
+      const payload = file ? { ...input, cover_image_url: fileUrl(file) ?? null } : input;
       const row: Article = {
         id: uid('ar'),
         author_id: state.session,
@@ -590,8 +645,9 @@ export const mockApi = {
       save();
       return structuredClone(row);
     },
-    async update(id: string, payload: Partial<Article>) {
+    async update(id: string, input: Partial<Article>, file?: File | null) {
       await wait(280);
+      const payload = file ? { ...input, cover_image_url: fileUrl(file) ?? null } : input;
       const index = state.articles.findIndex((row) => row.id === id);
       if (index < 0) throw new ApiError('Artikel tidak ditemukan.', 404);
       const previous = state.articles[index];
@@ -645,6 +701,10 @@ export const mockApi = {
           match_reason: row.reason,
         }));
       return { preference_id: uid('pref'), recommendations: available };
+    },
+    async latest(): Promise<LatestScreening | null> {
+      await wait(150);
+      return null;
     },
   },
 
@@ -712,19 +772,32 @@ export const mockApi = {
       return structuredClone(found);
     },
 
-    async updateStatus(id: string, status: ApplicationStatus, notes?: string) {
+    async updateStatus(id: string, update: TicketUpdate) {
       await wait(300);
       const index = state.applications.findIndex((row) => row.id === id);
       if (index < 0) throw new ApiError('Pengajuan tidak ditemukan.', 404);
       state.applications[index] = {
         ...state.applications[index],
-        status,
-        admin_notes: notes ?? state.applications[index].admin_notes,
+        status: update.status,
+        admin_notes: update.admin_notes ?? state.applications[index].admin_notes,
+        return_reason: update.return_reason ?? state.applications[index].return_reason,
+        scheduled_interview_date: update.scheduled_interview_date ?? null,
+        scheduled_interview_time: update.scheduled_interview_time ?? null,
         reviewed_at: nowIso(),
         updated_at: nowIso(),
       };
       save();
       return structuredClone(state.applications[index]);
+    },
+    async cancel(id: string) {
+      await wait(260);
+      const row = state.applications.find((item) => item.id === id);
+      if (!row || row.user_id !== state.session) {
+        throw new ApiError('Pengajuan tidak ditemukan.', 404);
+      }
+      row.status = 'Dibatalkan';
+      save();
+      return structuredClone(row);
     },
   },
 
@@ -745,6 +818,25 @@ export const mockApi = {
       state.feedback.unshift(row);
       save();
       return structuredClone(row);
+    },
+    async setSentiment(id: string, label: SentimentLabel) {
+      await wait(200);
+      const row = state.feedback.find((item) => item.id === id);
+      if (row) row.sentiment_label = label;
+      save();
+    },
+    async analyze(id: string) {
+      await wait(400);
+      const row = state.feedback.find((item) => item.id === id);
+      if (row) {
+        row.sentiment_label = row.rating >= 4 ? 'Positif' : row.rating === 3 ? 'Netral' : 'Negatif';
+      }
+      save();
+    },
+    async remove(id: string) {
+      await wait(200);
+      state.feedback = state.feedback.filter((item) => item.id !== id);
+      save();
     },
     async list(): Promise<Feedback[]> {
       await wait(240);
@@ -862,18 +954,22 @@ export const mockApi = {
       if (shouldFail()) throw new ApiError('Shelter gagal dimuat.', 500);
       return structuredClone(state.shelters);
     },
-    async create(payload: ShelterDraft): Promise<Shelter> {
+    async create(payload: ShelterDraft, file?: File | null): Promise<Shelter> {
       await wait(280);
-      const row: Shelter = { ...payload, photo_url: payload.photo_url ?? null, id: uid('shl') };
+      const row: Shelter = {
+        ...payload,
+        photo_url: fileUrl(file) ?? payload.photo_url ?? null,
+        id: uid('shl'),
+      };
       state.shelters.unshift(row);
       save();
       return structuredClone(row);
     },
-    async update(id: string, payload: Partial<ShelterDraft>): Promise<Shelter> {
+    async update(id: string, payload: Partial<ShelterDraft>, file?: File | null): Promise<Shelter> {
       await wait(260);
       const row = state.shelters.find((item) => item.id === id);
       if (!row) throw new ApiError('Shelter tidak ditemukan.', 404);
-      Object.assign(row, payload);
+      Object.assign(row, payload, file ? { photo_url: fileUrl(file) } : {});
       save();
       return structuredClone(row);
     },
@@ -969,15 +1065,21 @@ export const mockApi = {
       if (shouldFail()) throw new ApiError('Dokumen gagal dimuat.', 500);
       return structuredClone(state.knowledge);
     },
-    async create(payload: KnowledgeDraft): Promise<Knowledge> {
+    async create(input: KnowledgeDraft, file?: File | null): Promise<Knowledge> {
       await wait(280);
+      const payload = file ? { ...input, content: await file.text() } : input;
       const row = { ...payload, id: uid('kb'), created_at: nowIso(), updated_at: nowIso() };
       state.knowledge.unshift(row);
       save();
       return structuredClone(row);
     },
-    async update(id: string, payload: Partial<KnowledgeDraft>): Promise<Knowledge> {
+    async update(
+      id: string,
+      input: Partial<KnowledgeDraft>,
+      file?: File | null,
+    ): Promise<Knowledge> {
       await wait(260);
+      const payload = file ? { ...input, content: await file.text() } : input;
       const row = state.knowledge.find((item) => item.id === id);
       if (!row) throw new ApiError('Dokumen tidak ditemukan.', 404);
       Object.assign(row, payload, { updated_at: nowIso() });

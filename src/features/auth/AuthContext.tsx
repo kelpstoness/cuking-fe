@@ -13,6 +13,7 @@ interface AuthState {
   updateProfile: (
     payload: Partial<Pick<User, 'full_name' | 'whatsapp_number' | 'city_or_address'>>,
   ) => Promise<User>;
+  uploadAvatar: (file: File) => Promise<User>;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -91,9 +92,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const uploadAvatar = useCallback(async (file: File) => {
+    const updated = await api.auth.uploadAvatar(file);
+    setUser(updated);
+    return updated;
+  }, []);
+
   const value = useMemo(
-    () => ({ user, loading, login, googleLogin, logout, updateProfile }),
-    [user, loading, login, googleLogin, logout, updateProfile],
+    () => ({ user, loading, login, googleLogin, logout, updateProfile, uploadAvatar }),
+    [user, loading, login, googleLogin, logout, updateProfile, uploadAvatar],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
