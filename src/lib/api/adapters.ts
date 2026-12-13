@@ -1,0 +1,382 @@
+import type {
+  AdoptionApplication,
+  Article,
+  Cat,
+  CatPhoto,
+  CatStatus,
+  Feedback,
+  Knowledge,
+  Menu,
+  Promo,
+  Recommendation,
+  Reservation,
+  Shelter,
+  SiteSettings,
+  User,
+} from '@/types/domain';
+
+/**
+ * Penerjemah balasan cuking-be ke bentuk yang dipakai antarmuka.
+ *
+ * Backend menyimpan kucing dengan kolom yang berbeda dari model tampilan:
+ * tahun lahir bukan bulan, energi berupa label bukan angka, dan foto berupa
+ * larik. Semua perbedaan itu diselesaikan di sini supaya komponen tidak perlu
+ * tahu asal datanya.
+ */
+
+type Be = Record<string, unknown>;
+
+const str = (value: unknown): string => (typeof value === 'string' ? value : '');
+const strOrNull = (value: unknown): string | null =>
+  typeof value === 'string' && value.trim() !== '' ? value : null;
+const numOrNull = (value: unknown): number | null => {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value === 'string' && value.trim() !== '' && !Number.isNaN(Number(value))) {
+    return Number(value);
+  }
+  return null;
+};
+const yesNo = (value: unknown): 'Ya' | 'Tidak' | null =>
+  value === 'Ya' || value === 'Tidak' ? value : null;
+const arr = (value: unknown): Be[] => (Array.isArray(value) ? (value as Be[]) : []);
+
+const FE_STATUS: Record<string, CatStatus> = {
+  Tersedia: 'Tersedia',
+  Diadopsi: 'Diadopsi',
+  'Dalam proses': 'Dalam proses',
+  'Tidak Tersedia': 'Hanya di Kafe',
+};
+
+export const catStatusFromBe = (status: unknown): CatStatus =>
+  FE_STATUS[str(status)] ?? 'Hanya di Kafe';
+
+const personalityFromBe = (row: Be): string[] => {
+  const tags: string[] = [];
+  if (str(row.compatible_with_kids) === 'Ya') tags.push('Ramah anak');
+  if (str(row.compatible_with_cats) === 'Ya') tags.push('Bisa dengan kucing lain');
+  if (str(row.requires_cat_companion) === 'Ya') tags.push('Butuh teman kucing');
+  if (str(row.needs_regular_play) === 'Ya') tags.push('Suka bermain');
+  if (str(row.energy_level) === 'Tinggi') tags.push('Aktif');
+  if (str(row.energy_level) === 'Rendah') tags.push('Kalem');
+  if (str(row.req_experience) === 'Pemula') tags.push('Cocok pemula');
+  return [...new Set(tags)].slice(0, 5);
+};
+
+const photosFromBe = (row: Be): CatPhoto[] => {
+  const photos = arr(row.photos).map((photo, index) => ({
+    id: str(photo.id) || `photo-${index}`,
+    cat_id: str(photo.cat_id) || str(row.id),
+    photo_url: str(photo.photo_url),
+    is_primary: Boolean(photo.is_primary),
+    display_order: numOrNull(photo.display_order) ?? index,
+  }));
+  const primary = strOrNull(row.photo_url);
+  if (photos.length > 0) return photos;
+  return primary
+    ? [
+        {
+          id: 'primary',
+          cat_id: str(row.id),
+          photo_url: primary,
+          is_primary: true,
+          display_order: 0,
+        },
+      ]
+    : [];
+};
+
+export function catFromBe(row: Be): Cat {
+  const birthYear = numOrNull(row.birth_year);
+  const ageCategory = str(row.age_category) || 'Dewasa';
+  const createdAt = str(row.created_at);
+  return {
+    id: str(row.id),
+    shelter_id: strOrNull(row.shelter_id),
+    name: str(row.name),
+    age_display: `${ageCategory}${birthYear ? `, lahir ${birthYear}` : ''}`,
+    age_months: null,
+    age_category: ageCategory as Cat['age_category'],
+    gender: str(row.gender) === 'Jantan' ? 'Jantan' : 'Betina',
+    story: strOrNull(row.story),
+    personality_tags: personalityFromBe(row),
+    health_notes: strOrNull(row.care_needs),
+    status: catStatusFromBe(row.status),
+    is_vaccinated: null,
+    is_sterilized: null,
+    is_hypoallergenic: null,
+    energy_score: null,
+    sociability_score: numOrNull(row.friendliness_score),
+    is_simulated: Boolean(row.is_simulated),
+    created_at: createdAt,
+    updated_at: str(row.updated_at) || createdAt,
+    photos: photosFromBe(row),
+    shelter: null,
+    cat_code: str(row.cat_code) || undefined,
+    birth_year: birthYear ?? undefined,
+    weight_kg: numOrNull(row.weight_kg),
+    care_needs: strOrNull(row.care_needs),
+    energy_level:
+      str(row.energy_level) === 'Rendah' || str(row.energy_level) === 'Tinggi'
+        ? (str(row.energy_level) as 'Rendah' | 'Tinggi')
+        : null,
+    friendliness_score: numOrNull(row.friendliness_score),
+    is_in_cafe: str(row.is_in_cafe) === 'Tidak' ? 'Tidak' : 'Ya',
+    shelter_name: strOrNull(row.shelter_name),
+    compatible_with_kids: yesNo(row.compatible_with_kids),
+    compatible_with_cats: yesNo(row.compatible_with_cats),
+    requires_cat_companion: yesNo(row.requires_cat_companion),
+    needs_regular_play: yesNo(row.needs_regular_play),
+    req_experience:
+      str(row.req_experience) === 'Pemula' || str(row.req_experience) === 'Berpengalaman'
+        ? (str(row.req_experience) as 'Pemula' | 'Berpengalaman')
+        : null,
+  };
+}
+
+export function menuFromBe(row: Be): Menu {
+  return {
+    id: str(row.id),
+    name: str(row.name),
+    category: str(row.category),
+    price: numOrNull(row.price) ?? 0,
+    is_available: row.is_available !== false,
+    created_at: str(row.created_at),
+    updated_at: str(row.updated_at) || str(row.created_at),
+  };
+}
+
+const firstImage = (row: Be): string | null => {
+  const urls = arr(row.image_urls);
+  if (urls.length > 0) {
+    const first = urls[0];
+    return str(first.photo_url) || str(first.url) || str(first) || null;
+  }
+  return strOrNull(row.image_url) ?? strOrNull(row.cover_image_url);
+};
+
+export function promoFromBe(row: Be): Promo {
+  return {
+    id: str(row.id),
+    title: str(row.title),
+    image_url: firstImage(row) ?? '',
+    start_date: str(row.start_date),
+    end_date: str(row.end_date),
+    is_active: row.is_active !== false,
+    created_at: str(row.created_at),
+    updated_at: str(row.updated_at) || str(row.created_at),
+  };
+}
+
+/**
+ * Artikel disimpan sebagai HTML di cuking-be, sementara halaman artikel
+ * menampilkan teks paragraf. Tag diubah jadi baris kosong, bukan dibuang
+ * mentah-mentah supaya paragrafnya tetap terpisah.
+ */
+function htmlToText(value: string): string {
+  if (!value.includes('<')) return value;
+  return value
+    .replace(/<\s*br\s*\/?\s*>/gi, '\n')
+    .replace(/<\s*\/\s*(p|div|h[1-6]|blockquote)\s*>/gi, '\n\n')
+    .replace(/<\s*li[^>]*>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+export function articleFromBe(row: Be): Article {
+  const status = str(row.status) === 'Draft' ? 'Draf' : 'Terbit';
+  return {
+    id: str(row.id),
+    author_id: strOrNull(row.author_id),
+    title: str(row.title),
+    slug: str(row.slug),
+    cover_image_url: firstImage(row),
+    excerpt: strOrNull(row.excerpt) ? htmlToText(str(row.excerpt)) : null,
+    content: htmlToText(str(row.content)),
+    status,
+    meta_title: strOrNull(row.meta_title),
+    meta_description: strOrNull(row.meta_description),
+    published_at: strOrNull(row.published_at),
+    created_at: str(row.created_at),
+    updated_at: str(row.updated_at) || str(row.created_at),
+  };
+}
+
+export const articleStatusToBe = (status: Article['status']) =>
+  status === 'Draf' ? 'Draft' : 'Published';
+
+export function shelterFromBe(row: Be): Shelter {
+  return {
+    id: str(row.id),
+    name: str(row.name),
+    story: str(row.story),
+    photo_url: strOrNull(row.photo_url) ?? firstImage(row),
+    contact_info: strOrNull(row.contact_info),
+    is_active: row.is_active !== false,
+  };
+}
+
+export function siteFromBe(row: Be): SiteSettings {
+  const hero = arr(row.hero_image_urls);
+  return {
+    id: str(row.id),
+    cafe_name: str(row.cafe_name),
+    tagline: strOrNull(row.tagline),
+    hero_image_url:
+      hero.length > 0 ? str(hero[0]) || strOrNull(str(hero[0])) : strOrNull(row.hero_image_url),
+    address: str(row.address),
+    opening_hours: str(row.opening_hours),
+    whatsapp_number: str(row.whatsapp_number),
+    instagram_handle: strOrNull(row.instagram_handle),
+    default_meta_title: strOrNull(row.default_meta_title),
+    default_meta_description: strOrNull(row.default_meta_description),
+    updated_at: str(row.updated_at),
+  };
+}
+
+export function feedbackFromBe(row: Be): Feedback {
+  const label = str(row.sentiment_label);
+  return {
+    id: str(row.id),
+    user_id: strOrNull(row.user_id),
+    customer_name: str(row.customer_name),
+    rating: numOrNull(row.rating) ?? 0,
+    comment: strOrNull(row.comment),
+    sentiment_label:
+      label === 'Positif' || label === 'Netral' || label === 'Negatif'
+        ? (label as Feedback['sentiment_label'])
+        : null,
+    is_simulated: Boolean(row.is_simulated),
+    created_at: str(row.created_at),
+  };
+}
+
+export function userFromBe(row: Be): User {
+  return {
+    id: str(row.id),
+    full_name: str(row.full_name),
+    email: str(row.email),
+    whatsapp_number: strOrNull(row.whatsapp_number),
+    city_or_address: strOrNull(row.city_or_address),
+    avatar_url: strOrNull(row.avatar_url),
+    role: str(row.role) === 'admin' ? 'admin' : 'user',
+    is_email_verified: row.is_email_verified !== false,
+    is_simulated: Boolean(row.is_simulated),
+    created_at: str(row.created_at),
+  };
+}
+
+export function knowledgeFromBe(row: Be): Knowledge {
+  const tags = row.tags;
+  return {
+    id: str(row.id),
+    title: str(row.title),
+    category: (str(row.category) || 'FAQ & Umum') as Knowledge['category'],
+    content: str(row.content),
+    tags: Array.isArray(tags) ? tags.map((tag) => String(tag)) : [],
+    is_active: row.is_active !== false,
+    created_at: str(row.created_at),
+    updated_at: str(row.updated_at) || str(row.created_at),
+  };
+}
+
+export function reservationFromBe(row: Be): Reservation {
+  return {
+    id: str(row.id),
+    reservation_code: str(row.reservation_code) || str(row.code),
+    user_id: strOrNull(row.user_id),
+    customer_name: str(row.customer_name),
+    whatsapp_number: str(row.whatsapp_number),
+    customer_email: strOrNull(row.customer_email),
+    reservation_date: str(row.reservation_date).slice(0, 10),
+    reservation_time: str(row.reservation_time).slice(0, 5),
+    guest_count: numOrNull(row.guest_count) ?? 1,
+    table_area: strOrNull(row.table_area),
+    special_requests: strOrNull(row.special_requests),
+    status: (str(row.status) || 'Menunggu Konfirmasi') as Reservation['status'],
+    table_number: strOrNull(row.table_number),
+    admin_notes: strOrNull(row.admin_notes),
+    created_at: str(row.created_at),
+    updated_at: str(row.updated_at) || str(row.created_at),
+    whatsapp_confirmation_url: strOrNull(row.whatsapp_confirmation_url) ?? undefined,
+  };
+}
+
+export function ticketFromBe(row: Be): AdoptionApplication {
+  const created = str(row.created_at);
+  const cat = (row.cat ?? {}) as Be;
+  const status = str(row.status);
+  return {
+    id: str(row.id),
+    user_id: str(row.user_id),
+    cat_id: str(row.cat_id),
+    cat_name: str(row.cat_name) || str(cat.name),
+    preference_id: strOrNull(row.preference_id),
+    applicant_name: str(row.applicant_name),
+    whatsapp_number: str(row.whatsapp_number),
+    city_or_address: str(row.city_or_address),
+    question_3_answer: str(row.occupation),
+    question_4_answer: strOrNull(row.adoption_reason),
+    is_consent_agreed: Boolean(row.is_commitment_agreed),
+    ai_match_score: numOrNull(row.match_score),
+    status: (status || 'Menunggu Konfirmasi WA') as AdoptionApplication['status'],
+    return_reason: strOrNull(row.return_reason),
+    admin_notes: strOrNull(row.admin_notes),
+    reviewed_at: strOrNull(row.reviewed_at),
+    is_simulated: Boolean(row.is_simulated),
+    created_at: created,
+    updated_at: str(row.updated_at) || created,
+    ticket_code: str(row.ticket_code) || undefined,
+    occupation: strOrNull(row.occupation),
+    adoption_reason: strOrNull(row.adoption_reason),
+    financial_readiness:
+      str(row.financial_readiness) === 'Ya' || str(row.financial_readiness) === 'Tidak'
+        ? (str(row.financial_readiness) as 'Ya' | 'Tidak')
+        : null,
+    existing_cats_sterilized: strOrNull(
+      row.existing_cats_sterilized,
+    ) as AdoptionApplication['existing_cats_sterilized'],
+    readiness_level: strOrNull(row.readiness_level),
+    proposed_interview_date: strOrNull(row.proposed_interview_date),
+    proposed_interview_time: strOrNull(row.proposed_interview_time),
+    scheduled_interview_date: strOrNull(row.scheduled_interview_date),
+    scheduled_interview_time: strOrNull(row.scheduled_interview_time),
+    source: 'live',
+  };
+}
+
+export function recommendationFromBe(row: Be): Recommendation {
+  const cat = (row.cat ?? {}) as Be;
+  const reasons = Array.isArray(row.match_reasons)
+    ? row.match_reasons.map((item) => String(item)).filter(Boolean)
+    : [];
+  return {
+    id: str(row.id) || undefined,
+    cat: {
+      id: str(cat.id) || str(row.cat_id),
+      name: str(cat.name) || str(row.cat_name),
+      photo_url: strOrNull(cat.photo_url) ?? strOrNull(row.cat_photo_url),
+      age_category: (str(cat.age_category) ||
+        str(row.cat_age_category) ||
+        'Dewasa') as Recommendation['cat']['age_category'],
+      gender: (str(cat.gender) || str(row.cat_gender)) === 'Jantan' ? 'Jantan' : 'Betina',
+      status: catStatusFromBe(cat.status ?? row.cat_status),
+      weight_kg: numOrNull(cat.weight_kg ?? row.cat_weight_kg),
+      friendliness_score: numOrNull(cat.friendliness_score ?? row.cat_friendliness_score),
+      energy_level: (() => {
+        const level = str(cat.energy_level) || str(row.cat_energy_level);
+        return level === 'Rendah' || level === 'Tinggi' ? level : null;
+      })(),
+      is_in_cafe: (str(cat.is_in_cafe) || str(row.cat_is_in_cafe)) === 'Tidak' ? 'Tidak' : 'Ya',
+    },
+    rank_order: numOrNull(row.rank_order) ?? 1,
+    match_score: numOrNull(row.match_score) ?? 0,
+    match_reason: reasons.join(' '),
+  };
+}

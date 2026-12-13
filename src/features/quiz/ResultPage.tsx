@@ -1,126 +1,176 @@
 import { Link } from 'react-router-dom';
 import { quizStore } from '@/features/quiz/quizStore';
 import { ButtonLink } from '@/components/ui/Button';
-import { CatStatusPill } from '@/components/ui/StatusPill';
+import { PageHead } from '@/components/ui/PageHead';
+import { EmptyState, LoadingState } from '@/components/ui/States';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '@/lib/api';
+import { useAuth } from '@/features/auth/AuthContext';
+import { onPhotoError } from '@/lib/catPhoto';
 import { scoreLabel } from '@/lib/format';
-import { PawIcon } from '@/components/ui/icons';
+import { usePageMeta } from '@/lib/usePageMeta';
+import { cn } from '@/lib/cn';
 
 export function ResultPage() {
-  const snapshot = quizStore.read();
+  const { user } = useAuth();
+  const stored = quizStore.read();
+  // Hasil di tab ini dipakai dulu. Kalau tab baru atau perangkat lain, ambil
+  // hasil terakhir yang disimpan cuking-be untuk akun ini.
+  const latest = useQuery({
+    queryKey: ['screening', 'latest', user?.id],
+    queryFn: () => api.quiz.latest(),
+    enabled: !stored?.result && Boolean(user),
+  });
+  const snapshot = stored?.result ? stored : latest.data;
+
+  usePageMeta(
+    'Hasil screening, Bilik Kucing',
+    'Kucing yang paling cocok dengan rumahmu, dari jawaban screening Bilik Kucing.',
+    { index: false },
+  );
+
+  if (!stored?.result && latest.isLoading) {
+    return (
+      <div className="wrap py-14">
+        <h1 className="sr-only">Hasil screening</h1>
+        <LoadingState label="Memuat hasil screening" />
+      </div>
+    );
+  }
 
   if (!snapshot?.result || snapshot.result.recommendations.length === 0) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16 text-center sm:px-6">
-        <PawIcon size={44} />
-        <h1 className="mt-4 text-4xl text-brown">Belum ada hasil kuis</h1>
-        <p className="mx-auto mt-3 max-w-md text-brown-muted">
-          Hasil muncul setelah kamu menyelesaikan enam pertanyaan. Datanya disimpan di tab ini saja.
-        </p>
-        <ButtonLink to="/kuis" className="mt-6">
-          Isi kuis kecocokan
-        </ButtonLink>
+      <div className="wrap py-14 sm:py-20">
+        <h1 className="sr-only">Hasil screening</h1>
+        <EmptyState
+          title="Belum ada hasil screening"
+          description="Hasil muncul setelah kamu menjawab semua pertanyaan screening."
+          action={<ButtonLink to="/kuis">Mulai screening</ButtonLink>}
+        />
       </div>
     );
   }
 
   const { preferences, result } = snapshot;
+  const p = preferences;
+  const answers = !p
+    ? []
+    : [
+        ['Tempat tinggal', p.housing_type],
+        [
+          'Area perawatan',
+          (Array.isArray(p.care_location)
+            ? p.care_location.join(', ')
+            : String(p.care_location ?? '')) || '-',
+        ],
+        ['Kucing lain', p.existing_cat_count === '0' ? 'Belum ada' : p.existing_cat_count],
+        ['Anak kecil', Number(p.has_children) === 1 ? 'Ada' : 'Tidak ada'],
+        ['Pengalaman', Number(p.cat_experience) === 1 ? 'Sudah pernah' : 'Belum pernah'],
+        ['Rumah kosong', `${p.daily_alone_hours} jam`],
+        ['Keramahan', `${p.pref_friendly} dari 5`],
+        ['Energi', Number(p.pref_energy) === 2 ? 'Aktif' : 'Tenang'],
+        ['Jenis kelamin', p.pref_gender === 'Tidak Ada' ? 'Bebas' : p.pref_gender],
+        ['Umur', p.pref_age === 'Tidak Ada' ? 'Bebas' : p.pref_age],
+      ];
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <p className="text-sm font-semibold text-brown-muted">Hasil kuis</p>
-      <h1 className="mt-2 text-4xl text-brown sm:text-5xl">Tiga kucing yang paling dekat</h1>
-      <p className="mt-3 max-w-2xl text-brown-muted">
-        Diurutkan dari skor tertinggi. Skor dihitung dari sifat kucing, tingkat energi, dan kondisi rumah yang
-        kamu isi. Keputusan akhir tetap di pengelola kafe setelah pengajuan ditinjau.
-      </p>
+    <div className="wrap pt-10 pb-20 sm:pt-14 lg:pb-28">
+      <PageHead
+        title={`${result.recommendations[0].cat.name} paling cocok dengan rumahmu`}
+        description="Dihitung dari sifat, energi, dan kondisi rumahmu. Pengelola tetap akan ngobrol dulu denganmu."
+      />
 
-      <div className="mt-8 flex flex-col gap-5">
-        {result.recommendations.map((item) => {
-          const photo = item.cat.photos[0]?.photo_url;
+      <ol className="mt-10 grid gap-5">
+        {result.recommendations.map((item, index) => {
+          const { cat } = item;
+          const first = index === 0;
           return (
-            <article key={item.cat.id} className="card-flat grid gap-5 p-4 sm:grid-cols-[10rem_1fr] sm:p-5">
-              <div className="arch-frame aspect-square w-full bg-tosca-soft sm:aspect-4/5">
-                {photo ? <img src={photo} alt={`Foto ${item.cat.name}`} className="size-full object-cover" /> : null}
-              </div>
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="grid size-7 place-items-center rounded-full bg-brown text-xs font-bold text-cream">
-                    {item.rank_order}
-                  </span>
-                  <h2 className="text-3xl text-brown">{item.cat.name}</h2>
-                  <CatStatusPill status={item.cat.status} />
-                </div>
-                <p className="mt-1 text-sm text-brown-muted">
-                  {item.cat.gender} · {item.cat.age_display} · {item.cat.personality_tags.join(', ')}
-                </p>
-
-                <div className="mt-4">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="font-semibold text-brown">{scoreLabel(item.match_score)}</span>
-                    <span className="text-sm font-bold tabular-nums text-brown">
-                      {item.match_score.toFixed(1)}
-                      <span className="ml-1 font-normal text-brown-muted">dari 100</span>
+            <li
+              key={cat.id}
+              className={cn(
+                'grid overflow-hidden rounded-card sm:grid-cols-[15rem_1fr]',
+                first
+                  ? 'bg-green text-mint shadow-raised lg:grid-cols-[26rem_1fr]'
+                  : 'border border-line bg-white text-body',
+              )}
+            >
+              <img
+                src={item.cat.photo_url ?? '/illustrations/dusty.webp'}
+                alt={`Foto ${cat.name}`}
+                onError={onPhotoError}
+                className={cn(
+                  'h-56 w-full object-cover sm:h-full',
+                  first ? 'sm:min-h-80' : 'sm:max-h-64',
+                )}
+              />
+              <div className={cn('flex flex-col justify-center p-5 sm:p-7', first && 'lg:px-12')}>
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <h2
+                      className={cn(
+                        'leading-tight',
+                        first ? 'text-4xl text-cream lg:text-5xl' : 'text-3xl text-ink',
+                      )}
+                    >
+                      {cat.name}
+                    </h2>
+                    <p className="mt-1.5 text-[15px]">
+                      {cat.gender}, {cat.age_category}
+                    </p>
+                  </div>
+                  <p
+                    className={cn(
+                      'shrink-0 rounded-lg px-3.5 py-2 text-center text-xs font-semibold',
+                      first ? 'bg-white text-green' : 'bg-green text-white',
+                    )}
+                  >
+                    <span className="block font-display text-2xl leading-tight font-extrabold tabular-nums">
+                      {Math.round(item.match_score)}
                     </span>
-                  </div>
-                  <div
-                    className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-sand"
-                    role="img"
-                    aria-label={`Skor kecocokan ${item.match_score.toFixed(1)} dari 100`}
-                  >
-                    <div className="h-full rounded-full bg-tosca-deep" style={{ width: `${item.match_score}%` }} />
-                  </div>
+                    {scoreLabel(item.match_score)}
+                  </p>
                 </div>
-
-                <p className="mt-4 text-sm leading-relaxed text-brown">{item.match_reason}</p>
-
-                <div className="mt-5 flex flex-wrap gap-3">
+                <p className="mt-4 max-w-xl leading-relaxed">{item.match_reason}</p>
+                <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+                  {cat.status === 'Tersedia' ? (
+                    <ButtonLink to={`/adopsi/${cat.id}`} variant={first ? 'light' : 'secondary'}>
+                      Ajukan adopsi
+                    </ButtonLink>
+                  ) : null}
                   <Link
-                    to={`/kucing/${item.cat.id}`}
-                    className="inline-flex min-h-11 items-center rounded-[var(--radius-field)] border border-brown/25 px-4 text-sm font-semibold text-brown hover:bg-cream"
+                    to={`/kucing/${cat.id}`}
+                    className={cn(
+                      'inline-flex min-h-11 items-center font-semibold underline underline-offset-4',
+                      first ? 'text-white' : 'text-ink',
+                    )}
                   >
-                    Lihat profil {item.cat.name}
+                    Baca profilnya
                   </Link>
-                  <ButtonLink to={`/adopsi/${item.cat.id}`} size="sm" className="px-4">
-                    Ajukan adopsi
-                  </ButtonLink>
                 </div>
               </div>
-            </article>
+            </li>
           );
         })}
-      </div>
+      </ol>
 
-      <section className="mt-10 rounded-[var(--radius-card)] border border-brown/15 bg-paper p-6">
-        <h2 className="text-2xl text-brown">Jawabanmu</h2>
-        <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="text-brown-muted">Kondisi rumah</dt>
-            <dd className="font-semibold text-brown">{preferences.living_condition}</dd>
-          </div>
-          <div>
-            <dt className="text-brown-muted">Alergi di rumah</dt>
-            <dd className="font-semibold text-brown">{preferences.allergy_status}</dd>
-          </div>
-          <div>
-            <dt className="text-brown-muted">Izin penghuni</dt>
-            <dd className="font-semibold text-brown">{preferences.family_permission}</dd>
-          </div>
-          <div>
-            <dt className="text-brown-muted">Waktu luang</dt>
-            <dd className="font-semibold text-brown">{preferences.daily_free_time}</dd>
-          </div>
-          <div>
-            <dt className="text-brown-muted">Pengalaman</dt>
-            <dd className="font-semibold text-brown">{preferences.cat_experience}</dd>
-          </div>
-          <div>
-            <dt className="text-brown-muted">Sifat yang dicari</dt>
-            <dd className="font-semibold text-brown">{preferences.preferred_traits.join(', ') || '-'}</dd>
-          </div>
+      <section className="mt-14">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h2 className="text-2xl text-ink sm:text-3xl">Jawabanmu</h2>
+          <Link
+            to="/kuis"
+            className="inline-flex min-h-11 items-center font-semibold text-green underline underline-offset-4"
+          >
+            Ulangi screening
+          </Link>
+        </div>
+        <dl className="mt-4 grid gap-x-10 text-[15px] sm:grid-cols-2 lg:grid-cols-3">
+          {answers.map(([label, value]) => (
+            <div key={label} className="border-t border-line py-3.5">
+              <dt className="text-mute">{label}</dt>
+              <dd className="mt-0.5 font-semibold">{value}</dd>
+            </div>
+          ))}
         </dl>
-        <ButtonLink to="/kuis" variant="ghost" className="mt-4 px-0">
-          Ulangi kuis dengan jawaban berbeda
-        </ButtonLink>
       </section>
     </div>
   );

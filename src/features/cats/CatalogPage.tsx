@@ -3,15 +3,49 @@ import { useSearchParams } from 'react-router-dom';
 import { useCats } from '@/features/cats/useCats';
 import { CatCard } from '@/features/cats/CatCard';
 import { Button } from '@/components/ui/Button';
-import { Select } from '@/components/ui/Field';
-import { CardSkeletonGrid, EmptyState, ErrorState } from '@/components/ui/States';
+import { SearchField, Select } from '@/components/ui/Field';
+import { FilterChips } from '@/components/ui/FilterChips';
+import { CatGridSkeleton, EmptyState, ErrorState } from '@/components/ui/States';
 import { Pagination } from '@/components/ui/Pagination';
-import { PawIcon, SearchIcon } from '@/components/ui/icons';
+import { PageHead } from '@/components/ui/PageHead';
+import { isMockMode } from '@/lib/api';
+import { cn } from '@/lib/cn';
+import { usePageMeta } from '@/lib/usePageMeta';
 import type { AgeCategory, CatQuery, CatStatus } from '@/types/domain';
 
-const personalities = ['Ramah', 'Manja', 'Kalem', 'Pemalu', 'Suka Bermain', 'Soliter', 'Vokal', 'Rakus'];
+// Saringan sifat hanya jalan di mode contoh. cuking-be belum punya parameter ini.
+const traits = [
+  'Ramah',
+  'Manja',
+  'Kalem',
+  'Pemalu',
+  'Suka bermain',
+  'Soliter',
+  'Vokal',
+  'Rakus',
+  'Ramah anak',
+  'Bisa dengan kucing lain',
+  'Butuh teman kucing',
+  'Aktif',
+  'Cocok pemula',
+];
+
+const statusOptions: { value: CatStatus | 'semua'; label: string }[] = [
+  { value: 'semua', label: 'Semua' },
+  { value: 'Tersedia', label: 'Bisa diadopsi' },
+  { value: 'Dalam proses', label: 'Dalam proses' },
+  { value: 'Hanya di Kafe', label: 'Penghuni kafe' },
+  { value: 'Diadopsi', label: 'Sudah diadopsi' },
+];
+
+const grid = 'sm:grid-cols-2 lg:grid-cols-3';
 
 export function CatalogPage() {
+  usePageMeta(
+    'Kucing yang bisa diadopsi, Bilik Kucing',
+    'Daftar kucing di Bilik Kucing, Kukusan, Beji, Depok. Saring berdasarkan status, usia, dan sifat, lalu buka profilnya.',
+  );
+
   const [params, setParams] = useSearchParams();
 
   const query = useMemo<CatQuery>(
@@ -23,7 +57,7 @@ export function CatalogPage() {
       personality: params.get('sifat') ?? 'semua',
       sort: (params.get('urut') as CatQuery['sort']) ?? 'terbaru',
       page: Number(params.get('hal') ?? 1),
-      per_page: 6,
+      per_page: 9,
     }),
     [params],
   );
@@ -39,152 +73,124 @@ export function CatalogPage() {
   };
 
   const reset = () => setParams(new URLSearchParams(), { replace: true });
-  const filterAktif = ['q', 'status', 'gender', 'usia', 'sifat'].some((key) => params.get(key));
+
+  const filtered = ['q', 'status', 'usia', 'gender', 'sifat'].some((key) => params.has(key));
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <header className="max-w-2xl">
-        <h1 className="text-5xl text-brown sm:text-6xl">Kucing di Bilik Kucing</h1>
-        <p className="mt-3 text-brown-muted">
-          Profil lengkap dengan cerita rescue, catatan kesehatan, dan status adopsi terbaru. Klik satu kartu
-          untuk membaca ceritanya.
+    <div className="wrap pt-10 pb-20 sm:pt-14 lg:pb-28">
+      <PageHead
+        title="Galeri kucing"
+        description="Sebagian bisa kamu adopsi, sebagian tinggal tetap di kafe. Buka profilnya untuk baca cerita dan kondisi kesehatannya."
+      />
+
+      <div className="mt-9 flex flex-col justify-between gap-4 md:flex-row md:items-center">
+        <FilterChips
+          label="Status kucing"
+          options={statusOptions}
+          value={query.status ?? 'semua'}
+          onChange={(value) => update('status', value)}
+        />
+        <SearchField
+          label="Cari kucing"
+          value={query.q}
+          onChange={(event) => update('q', event.target.value)}
+        />
+      </div>
+
+      <div
+        className={cn(
+          'mt-5 grid grid-cols-2 gap-4 border-t border-line pt-5',
+          isMockMode ? 'lg:grid-cols-4' : 'lg:grid-cols-3',
+        )}
+      >
+        <Select
+          label="Usia"
+          value={query.age_category}
+          onChange={(event) => update('usia', event.target.value)}
+        >
+          <option value="semua">Semua usia</option>
+          <option value="Kitten">Kitten</option>
+          {isMockMode ? null : <option value="Remaja">Remaja</option>}
+          <option value="Dewasa">Dewasa</option>
+          {isMockMode ? <option value="Senior">Senior</option> : null}
+        </Select>
+        <Select
+          label="Jenis kelamin"
+          value={query.gender}
+          onChange={(event) => update('gender', event.target.value)}
+        >
+          <option value="semua">Semua</option>
+          <option value="Jantan">Jantan</option>
+          <option value="Betina">Betina</option>
+        </Select>
+        {isMockMode ? (
+          <Select
+            label="Sifat"
+            value={query.personality}
+            onChange={(event) => update('sifat', event.target.value)}
+          >
+            <option value="semua">Semua sifat</option>
+            {traits.map((trait) => (
+              <option key={trait} value={trait}>
+                {trait}
+              </option>
+            ))}
+          </Select>
+        ) : null}
+        <Select
+          label="Urutkan"
+          value={query.sort}
+          onChange={(event) => update('urut', event.target.value)}
+        >
+          <option value="terbaru">Terbaru</option>
+          <option value="nama">Nama A-Z</option>
+        </Select>
+      </div>
+
+      <div className="mt-6 mb-5 flex min-h-11 items-center justify-between gap-4">
+        <p className="text-[15px] text-body" aria-live="polite">
+          {cats.data ? `${cats.data.total} kucing` : null}
         </p>
-      </header>
+        {filtered ? (
+          <Button variant="ghost" className="px-0!" onClick={reset}>
+            Hapus saringan
+          </Button>
+        ) : null}
+      </div>
 
-      <div className="mt-8 rounded-[var(--radius-card)] border border-brown/15 bg-paper p-4 sm:p-5">
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
-          <div className="relative">
-            <label htmlFor="cari" className="mb-1.5 block text-sm font-semibold text-brown">
-              Cari nama atau sifat
-            </label>
-            <SearchIcon size={18} className="pointer-events-none absolute bottom-4 left-3 text-brown-muted" />
-            <input
-              id="cari"
-              value={query.q}
-              onChange={(event) => update('q', event.target.value)}
-              placeholder="Contoh: manja"
-              className="min-h-12 w-full rounded-[var(--radius-field)] border border-brown/25 bg-paper py-3 pl-10 pr-3 text-[0.95rem]"
-            />
-          </div>
-
-          <Select
-            label="Status"
-            value={query.status}
-            onChange={(event) => update('status', event.target.value)}
-          >
-            <option value="semua">Semua status</option>
-            <option value="Tersedia">Tersedia</option>
-            <option value="Hanya di Kafe">Hanya di kafe</option>
-            <option value="Diadopsi">Sudah diadopsi</option>
-          </Select>
-
-          <Select
-            label="Usia"
-            value={query.age_category}
-            onChange={(event) => update('usia', event.target.value)}
-          >
-            <option value="semua">Semua usia</option>
-            <option value="Kitten">Kitten</option>
-            <option value="Dewasa">Dewasa</option>
-            <option value="Senior">Senior</option>
-          </Select>
-
-          <Select
-            label="Urutkan"
-            value={query.sort}
-            onChange={(event) => update('urut', event.target.value ?? 'terbaru')}
-          >
-            <option value="terbaru">Terbaru</option>
-            <option value="nama">Nama A-Z</option>
-          </Select>
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <span className="text-sm font-semibold text-brown">Sifat:</span>
-          <button
-            type="button"
-            onClick={() => update('sifat', 'semua')}
-            aria-pressed={!query.personality || query.personality === 'semua'}
-            className={
-              !query.personality || query.personality === 'semua'
-                ? 'rounded-full bg-brown px-3 py-1.5 text-xs font-bold text-cream'
-                : 'rounded-full border border-brown/25 px-3 py-1.5 text-xs font-semibold text-brown hover:bg-cream'
-            }
-          >
-            Semua
-          </button>
-          {personalities.map((tag) => (
-            <button
-              key={tag}
-              type="button"
-              onClick={() => update('sifat', tag)}
-              aria-pressed={query.personality === tag}
-              className={
-                query.personality === tag
-                  ? 'rounded-full bg-brown px-3 py-1.5 text-xs font-bold text-cream'
-                  : 'rounded-full border border-brown/25 px-3 py-1.5 text-xs font-semibold text-brown hover:bg-cream'
-              }
-            >
-              {tag}
-            </button>
-          ))}
-          {filterAktif ? (
-            <Button variant="ghost" size="sm" onClick={reset} className="ml-auto">
-              Hapus filter
+      {cats.isPending ? <CatGridSkeleton className={grid} /> : null}
+      {cats.isError ? (
+        <ErrorState
+          description="Cek koneksi internetmu, lalu coba lagi."
+          onRetry={() => void cats.refetch()}
+        />
+      ) : null}
+      {cats.data && cats.data.items.length === 0 ? (
+        <EmptyState
+          title="Belum ada kucing yang cocok"
+          description="Coba longgarkan saringannya, misalnya usia atau sifat."
+          action={
+            <Button variant="secondary" onClick={reset}>
+              Hapus saringan
             </Button>
-          ) : null}
-        </div>
-      </div>
-
-      <div className="mt-6 flex items-baseline justify-between gap-3">
-        <p className="text-sm text-brown-muted" aria-live="polite">
-          {cats.isPending
-            ? 'Memuat daftar kucing'
-            : cats.isError
-              ? 'Daftar kucing gagal dimuat'
-              : `${cats.data?.total ?? 0} kucing ditemukan`}
-        </p>
-      </div>
-
-      <div className="mt-4">
-        {cats.isPending ? <CardSkeletonGrid count={6} /> : null}
-
-        {cats.isError ? (
-          <ErrorState
-            description="Daftar kucing gagal diambil dari server. Periksa koneksi lalu coba lagi."
-            onRetry={() => void cats.refetch()}
+          }
+        />
+      ) : null}
+      {cats.data && cats.data.items.length > 0 ? (
+        <>
+          <div className={`grid gap-5 ${grid}`}>
+            {cats.data.items.map((cat) => (
+              <CatCard key={cat.id} cat={cat} headingLevel="h2" />
+            ))}
+          </div>
+          <Pagination
+            page={cats.data.page}
+            total={cats.data.total}
+            perPage={cats.data.per_page}
+            onChange={(page) => update('hal', String(page))}
           />
-        ) : null}
-
-        {cats.data && cats.data.items.length === 0 ? (
-          <EmptyState
-            icon={<PawIcon size={40} />}
-            title="Belum ada kucing yang cocok dengan filter ini"
-            description="Coba longgarkan filter, atau hapus semua filter untuk melihat seluruh kucing yang ada."
-            action={
-              <Button variant="outline" onClick={reset}>
-                Hapus semua filter
-              </Button>
-            }
-          />
-        ) : null}
-
-        {cats.data && cats.data.items.length > 0 ? (
-          <>
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {cats.data.items.map((cat) => (
-                <CatCard key={cat.id} cat={cat} />
-              ))}
-            </div>
-            <Pagination
-              page={cats.data.page}
-              total={cats.data.total}
-              perPage={cats.data.per_page}
-              onChange={(page) => update('hal', String(page))}
-            />
-          </>
-        ) : null}
-      </div>
+        </>
+      ) : null}
     </div>
   );
 }

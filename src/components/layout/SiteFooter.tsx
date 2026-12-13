@@ -1,91 +1,182 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { InstagramIcon, PinIcon, ClockIcon, WhatsAppIcon } from '@/components/ui/icons';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
+import { openingStatus } from '@/lib/openingHours';
 import { waLink } from '@/lib/format';
 
+const linkClass =
+  'inline-flex min-h-11 items-center text-mint underline-offset-4 hover:text-white hover:underline sm:min-h-8';
+
+function Column({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div>
+      <p className="mb-1.5 text-sm font-semibold text-cream">{title}</p>
+      <ul className="text-[15px]">{children}</ul>
+    </div>
+  );
+}
+
+function Partner({
+  href,
+  src,
+  alt,
+  width,
+  height,
+  className,
+}: {
+  href: string;
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+  className: string;
+}) {
+  return (
+    <a href={href} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center">
+      <img src={src} alt={alt} width={width} height={height} loading="lazy" className={className} />
+    </a>
+  );
+}
+
 export function SiteFooter() {
-  const { data } = useSiteSettings();
-  const settings = data;
+  const { data: settings } = useSiteSettings();
+  const status = openingStatus(settings?.opening_hours);
+  const today = status
+    ? status.label === 'Tutup hari ini'
+      ? 'Hari ini tutup'
+      : `Hari ini buka ${status.hours}`
+    : settings?.opening_hours;
 
   return (
-    <footer className="mt-20 border-t border-brown/15 bg-tosca-soft">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr]">
-        <div>
-          <img src="/brand/logo-original.png" alt="Bilik Kucing" className="h-9 w-auto" width={1146} height={517} />
-          <p className="mt-4 max-w-sm text-sm leading-relaxed text-brown">
-            Cat cafe dan eatery di Kukusan, Beji, Depok. Sebagian kucing di sini adalah kucing rescue yang
-            sedang mencari rumah.
-          </p>
-        </div>
-
-        <div className="text-sm">
-          <h2 className="mb-3 font-sans text-xs font-bold uppercase tracking-wider text-tosca-deep">
-            Kunjungi
-          </h2>
-          <p className="flex gap-2 text-brown">
-            <PinIcon size={18} />
-            <span>{settings?.address ?? 'Jl. K.H.M. Usman No.80A, Kukusan, Beji, Depok'}</span>
-          </p>
-          <p className="mt-3 flex gap-2 text-brown">
-            <ClockIcon size={18} />
-            <span>{settings?.opening_hours ?? 'Selasa sampai Minggu, Senin tutup'}</span>
-          </p>
-        </div>
-
-        <div className="text-sm">
-          <h2 className="mb-3 font-sans text-xs font-bold uppercase tracking-wider text-tosca-deep">
-            Halaman
-          </h2>
-          <ul className="flex flex-col gap-2">
-            <li>
-              <Link to="/kucing" className="text-brown hover:underline">
-                Daftar kucing
-              </Link>
-            </li>
-            <li>
-              <Link to="/kuis" className="text-brown hover:underline">
-                Kuis kecocokan
-              </Link>
-            </li>
-            <li>
-              <Link to="/menu" className="text-brown hover:underline">
-                Menu dan promo
-              </Link>
-            </li>
-            <li>
-              <Link to="/artikel" className="text-brown hover:underline">
-                Artikel
-              </Link>
-            </li>
-          </ul>
-          <div className="mt-4 flex flex-wrap gap-3">
-            {settings ? (
-              <a
-                href={waLink(settings.whatsapp_number, 'Halo Bilik Kucing, saya mau tanya soal reservasi.')}
-                className="inline-flex items-center gap-2 text-brown hover:underline"
-                target="_blank"
-                rel="noreferrer"
-              >
-                <WhatsAppIcon size={18} /> WhatsApp
-              </a>
-            ) : null}
-            {settings?.instagram_handle ? (
-              <a
-                href={`https://instagram.com/${settings.instagram_handle.replace('@', '')}`}
-                className="inline-flex items-center gap-2 text-brown hover:underline"
-                target="_blank"
-                rel="noreferrer"
-              >
-                <InstagramIcon size={18} /> {settings.instagram_handle}
-              </a>
-            ) : null}
+    <footer className="bg-green pb-24 text-cream sm:pb-8">
+      <div className="wrap pt-12 sm:pt-14">
+        <div className="flex flex-col justify-between gap-10 lg:flex-row">
+          <div>
+            <p className="font-display text-3xl font-extrabold tracking-tight">
+              {settings?.cafe_name ?? 'Bilik Kucing'}
+            </p>
+            <p className="mt-3 text-[15px] font-semibold">{today}</p>
+            <address className="mt-1 max-w-xs text-[15px] leading-relaxed text-mint not-italic">
+              {settings?.address}
+            </address>
           </div>
+
+          <nav
+            className="grid grid-cols-2 gap-x-10 gap-y-8 sm:grid-cols-3 sm:gap-x-16"
+            aria-label="Navigasi footer"
+          >
+            <Column title="Kunjungi">
+              <li>
+                <Link to="/menu" className={linkClass}>
+                  Menu dan promo
+                </Link>
+              </li>
+              <li>
+                <Link to="/reservasi" className={linkClass}>
+                  Reservasi meja
+                </Link>
+              </li>
+              <li>
+                <Link to="/reservasi/cek" className={linkClass}>
+                  Cek reservasi
+                </Link>
+              </li>
+              <li>
+                <Link to="/tentang" className={linkClass}>
+                  Tentang
+                </Link>
+              </li>
+            </Column>
+            <Column title="Kucing">
+              <li>
+                <Link to="/kucing" className={linkClass}>
+                  Galeri
+                </Link>
+              </li>
+              <li>
+                <Link to="/kuis" className={linkClass}>
+                  Screening
+                </Link>
+              </li>
+              <li>
+                <Link to="/akun" className={linkClass}>
+                  Pengajuan saya
+                </Link>
+              </li>
+              <li>
+                <Link to="/artikel" className={linkClass}>
+                  Artikel
+                </Link>
+              </li>
+            </Column>
+            {settings ? (
+              <Column title="Kontak">
+                <li>
+                  <a
+                    href={waLink(settings.whatsapp_number, 'Halo Bilik Kucing, saya mau tanya.')}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={linkClass}
+                  >
+                    WhatsApp
+                  </a>
+                </li>
+                {settings.instagram_handle ? (
+                  <li>
+                    <a
+                      href={`https://instagram.com/${settings.instagram_handle.replace('@', '')}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={linkClass}
+                    >
+                      Instagram
+                    </a>
+                  </li>
+                ) : null}
+              </Column>
+            ) : null}
+          </nav>
         </div>
-      </div>
-      <div className="border-t border-brown/15">
-        <div className="mx-auto max-w-6xl px-4 py-4 text-xs text-brown-muted sm:px-6">
-          Proyek capstone Asah 2026 tim A26-CS044. Data kucing dan status adopsi dikelola lewat panel admin.
+
+        <div className="mt-10 flex flex-col justify-between gap-x-8 rounded-control bg-white px-3 pt-0.5 pb-2.5 text-[11px] text-mute sm:px-5 sm:py-3 sm:text-[13px] lg:flex-row lg:items-center">
+          <div className="flex flex-wrap items-center gap-x-3 sm:gap-x-5">
+            <Partner
+              href="https://www.dicoding.com/asah"
+              src="/brand/partners/asah.webp"
+              alt="Asah"
+              width={285}
+              height={102}
+              className="h-5 w-auto sm:h-9"
+            />
+            <span className="inline-flex items-center gap-1.5 sm:gap-2">
+              led by
+              <Partner
+                href="https://www.dicoding.com"
+                src="/brand/partners/dicoding.webp"
+                alt="Dicoding"
+                width={520}
+                height={145}
+                className="h-3.5 w-auto sm:h-6"
+              />
+            </span>
+            <span className="inline-flex items-center gap-1.5 sm:gap-2">
+              supported by
+              <Partner
+                href="https://www.gotocompany.com"
+                src="/brand/partners/goto.webp"
+                alt="GoTo"
+                width={190}
+                height={79}
+                className="h-3.5 w-auto sm:h-6"
+              />
+            </span>
+          </div>
+          <p>Proyek capstone Asah 2026, tim A26-CS044</p>
         </div>
+
+        <p className="mt-6 text-[13px] text-mint">
+          © {new Date().getFullYear()} {settings?.cafe_name ?? 'Bilik Kucing'}
+        </p>
       </div>
     </footer>
   );

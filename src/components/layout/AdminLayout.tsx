@@ -1,170 +1,211 @@
 import { useEffect, useState } from 'react';
+import type { ComponentType } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import {
+  ArticleIcon,
+  BooksIcon,
+  CalendarDotsIcon,
+  CatIcon,
+  ChatCircleTextIcon,
+  ClipboardTextIcon,
+  CoffeeIcon,
+  GearSixIcon,
+  HouseLineIcon,
+  ListIcon,
+  ShieldCheckIcon,
+  SignOutIcon,
+  SquaresFourIcon,
+  TagIcon,
+  UsersIcon,
+  XIcon,
+} from '@phosphor-icons/react';
+import type { IconProps } from '@phosphor-icons/react';
 import { api, isMockMode } from '@/lib/api';
 import { useAuth } from '@/features/auth/AuthContext';
+import { useNoIndex } from '@/lib/usePageMeta';
+import { initials } from '@/lib/format';
 import { cn } from '@/lib/cn';
-import {
-  CatIcon,
-  ChartIcon,
-  CloseIcon,
-  DocumentIcon,
-  BowlIcon,
-  LogoutIcon,
-  MenuIcon,
-  StarIcon,
-  TicketIcon,
-  TicketIcon as PromoIcon,
-  UserIcon,
-} from '@/components/ui/icons';
 
-const items = [
-  { to: '/admin', label: 'Ringkasan', icon: ChartIcon, end: true },
-  { to: '/admin/kucing', label: 'Kucing', icon: CatIcon },
-  { to: '/admin/pengajuan', label: 'Pengajuan adopsi', icon: TicketIcon },
-  { to: '/admin/menu', label: 'Menu kafe', icon: BowlIcon },
-  { to: '/admin/promo', label: 'Promo', icon: PromoIcon },
-  { to: '/admin/artikel', label: 'Artikel', icon: DocumentIcon },
-  { to: '/admin/ulasan', label: 'Ulasan', icon: StarIcon },
-  { to: '/admin/pengaturan', label: 'Pengaturan situs', icon: UserIcon },
+interface Item {
+  to: string;
+  label: string;
+  icon: ComponentType<IconProps>;
+}
+
+const groups: { title: string; items: Item[] }[] = [
+  {
+    title: 'Operasional',
+    items: [
+      { to: '/admin', label: 'Dashboard', icon: SquaresFourIcon },
+      { to: '/admin/pengajuan', label: 'Pengajuan', icon: ClipboardTextIcon },
+      { to: '/admin/reservasi', label: 'Reservasi', icon: CalendarDotsIcon },
+      { to: '/admin/kucing', label: 'Kucing', icon: CatIcon },
+      { to: '/admin/shelter', label: 'Shelter', icon: HouseLineIcon },
+    ],
+  },
+  {
+    title: 'Konten',
+    items: [
+      { to: '/admin/menu', label: 'Menu', icon: CoffeeIcon },
+      { to: '/admin/promo', label: 'Promo', icon: TagIcon },
+      { to: '/admin/artikel', label: 'Artikel', icon: ArticleIcon },
+      { to: '/admin/ulasan', label: 'Ulasan', icon: ChatCircleTextIcon },
+      { to: '/admin/pengetahuan', label: 'Basis pengetahuan', icon: BooksIcon },
+    ],
+  },
+  {
+    title: 'Sistem',
+    items: [
+      { to: '/admin/pengguna', label: 'Pengguna', icon: UsersIcon },
+      { to: '/admin/keamanan', label: 'Keamanan', icon: ShieldCheckIcon },
+      { to: '/admin/pengaturan', label: 'Pengaturan', icon: GearSixIcon },
+    ],
+  },
 ];
 
-export function AdminLayout() {
-  const { user, loading, logout } = useAuth();
-  const [open, setOpen] = useState(false);
-  const location = useLocation();
-  const { data: applications } = useQuery({
-    queryKey: ['applications', 'Baru'],
-    queryFn: () => api.applications.list('Baru'),
-    enabled: Boolean(user),
+function AdminNav({ label }: { label: string }) {
+  const { data } = useQuery({
+    queryKey: ['applications', 'semua'],
+    queryFn: () => api.applications.list('semua'),
   });
-
-  useEffect(() => {
-    setOpen(false);
-  }, [location.pathname]);
-
-  if (loading) {
-    return (
-      <div className="grid min-h-dvh place-items-center bg-cream">
-        <p className="text-sm text-brown-muted">Memeriksa sesi admin</p>
-      </div>
-    );
-  }
-
-  if (!user) return <Navigate to="/admin/masuk" replace state={{ from: location.pathname }} />;
-  if (user.role === 'adopter') return <Navigate to="/akun" replace />;
-
-  const newCount = applications?.length ?? 0;
+  const waiting =
+    data?.filter((row) => row.status === 'Baru' || row.status === 'Ditinjau').length ?? 0;
 
   return (
-    <div className="min-h-dvh bg-cream md:grid md:grid-cols-[16rem_1fr]">
-      <aside className="hidden border-r border-brown/15 bg-brown text-cream md:flex md:flex-col">
-        <div className="flex h-18 items-center border-b border-cream/15 px-4">
-          <Link to="/admin" className="flex items-center gap-2.5">
-            <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-cream">
-              <img src="/brand/logo-mark.png" alt="" className="h-6 w-6 object-contain" />
-            </span>
-            <span className="text-sm font-bold leading-tight text-cream">
-              Bilik Kucing
-              <span className="block text-[0.65rem] font-normal text-cream/60">Panel admin</span>
-            </span>
-          </Link>
-        </div>
-        <nav className="flex flex-1 flex-col gap-1 p-3" aria-label="Navigasi admin">
-          {items.map((item) => (
+    <nav className="flex flex-col gap-5" aria-label={label}>
+      {groups.map((group) => (
+        <div key={group.title}>
+          <p className="px-3 pb-1 text-xs font-medium text-mute">{group.title}</p>
+          {group.items.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
-              end={item.end}
+              end={item.to === '/admin'}
               className={({ isActive }) =>
                 cn(
-                  'flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-sm font-semibold transition-colors',
-                  isActive ? 'bg-cream text-brown' : 'text-cream/85 hover:bg-cream/10',
+                  'flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] lg:min-h-10',
+                  isActive
+                    ? 'bg-green font-semibold text-white'
+                    : 'font-medium text-body hover:bg-track',
                 )
               }
             >
-              <item.icon size={18} />
+              <item.icon size={20} aria-hidden />
               <span className="flex-1">{item.label}</span>
-              {item.to === '/admin/pengajuan' && newCount > 0 ? (
-                <span className="rounded-full bg-orange px-2 py-0.5 text-xs font-bold text-brown">
-                  {newCount}
+              {item.to === '/admin/pengajuan' && waiting > 0 ? (
+                <span
+                  className="rounded-full bg-tang px-2 text-xs leading-5 font-semibold text-ink tabular-nums"
+                  aria-label={`${waiting} menunggu`}
+                >
+                  {waiting}
                 </span>
               ) : null}
             </NavLink>
           ))}
-        </nav>
-        <div className="border-t border-cream/15 p-3 text-xs">
-          <p className="px-2 pb-2 text-cream/70">{user.full_name}</p>
-          <button
-            type="button"
-            onClick={() => void logout()}
-            className="flex w-full items-center gap-2 rounded-[10px] px-3 py-2 text-sm font-semibold text-cream/85 hover:bg-cream/10"
-          >
-            <LogoutIcon size={18} /> Keluar
-          </button>
         </div>
+      ))}
+    </nav>
+  );
+}
+
+export function AdminLayout() {
+  useNoIndex();
+  const { user, loading, logout } = useAuth();
+  const [open, setOpen] = useState(false);
+  const location = useLocation();
+
+  useEffect(() => {
+    setOpen(false);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [location.pathname]);
+
+  if (loading) {
+    return (
+      <div className="grid min-h-dvh place-items-center">
+        <p className="text-body">Memeriksa sesi admin</p>
+      </div>
+    );
+  }
+
+  if (!user) return <Navigate to="/admin/masuk" replace />;
+  if (user.role !== 'admin') return <Navigate to="/akun" replace />;
+
+  const account = (
+    <div className="flex items-center gap-2.5 border-t border-line pt-3.5">
+      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-track text-[13px] font-semibold">
+        {initials(user.full_name)}
+      </span>
+      <div className="min-w-0 flex-1 leading-tight">
+        <p className="text-sm font-semibold">{user.full_name}</p>
+        <p className="mt-0.5 text-[13px] text-mute">Admin</p>
+      </div>
+      <button
+        type="button"
+        onClick={() => void logout()}
+        aria-label="Keluar"
+        title="Keluar"
+        className="grid size-11 shrink-0 place-items-center rounded-lg text-body hover:bg-track"
+      >
+        <SignOutIcon size={20} />
+      </button>
+    </div>
+  );
+
+  const logo = (
+    <Link to="/admin" aria-label="Dashboard admin">
+      <img
+        src="/brand/logo-header-240.webp"
+        alt="Bilik Kucing"
+        width={240}
+        height={108}
+        className="h-11 w-auto"
+      />
+    </Link>
+  );
+
+  return (
+    <div className="min-h-dvh lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
+      <aside className="sticky top-0 hidden h-dvh flex-col gap-5 overflow-y-auto border-r border-line bg-white px-4 py-5 lg:flex">
+        <div className="px-2">{logo}</div>
+        <AdminNav label="Navigasi admin" />
+        <div className="mt-auto">{account}</div>
       </aside>
 
-      <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-brown/15 bg-cream px-4 sm:px-6 md:h-18">
+      <header className="sticky top-0 z-30 border-b border-line bg-white lg:hidden">
+        <div className="flex h-16 items-center justify-between px-5 md:px-10">
+          {logo}
           <button
             type="button"
-            className="grid size-11 place-items-center rounded-full text-brown hover:bg-sand md:hidden"
-            aria-label={open ? 'Tutup menu admin' : 'Buka menu admin'}
+            className="inline-flex min-h-11 items-center gap-2 rounded-control border-[1.5px] border-ink px-4 text-[15px] font-semibold"
             aria-expanded={open}
+            aria-controls="menu-admin"
             onClick={() => setOpen((value) => !value)}
           >
-            {open ? <CloseIcon size={20} /> : <MenuIcon size={20} />}
+            {open ? <XIcon size={18} aria-hidden /> : <ListIcon size={18} aria-hidden />}
+            {open ? 'Tutup' : 'Menu'}
           </button>
-          <p className="hidden text-sm font-semibold text-brown-muted md:block">Panel admin</p>
-          <div className="ml-auto flex items-center gap-2">
-            {isMockMode ? (
-              <span className="hidden rounded-full bg-sand px-3 py-1 text-xs font-semibold text-brown-muted sm:inline">
-                Mode data contoh
-              </span>
-            ) : null}
-            <Link
-              to="/"
-              className="rounded-full border border-brown/25 px-3 py-2 text-sm font-semibold text-brown hover:bg-paper"
-            >
-              Lihat situs
-            </Link>
-          </div>
-        </header>
-
+        </div>
         {open ? (
-          <div className="border-b border-brown/15 bg-paper p-3 md:hidden">
-            <nav className="flex flex-col" aria-label="Navigasi admin ponsel">
-              {items.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
-                  className={({ isActive }) =>
-                    cn(
-                      'flex items-center gap-3 rounded-[10px] px-3 py-3 text-sm font-semibold',
-                      isActive ? 'bg-tosca-soft text-tosca-deep' : 'text-brown',
-                    )
-                  }
-                >
-                  <item.icon size={18} /> {item.label}
-                </NavLink>
-              ))}
-              <button
-                type="button"
-                onClick={() => void logout()}
-                className="flex items-center gap-3 rounded-[10px] px-3 py-3 text-left text-sm font-semibold text-brown"
-              >
-                <LogoutIcon size={18} /> Keluar
-              </button>
-            </nav>
+          <div
+            id="menu-admin"
+            className="absolute inset-x-0 top-full flex max-h-[calc(100dvh-4rem)] flex-col gap-5 overflow-y-auto border-b border-line bg-white px-5 pt-4 pb-5 shadow-raised md:px-10"
+          >
+            <AdminNav label="Navigasi admin ponsel" />
+            {account}
           </div>
         ) : null}
+      </header>
 
-        <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          <Outlet />
-        </main>
-      </div>
+      <main className="min-w-0 px-5 pt-7 pb-16 md:px-10 lg:pt-9">
+        <p className="mb-5 text-[13px] text-mute">
+          {isMockMode ? 'Mode data contoh, perubahan hanya tersimpan di browser ini. ' : null}
+          <Link to="/" className="underline underline-offset-4 hover:text-ink">
+            Lihat situs
+          </Link>
+        </p>
+        <Outlet />
+      </main>
     </div>
   );
 }

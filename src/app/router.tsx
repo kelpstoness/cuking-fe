@@ -1,100 +1,277 @@
-import { createBrowserRouter, Link, useRouteError } from 'react-router-dom';
+import { createBrowserRouter } from 'react-router-dom';
 import { PublicLayout } from '@/components/layout/PublicLayout';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { HomePage } from '@/features/home/HomePage';
-import { CatalogPage } from '@/features/cats/CatalogPage';
-import { CatDetailPage } from '@/features/cats/CatDetailPage';
-import { QuizPage } from '@/features/quiz/QuizPage';
-import { ResultPage } from '@/features/quiz/ResultPage';
-import { AdoptionPage } from '@/features/adoption/AdoptionPage';
-import { MenuPage } from '@/features/menu/MenuPage';
-import { ArticlesPage } from '@/features/articles/ArticlesPage';
-import { ArticleDetailPage } from '@/features/articles/ArticleDetailPage';
-import { AboutPage } from '@/features/about/AboutPage';
-import { LoginPage } from '@/features/auth/LoginPage';
-import { RegisterPage } from '@/features/auth/RegisterPage';
-import { AccountPage } from '@/features/account/AccountPage';
-import { NotFoundPage } from '@/features/misc/NotFoundPage';
-import { AdminLoginPage } from '@/features/admin/AdminLoginPage';
 import { RequireAuth } from '@/app/RequireAuth';
-import { ScrollToTop } from '@/app/RouteEffects';
-import { Button } from '@/components/ui/Button';
+import { RouteError } from '@/app/RouteError';
+import { DefaultMeta, ScrollToTop } from '@/app/RouteEffects';
 
-function RouteError() {
-  const error = useRouteError();
-  return (
-    <div className="mx-auto max-w-xl px-4 py-20 text-center">
-      <h1 className="text-4xl text-brown">Ada yang error di halaman ini</h1>
-      <p className="mt-3 text-sm text-brown-muted">
-        {error instanceof Error ? error.message : 'Muat ulang halaman, atau kembali ke beranda.'}
-      </p>
-      <Link to="/" className="mt-6 inline-block">
-        <Button>Ke beranda</Button>
-      </Link>
-    </div>
-  );
-}
-
+/**
+ * Beranda ikut bundel awal karena itu halaman pertama yang dicat. Halaman lain
+ * dimuat saat dikunjungi, supaya pengunjung beranda tidak mengunduh formulir
+ * dan panel admin yang belum tentu dibuka.
+ */
 export const router = createBrowserRouter([
   {
     path: '/',
     element: (
       <>
         <ScrollToTop />
+        <DefaultMeta />
         <PublicLayout />
       </>
     ),
     errorElement: <RouteError />,
+    hydrateFallbackElement: <div className="min-h-dvh" />,
     children: [
       { index: true, element: <HomePage /> },
-      { path: 'kucing', element: <CatalogPage /> },
-      { path: 'kucing/:catId', element: <CatDetailPage /> },
-      { path: 'kuis', element: <QuizPage /> },
-      { path: 'hasil', element: <ResultPage /> },
+      {
+        path: 'kucing',
+        lazy: async () => ({
+          Component: (await import('@/features/cats/CatalogPage')).CatalogPage,
+        }),
+      },
+      {
+        path: 'kucing/:catId',
+        lazy: async () => ({
+          Component: (await import('@/features/cats/CatDetailPage')).CatDetailPage,
+        }),
+      },
+      {
+        path: 'kuis',
+        lazy: async () => ({ Component: (await import('@/features/quiz/QuizPage')).QuizPage }),
+      },
+      {
+        path: 'hasil',
+        lazy: async () => ({ Component: (await import('@/features/quiz/ResultPage')).ResultPage }),
+      },
       {
         path: 'adopsi/:catId',
-        element: (
-          <RequireAuth>
-            <AdoptionPage />
-          </RequireAuth>
-        ),
+        lazy: async () => {
+          const { AdoptionPage } = await import('@/features/adoption/AdoptionPage');
+          return {
+            Component: () => (
+              <RequireAuth>
+                <AdoptionPage />
+              </RequireAuth>
+            ),
+          };
+        },
       },
-      { path: 'menu', element: <MenuPage /> },
-      { path: 'artikel', element: <ArticlesPage /> },
-      { path: 'artikel/:slug', element: <ArticleDetailPage /> },
-      { path: 'tentang', element: <AboutPage /> },
-      { path: 'masuk', element: <LoginPage /> },
-      { path: 'daftar', element: <RegisterPage /> },
+      {
+        path: 'menu',
+        lazy: async () => ({ Component: (await import('@/features/menu/MenuPage')).MenuPage }),
+      },
+      {
+        path: 'artikel',
+        lazy: async () => ({
+          Component: (await import('@/features/articles/ArticlesPage')).ArticlesPage,
+        }),
+      },
+      {
+        path: 'artikel/:slug',
+        lazy: async () => ({
+          Component: (await import('@/features/articles/ArticleDetailPage')).ArticleDetailPage,
+        }),
+      },
+      {
+        path: 'tentang',
+        lazy: async () => ({ Component: (await import('@/features/about/AboutPage')).AboutPage }),
+      },
+      {
+        path: 'masuk',
+        lazy: async () => ({ Component: (await import('@/features/auth/LoginPage')).LoginPage }),
+      },
+      {
+        path: 'daftar',
+        lazy: async () => ({
+          Component: (await import('@/features/auth/RegisterPage')).RegisterPage,
+        }),
+      },
+      {
+        path: 'reservasi',
+        lazy: async () => ({
+          Component: (await import('@/features/reservation/ReservationPage')).ReservationPage,
+        }),
+      },
+      {
+        path: 'reservasi/terkirim',
+        lazy: async () => ({
+          Component: (await import('@/features/reservation/ReservationSentPage'))
+            .ReservationSentPage,
+        }),
+      },
+      {
+        path: 'reservasi/cek',
+        lazy: async () => ({
+          Component: (await import('@/features/reservation/ReservationLookupPage'))
+            .ReservationLookupPage,
+        }),
+      },
+      {
+        path: 'verifikasi-email',
+        lazy: async () => ({
+          Component: (await import('@/features/auth/VerifyEmailPage')).VerifyEmailPage,
+        }),
+      },
+      {
+        path: 'lupa-password',
+        lazy: async () => ({
+          Component: (await import('@/features/auth/ForgotPasswordPage')).ForgotPasswordPage,
+        }),
+      },
+      {
+        path: 'reset-password',
+        lazy: async () => ({
+          Component: (await import('@/features/auth/ResetPasswordPage')).ResetPasswordPage,
+        }),
+      },
       {
         path: 'akun',
-        element: (
-          <RequireAuth>
-            <AccountPage />
-          </RequireAuth>
-        ),
+        lazy: async () => {
+          const { AccountPage } = await import('@/features/account/AccountPage');
+          return {
+            Component: () => (
+              <RequireAuth>
+                <AccountPage />
+              </RequireAuth>
+            ),
+          };
+        },
       },
-      { path: '*', element: <NotFoundPage /> },
+      {
+        path: '*',
+        lazy: async () => ({
+          Component: (await import('@/features/misc/NotFoundPage')).NotFoundPage,
+        }),
+      },
     ],
   },
-  { path: '/admin/masuk', element: <AdminLoginPage />, errorElement: <RouteError /> },
+  {
+    path: '/admin/masuk',
+    lazy: async () => ({
+      Component: (await import('@/features/admin/AdminLoginPage')).AdminLoginPage,
+    }),
+    errorElement: <RouteError />,
+    hydrateFallbackElement: <div className="min-h-dvh" />,
+  },
   {
     path: '/admin',
     element: <AdminLayout />,
     errorElement: <RouteError />,
+    hydrateFallbackElement: <div className="min-h-dvh" />,
     children: [
-      { index: true, lazy: async () => ({ Component: (await import('@/features/admin/AdminDashboardPage')).AdminDashboardPage }) },
-      { path: 'kucing', lazy: async () => ({ Component: (await import('@/features/admin/AdminCatsPage')).AdminCatsPage }) },
-      { path: 'kucing/baru', lazy: async () => ({ Component: (await import('@/features/admin/AdminCatFormPage')).AdminCatFormPage }) },
-      { path: 'kucing/:catId', lazy: async () => ({ Component: (await import('@/features/admin/AdminCatFormPage')).AdminCatFormPage }) },
-      { path: 'pengajuan', lazy: async () => ({ Component: (await import('@/features/admin/AdminApplicationsPage')).AdminApplicationsPage }) },
-      { path: 'pengajuan/:id', lazy: async () => ({ Component: (await import('@/features/admin/AdminApplicationDetailPage')).AdminApplicationDetailPage }) },
-      { path: 'menu', lazy: async () => ({ Component: (await import('@/features/admin/AdminMenuPage')).AdminMenuPage }) },
-      { path: 'promo', lazy: async () => ({ Component: (await import('@/features/admin/AdminPromoPage')).AdminPromoPage }) },
-      { path: 'artikel', lazy: async () => ({ Component: (await import('@/features/admin/AdminArticlesPage')).AdminArticlesPage }) },
-      { path: 'artikel/baru', lazy: async () => ({ Component: (await import('@/features/admin/AdminArticleEditorPage')).AdminArticleEditorPage }) },
-      { path: 'artikel/:id', lazy: async () => ({ Component: (await import('@/features/admin/AdminArticleEditorPage')).AdminArticleEditorPage }) },
-      { path: 'ulasan', lazy: async () => ({ Component: (await import('@/features/admin/AdminFeedbackPage')).AdminFeedbackPage }) },
-      { path: 'pengaturan', lazy: async () => ({ Component: (await import('@/features/admin/AdminSettingsPage')).AdminSettingsPage }) },
+      {
+        index: true,
+        lazy: async () => ({
+          Component: (await import('@/features/admin/AdminDashboardPage')).AdminDashboardPage,
+        }),
+      },
+      {
+        path: 'kucing',
+        lazy: async () => ({
+          Component: (await import('@/features/admin/AdminCatsPage')).AdminCatsPage,
+        }),
+      },
+      {
+        path: 'kucing/baru',
+        lazy: async () => ({
+          Component: (await import('@/features/admin/AdminCatFormPage')).AdminCatFormPage,
+        }),
+      },
+      {
+        path: 'kucing/:catId',
+        lazy: async () => ({
+          Component: (await import('@/features/admin/AdminCatFormPage')).AdminCatFormPage,
+        }),
+      },
+      {
+        path: 'pengajuan',
+        lazy: async () => ({
+          Component: (await import('@/features/admin/AdminApplicationsPage')).AdminApplicationsPage,
+        }),
+      },
+      {
+        path: 'pengajuan/:id',
+        lazy: async () => ({
+          Component: (await import('@/features/admin/AdminApplicationDetailPage'))
+            .AdminApplicationDetailPage,
+        }),
+      },
+      {
+        path: 'menu',
+        lazy: async () => ({
+          Component: (await import('@/features/admin/AdminMenuPage')).AdminMenuPage,
+        }),
+      },
+      {
+        path: 'promo',
+        lazy: async () => ({
+          Component: (await import('@/features/admin/AdminPromoPage')).AdminPromoPage,
+        }),
+      },
+      {
+        path: 'artikel',
+        lazy: async () => ({
+          Component: (await import('@/features/admin/AdminArticlesPage')).AdminArticlesPage,
+        }),
+      },
+      {
+        path: 'artikel/baru',
+        lazy: async () => ({
+          Component: (await import('@/features/admin/AdminArticleEditorPage'))
+            .AdminArticleEditorPage,
+        }),
+      },
+      {
+        path: 'artikel/:id',
+        lazy: async () => ({
+          Component: (await import('@/features/admin/AdminArticleEditorPage'))
+            .AdminArticleEditorPage,
+        }),
+      },
+      {
+        path: 'reservasi',
+        lazy: async () => ({
+          Component: (await import('@/features/admin/AdminReservationsPage')).AdminReservationsPage,
+        }),
+      },
+      {
+        path: 'shelter',
+        lazy: async () => ({
+          Component: (await import('@/features/admin/AdminSheltersPage')).AdminSheltersPage,
+        }),
+      },
+      {
+        path: 'pengguna',
+        lazy: async () => ({
+          Component: (await import('@/features/admin/AdminUsersPage')).AdminUsersPage,
+        }),
+      },
+      {
+        path: 'pengetahuan',
+        lazy: async () => ({
+          Component: (await import('@/features/admin/AdminKnowledgePage')).AdminKnowledgePage,
+        }),
+      },
+      {
+        path: 'keamanan',
+        lazy: async () => ({
+          Component: (await import('@/features/admin/AdminSecurityPage')).AdminSecurityPage,
+        }),
+      },
+      {
+        path: 'ulasan',
+        lazy: async () => ({
+          Component: (await import('@/features/admin/AdminFeedbackPage')).AdminFeedbackPage,
+        }),
+      },
+      {
+        path: 'pengaturan',
+        lazy: async () => ({
+          Component: (await import('@/features/admin/AdminSettingsPage')).AdminSettingsPage,
+        }),
+      },
     ],
   },
 ]);

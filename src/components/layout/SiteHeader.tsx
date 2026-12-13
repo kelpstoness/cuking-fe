@@ -1,52 +1,76 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
+import { ListIcon, XIcon } from '@phosphor-icons/react';
 import { ButtonLink } from '@/components/ui/Button';
-import { CloseIcon, MenuIcon } from '@/components/ui/icons';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
-import { waLink } from '@/lib/format';
-import { WhatsAppIcon } from '@/components/ui/icons';
+import { openingStatus } from '@/lib/openingHours';
 import { cn } from '@/lib/cn';
 
 const links = [
   { to: '/kucing', label: 'Kucing' },
-  { to: '/menu', label: 'Menu & promo' },
+  { to: '/kuis', label: 'Screening' },
+  { to: '/menu', label: 'Menu' },
   { to: '/artikel', label: 'Artikel' },
   { to: '/tentang', label: 'Tentang' },
 ];
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
   const { user } = useAuth();
   const settings = useSiteSettings();
+  const status = openingStatus(settings.data?.opening_hours);
+
+  const account = user
+    ? user.role === 'admin'
+      ? { to: '/admin', label: 'Panel admin' }
+      : { to: '/akun', label: 'Akun saya' }
+    : { to: '/masuk', label: 'Masuk' };
 
   useEffect(() => {
     setOpen(false);
   }, [location.pathname]);
 
+  // Escape menutup menu dan mengembalikan fokus ke tombolnya. Tanpa ini,
+  // pengguna keyboard terjebak di panel menu.
+  useEffect(() => {
+    if (!open) return;
+    // Fokus pindah ke panel supaya pengguna keyboard dan pembaca layar langsung di menu.
+    document.querySelector<HTMLElement>('#menu-ponsel a')?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        toggleRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
   return (
-    <header className="sticky top-0 z-40 border-b border-brown/12 bg-cream/95">
-      <div className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        <Link to="/" className="flex items-center gap-2.5" aria-label="Bilik Kucing, ke beranda">
+    <header className="sticky top-0 z-40 border-b border-line bg-bone">
+      <div className="mx-auto flex h-18 max-w-[90rem] items-center justify-between gap-6 px-5 md:px-8">
+        <Link to="/" className="shrink-0" aria-label="Bilik Kucing, ke beranda">
           <img
-            src="/brand/logo-original.png"
+            src="/brand/logo-header-240.webp"
             alt="Bilik Kucing"
-            className="h-8 w-auto sm:h-9"
-            width={1146}
-            height={517}
+            className="h-11 w-auto"
+            width={240}
+            height={108}
           />
         </Link>
 
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Navigasi utama">
+        <nav className="hidden items-center gap-8 lg:flex" aria-label="Navigasi utama">
           {links.map((link) => (
             <NavLink
               key={link.to}
               to={link.to}
               className={({ isActive }) =>
                 cn(
-                  'inline-flex min-h-11 items-center rounded-full px-3.5 text-sm font-semibold transition-colors',
-                  isActive ? 'bg-tosca-soft text-tosca-deep' : 'text-brown hover:bg-sand',
+                  'inline-flex min-h-11 items-center font-medium underline-offset-8 hover:underline',
+                  isActive ? 'text-green underline decoration-2' : 'text-ink',
                 )
               }
             >
@@ -55,70 +79,64 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-2 md:flex">
-          {user ? (
-            <ButtonLink to={user.role === 'adopter' ? '/akun' : '/admin'} variant="outline" size="sm">
-              {user.role === 'adopter' ? 'Akun saya' : 'Panel admin'}
-            </ButtonLink>
-          ) : (
-            <ButtonLink to="/masuk" variant="ghost" size="sm">
-              Masuk
-            </ButtonLink>
-          )}
-          {settings.data ? (
-            <a
-              href={waLink(settings.data.whatsapp_number, 'Halo Bilik Kucing, saya mau reservasi meja.')}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-field)] border border-brown/30 px-3.5 text-sm font-semibold text-brown hover:bg-paper"
-            >
-              <WhatsAppIcon size={16} /> Reservasi
-            </a>
-          ) : null}
+        <div className="flex items-center gap-2 sm:gap-4">
+          <Link
+            to={account.to}
+            className="hidden min-h-11 items-center font-medium text-ink underline-offset-8 hover:underline sm:inline-flex"
+          >
+            {account.label}
+          </Link>
+          <div className="hidden sm:block">
+            <ButtonLink to="/reservasi">Reservasi meja</ButtonLink>
+          </div>
+          <button
+            ref={toggleRef}
+            type="button"
+            className="inline-flex min-h-11 items-center gap-2 rounded-control border-[1.5px] border-ink bg-white px-4 text-[15px] font-semibold text-ink lg:hidden"
+            aria-expanded={open}
+            aria-controls="menu-ponsel"
+            onClick={() => setOpen((value) => !value)}
+          >
+            {open ? <XIcon size={18} aria-hidden /> : <ListIcon size={18} aria-hidden />}
+            {open ? 'Tutup' : 'Menu'}
+          </button>
         </div>
-
-        <button
-          type="button"
-          className="grid size-11 place-items-center rounded-full text-brown hover:bg-sand md:hidden"
-          aria-expanded={open}
-          aria-controls="menu-mobile"
-          aria-label={open ? 'Tutup menu' : 'Buka menu'}
-          onClick={() => setOpen((value) => !value)}
-        >
-          {open ? <CloseIcon size={22} /> : <MenuIcon size={22} />}
-        </button>
       </div>
 
       {open ? (
-        <div id="menu-mobile" className="border-t border-brown/12 bg-cream px-4 pb-5 pt-3 md:hidden">
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            className="sr-only"
-            aria-label="Tutup menu"
-          >
-            <CloseIcon size={18} />
-          </button>
+        <div
+          id="menu-ponsel"
+          className="absolute inset-x-0 top-full max-h-[calc(100dvh-4.5rem)] overflow-y-auto border-b border-line bg-bone px-5 pb-6 shadow-raised md:px-8 lg:hidden"
+        >
           <nav className="flex flex-col" aria-label="Navigasi utama ponsel">
             {links.map((link) => (
               <NavLink
                 key={link.to}
                 to={link.to}
-                className="border-b border-brown/10 py-3 text-base font-semibold text-brown"
+                className={({ isActive }) =>
+                  cn(
+                    'border-b border-line py-3.5 font-display text-2xl font-extrabold tracking-tight',
+                    isActive ? 'text-green' : 'text-ink',
+                  )
+                }
               >
                 {link.label}
               </NavLink>
             ))}
-            <NavLink to="/kuis" className="border-b border-brown/10 py-3 text-base font-semibold text-brown">
-              Kuis kecocokan
-            </NavLink>
-            <NavLink
-              to={user ? (user.role === 'adopter' ? '/akun' : '/admin') : '/masuk'}
-              className="py-3 text-base font-semibold text-brown"
-            >
-              {user ? (user.role === 'adopter' ? 'Akun saya' : 'Panel admin') : 'Masuk'}
-            </NavLink>
           </nav>
+          <div className="mt-5 grid gap-3 sm:hidden">
+            <ButtonLink to="/reservasi" size="lg">
+              Reservasi meja
+            </ButtonLink>
+            <ButtonLink to={account.to} size="lg" variant="secondary">
+              {account.label}
+            </ButtonLink>
+          </div>
+          {status ? (
+            <p className="mt-5 text-sm text-body">
+              {status.label}. Jam buka {status.hours}.
+            </p>
+          ) : null}
         </div>
       ) : null}
     </header>
