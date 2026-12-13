@@ -104,13 +104,18 @@ export function ChatWidget() {
         onClick={() => setOpen(true)}
         aria-expanded={open}
         aria-controls="panel-tanya"
+        aria-label="Tanya kafe"
         className={cn(
-          'fixed right-4 bottom-4 z-30 inline-flex min-h-12 items-center gap-2 rounded-control border border-line bg-white px-4 text-[15px] font-semibold text-ink shadow-raised transition-colors hover:bg-track md:right-8 md:bottom-6',
+          // Bulat dan kecil supaya tidak menutup teks atau tombol di pojok kanan bawah.
+          // Labelnya baru terbuka saat diarahkan atau difokus.
+          'group fixed right-4 bottom-4 z-30 inline-flex size-12 items-center justify-center gap-2 rounded-full border border-line bg-white text-[15px] font-semibold text-ink shadow-raised transition-[width,background-color] duration-300 ease-out hover:w-36 hover:bg-track focus-visible:w-36 md:right-6 md:bottom-6',
           open && 'hidden',
         )}
       >
-        <ChatCircleTextIcon size={20} weight="fill" className="text-green" aria-hidden />
-        Tanya kafe
+        <ChatCircleTextIcon size={22} weight="fill" className="shrink-0 text-green" aria-hidden />
+        <span className="hidden whitespace-nowrap group-hover:inline group-focus-visible:inline">
+          Tanya kafe
+        </span>
       </button>
 
       {open ? (
@@ -118,7 +123,7 @@ export function ChatWidget() {
           id="panel-tanya"
           role="dialog"
           aria-label="Tanya Bilik Kucing"
-          className="fixed right-4 bottom-4 z-40 flex max-h-[min(76dvh,34rem)] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-card border border-line bg-white shadow-raised md:right-8 md:bottom-6"
+          className="fixed right-4 bottom-4 z-40 flex max-h-[min(76dvh,34rem)] w-[calc(100vw-2rem)] max-w-sm flex origin-bottom-right animate-pop flex-col overflow-hidden rounded-card border border-line bg-white shadow-raised md:right-6 md:bottom-6"
         >
           <div className="flex items-start gap-3 bg-green py-3 pr-2 pl-5 text-white">
             <div className="min-w-0 py-1">
@@ -145,7 +150,7 @@ export function ChatWidget() {
               <p
                 key={message.id}
                 className={cn(
-                  'w-fit max-w-[88%] rounded-control px-3.5 py-2.5 text-[15px] leading-relaxed',
+                  'w-fit max-w-[88%] animate-rise rounded-control px-3.5 py-2.5 text-[15px] leading-relaxed',
                   message.role === 'user' ? 'ml-auto bg-green text-white' : 'bg-track text-ink',
                 )}
               >
