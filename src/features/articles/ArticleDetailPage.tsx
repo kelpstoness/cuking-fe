@@ -3,9 +3,9 @@ import { Link, useParams } from 'react-router-dom';
 import { useArticle, useArticles } from '@/features/articles/useArticles';
 import { usePageMeta } from '@/lib/usePageMeta';
 import { tanggal, toParagraphs } from '@/lib/format';
-import { Button } from '@/components/ui/Button';
+import { BackLink } from '@/components/ui/BackLink';
+import { Button, ButtonAnchor } from '@/components/ui/Button';
 import { ErrorState, LoadingState } from '@/components/ui/States';
-import { ArrowLeftIcon, WhatsAppIcon } from '@/components/ui/icons';
 
 export function ArticleDetailPage() {
   const { slug } = useParams();
@@ -30,91 +30,91 @@ export function ArticleDetailPage() {
 
   if (article.isPending) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+      <div className="wrap min-h-dvh py-12">
         <LoadingState label="Memuat artikel" rows={4} />
       </div>
     );
   }
 
-  if (article.isError || !article.data) {
+  if (article.isError) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
+      <div className="wrap py-14">
         <ErrorState
+          headingLevel="h1"
           title="Artikel tidak ditemukan"
-          description="Alamat artikel mungkin salah, atau artikelnya sudah ditarik dari publikasi."
+          description="Alamatnya mungkin salah, atau artikelnya sudah ditarik."
           onRetry={() => void article.refetch()}
         />
-        <div className="mt-6 text-center">
-          <Link to="/artikel" className="text-sm font-semibold underline underline-offset-4">
-            Kembali ke daftar artikel
-          </Link>
+        <div className="mt-5 text-center">
+          <BackLink to="/artikel">Semua artikel</BackLink>
         </div>
       </div>
     );
   }
 
   const data = article.data;
-  const paragraphs = toParagraphs(data.content);
+  const rest = others.data?.filter((item) => item.id !== data.id).slice(0, 3) ?? [];
 
   return (
-    <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <Link to="/artikel" className="inline-flex items-center gap-2 text-sm font-semibold text-brown hover:underline">
-        <ArrowLeftIcon size={16} /> Semua artikel
-      </Link>
+    <div className="wrap pt-6 pb-20 sm:pt-8 lg:pb-28">
+      <article className="mx-auto max-w-3xl">
+        <BackLink to="/artikel">Semua artikel</BackLink>
+        <h1 className="mt-4 text-4xl leading-[1.08] text-ink sm:text-5xl">{data.title}</h1>
+        <p className="mt-4 text-[15px] text-mute">{tanggal(data.published_at)}</p>
 
-      <header className="mt-5">
-        <p className="text-sm text-brown-muted">{tanggal(data.published_at)}</p>
-        <h1 className="mt-2 text-4xl text-brown sm:text-5xl">{data.title}</h1>
-        {data.excerpt ? <p className="mt-4 text-lg leading-relaxed text-brown-muted">{data.excerpt}</p> : null}
-      </header>
+        {data.cover_image_url ? (
+          <img
+            src={data.cover_image_url}
+            onError={(event) => {
+              event.currentTarget.src = '/illustrations/maya.webp';
+            }}
+            alt=""
+            className="mt-7 aspect-3/2 w-full rounded-photo object-cover"
+          />
+        ) : null}
 
-      {data.cover_image_url ? (
-        <img
-          src={data.cover_image_url}
-          alt={data.title}
-          className="mt-7 aspect-video w-full rounded-[var(--radius-card)] object-cover"
-        />
-      ) : null}
+        <div className="mt-8 grid max-w-[65ch] gap-5 text-lg leading-[1.75] text-body">
+          {data.excerpt ? (
+            <p className="text-xl leading-relaxed font-medium text-ink">{data.excerpt}</p>
+          ) : null}
+          {toParagraphs(data.content).map((paragraph, index) => (
+            <p key={index}>{paragraph}</p>
+          ))}
+        </div>
 
-      <div className="mt-8 flex flex-col gap-5 text-[1.02rem] leading-[1.75] text-brown">
-        {paragraphs.map((paragraph, index) => (
-          <p key={index}>{paragraph}</p>
-        ))}
-      </div>
+        <div className="mt-10 flex flex-wrap gap-3 border-t border-line pt-6">
+          <Button variant="secondary" onClick={() => void share()}>
+            <span aria-live="polite">{copied ? 'Tautan tersalin' : 'Salin tautan'}</span>
+          </Button>
+          <ButtonAnchor
+            variant="secondary"
+            href={`https://wa.me/?text=${encodeURIComponent(`${data.title} ${window.location.href}`)}`}
+          >
+            Kirim ke WhatsApp
+          </ButtonAnchor>
+        </div>
+      </article>
 
-      <div className="mt-10 flex flex-wrap items-center gap-3 border-t border-brown/15 pt-6">
-        <p className="text-sm font-semibold text-brown">Bagikan</p>
-        <Button variant="outline" size="sm" onClick={() => void share()}>
-          {copied ? 'Tautan tersalin' : 'Salin tautan'}
-        </Button>
-        <a
-          href={`https://wa.me/?text=${encodeURIComponent(`${data.title} ${window.location.href}`)}`}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-field)] border border-brown/25 px-3 text-sm font-semibold text-brown hover:bg-paper"
-        >
-          <WhatsAppIcon size={16} /> Kirim ke WhatsApp
-        </a>
-      </div>
-
-      {others.data && others.data.length > 1 ? (
-        <section className="mt-12">
-          <h2 className="text-2xl text-brown">Artikel lain</h2>
-          <ul className="mt-4 divide-y divide-brown/12 border-y border-brown/12">
-            {others.data
-              .filter((item) => item.id !== data.id)
-              .slice(0, 3)
-              .map((item) => (
-                <li key={item.id} className="py-3">
-                  <Link to={`/artikel/${item.slug}`} className="font-semibold text-brown hover:underline">
-                    {item.title}
-                  </Link>
-                  <p className="text-xs text-brown-muted">{tanggal(item.published_at)}</p>
-                </li>
-              ))}
+      {rest.length > 0 ? (
+        <section className="mx-auto mt-16 max-w-3xl">
+          <h2 className="text-2xl text-ink sm:text-3xl">Baca juga</h2>
+          <ul className="mt-4 border-b border-line">
+            {rest.map((item) => (
+              <li key={item.id} className="border-t border-line">
+                <Link
+                  to={`/artikel/${item.slug}`}
+                  className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-4 text-lg font-semibold underline-offset-4 hover:underline"
+                >
+                  {item.title}
+                  <span className="text-sm font-normal text-mute">
+                    {tanggal(item.published_at)}
+                  </span>
+                </Link>
+              </li>
+            ))}
           </ul>
         </section>
       ) : null}
-    </article>
+    </div>
   );
 }

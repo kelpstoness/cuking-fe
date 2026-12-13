@@ -1,4 +1,5 @@
-import { Button } from '@/components/ui/Button';
+import { ArrowLeftIcon, ArrowRightIcon } from '@phosphor-icons/react';
+import { IconButton } from '@/components/ui/Button';
 
 export function Pagination({
   page,
@@ -15,16 +16,24 @@ export function Pagination({
   if (lastPage <= 1) return null;
 
   return (
-    <nav className="mt-8 flex items-center justify-between gap-3" aria-label="Navigasi halaman">
-      <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onChange(page - 1)}>
-        Sebelumnya
-      </Button>
-      <p className="text-sm text-brown-muted">
+    <nav className="mt-8 flex items-center justify-center gap-4" aria-label="Navigasi halaman">
+      <IconButton
+        label="Halaman sebelumnya"
+        disabled={page <= 1}
+        onClick={() => onChange(page - 1)}
+      >
+        <ArrowLeftIcon size={18} />
+      </IconButton>
+      <p className="text-sm text-body tabular-nums">
         Halaman {page} dari {lastPage}
       </p>
-      <Button variant="outline" size="sm" disabled={page >= lastPage} onClick={() => onChange(page + 1)}>
-        Berikutnya
-      </Button>
+      <IconButton
+        label="Halaman berikutnya"
+        disabled={page >= lastPage}
+        onClick={() => onChange(page + 1)}
+      >
+        <ArrowRightIcon size={18} />
+      </IconButton>
     </nav>
   );
 }

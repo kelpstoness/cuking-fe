@@ -1,0 +1,198 @@
+QA FUNGSIONAL PRODUKSI BILIK KUCING
+Tanggal: 13 Desember 2026, 06.00 sampai 07.00 WIB
+Situs: https://bilikkucing.com
+Commit FE: d7735f0 (branch refactor/align-be, PR #9)
+Mode data: live, VITE_API_MODE=live, API /api/v1
+Backend: cuking-be 1555e17, container capstone_api, postgres, redis
+Metode: browser sungguhan (Chromium), curl, query SQL read-only, axe-core 4.10.2
+
+RINGKASAN
+  Rute diperiksa            13 rute publik plus 6 halaman detail kucing
+  Fungsi PASS               9 area (beranda, katalog, detail kucing, reservasi, ulasan, menu, artikel, tentang, 404)
+  Fungsi BLOCKED            2 area (screening dan adopsi, butuh akun), 1 area (panel admin, butuh akun admin)
+  Cacat ditemukan           6, 5 sudah diperbaiki dan dideploy selama sesi ini, 1 menunggu data BE
+  Data uji tertinggal       1 reservasi dan 2 ulasan, daftar di bagian akhir
+  Aksesibilitas             axe 0 violation di 5 halaman utama
+  Layout                    0 luapan horizontal di 390, 768, dan 1440 px
+  Performa                  TTFB 132 ms, DOMContentLoaded 234 ms, LCP 260 ms, 28 request
+
+BATASAN PENGUJIAN
+  Tidak ada kredensial pengguna atau admin produksi di mesin ini, jadi alur yang butuh login
+  tidak bisa ditembus sampai selesai. Area itu ditandai BLOCKED, bukan PASS.
+  Pengujian menulis ke database produksi hanya untuk dua hal yang memang perlu bukti ujung ke ujung:
+  satu reservasi dan dua ulasan. Keduanya diberi nama "Tes E2E Hermes" atau "Pengunjung" dan
+  dijelaskan di bagian Data Uji.
+
+HASIL PER FUNGSI
+
+1. BERANDA
+   PASS. Data dari API: site-settings, cats, menus, promos, articles. Hero, galeri kucing,
+   jam buka, alamat, promo, dan artikel tampil. 22 gambar, 0 gambar rusak setelah fallback.
+   Catatan: ada satu URL foto mati dari seed BE (foto Boncil), console mencatat satu resource
+   error 404 walau tampilan sudah diganti ilustrasi.
+
+2. KATALOG KUCING
+   PASS. 6 kucing tampil. Pencarian "Petsy" mengembalikan 3 hasil karena BE mencari di nama,
+   cerita, dan catatan, bukan hanya nama. Pencarian "zzz" memunculkan empty state.
+   Filter status, jenis kelamin, usia, dan urutan berfungsi. Filter "Sudah diadopsi"
+   menghasilkan 0 karena belum ada kucing berstatus Diadopsi di BE.
+   Perbaikan sesi ini: opsi usia disamakan dengan BE (Kitten, Remaja, Dewasa), opsi Senior
+   hanya muncul di mode contoh, urutan Nama A-Z sekarang diurutkan di browser karena BE
+   mengabaikan parameter sort, label pencarian diubah jadi "Cari kucing".
+
+3. DETAIL KUCING
+   PASS dengan catatan. 6 halaman detail terbuka, foto, cerita, tag sifat turunan, catatan
+   kesehatan, tautan WhatsApp, dan kucing lain tampil. ID yang tidak ada menampilkan error
+   state dengan h1 yang benar setelah diperbaiki.
+   Kekurangan: vaksin, steril, dan hypoallergenic tidak tampil karena BE tidak punya kolomnya.
+   Berat badan ada di BE tapi belum ditampilkan di halaman publik.
+
+4. SCREENING
+   BLOCKED. Tanpa login, /kuis menampilkan gerbang "Masuk dulu untuk screening" dengan tautan
+   /masuk?lanjut=/kuis. Alur sepuluh pertanyaan, POST /adoptions/preferences, dan halaman hasil
+   belum diuji end to end karena butuh akun terverifikasi.
+
+5. ADOPSI
+   BLOCKED. Rute /adopsi/:id dijaga RequireAuth dan mengalihkan ke
+   /masuk?lanjut=%2Fadopsi%2F<id>, jadi form tidak bisa diuji tanpa akun.
+   Kontrak payload sudah dicocokkan dengan schema BE: cat_id atau recommendation_id, pekerjaan,
+   kesiapan biaya, status steril kucing lain, alasan, kesiapan, tanggal dan jam wawancara,
+   persetujuan komitmen.
+
+6. RESERVASI
+   PASS penuh. Validasi kosong memunculkan "Nama minimal 2 karakter" dan "Pilih tanggal dan jam
+   dulu". Tanggal dan jam yang tutup atau lewat dinonaktifkan. Pengiriman valid menghasilkan
+   halaman "Reservasi terkirim" dengan kode RSV-2026-F9A3, status Menunggu Konfirmasi, tautan
+   konfirmasi WhatsApp, dan tombol cek status.
+   Cek kode valid menampilkan detail reservasi. Kode tidak dikenal menampilkan "Kode tidak
+   ditemukan". Kode ngawur "abc" juga ditolak dengan pesan yang sama.
+   Perbaikan sesi ini: tombol tambah tamu memakai functional update supaya klik cepat tidak
+   kehilangan angka, dan sudah diuji mencapai batas 30 lalu tombol nonaktif.
+
+7. ULASAN
+   PASS setelah diperbaiki. Validasi tanpa bintang memunculkan "Pilih bintang dulu".
+   Cacat yang ditemukan: nama boleh kosong di UI, tapi BE menolak customer_name di bawah 2
+   karakter dengan 422, sehingga ulasan anonim selalu gagal. FE sekarang mengirim "Pengunjung"
+   kalau nama kosong. Dua ulasan uji berhasil masuk dan analisis sentimen BE memberi label
+   Positif. Ulasan tidak ditampilkan di situs, hanya untuk pengelola.
+
+8. MENU DAN PROMO
+   PASS. 4 menu tampil dengan harga benar (Rp 28.000 sampai Rp 55.000), filter Minuman, Makanan,
+   dan Paket Catroom bekerja. 1 promo aktif dengan rentang tanggal tampil.
+
+9. ARTIKEL
+   PASS dengan catatan. 1 artikel tampil, isi HTML dari BE sudah diubah jadi paragraf biasa,
+   tidak ada tag mentah, tanggal terbit benar, error state untuk slug salah punya h1.
+   Kekurangan: hanya ada 1 artikel, tidak ada artikel terkait, cover artikel memakai URL mati
+   dari seed BE sehingga console mencatat 404 sebelum fallback.
+
+10. TENTANG
+   PASS. Cerita kafe, jam buka, alamat, peta, WhatsApp, dan form ulasan tampil. Cerita mitra
+   shelter sekarang diambil dari endpoint /shelters (sebelumnya kosong karena menunggu relasi
+   shelter di objek kucing).
+
+11. AUTENTIKASI
+   PASS untuk validasi, BLOCKED untuk akun nyata.
+   Login kosong memunculkan dua pesan, login dengan kredensial salah menampilkan "Email atau
+   kata sandi tidak cocok" tanpa berpindah halaman. Daftar kosong memunculkan validasi nama dan
+   kata sandi. Lupa kata sandi di /lupa-password memunculkan validasi email.
+   Registrasi dan login sungguhan belum diuji karena butuh kode OTP ke email yang tidak dikuasai
+   penguji. Halaman verifikasi email dan reset password mengalihkan ke halaman sebelumnya kalau
+   parameter email tidak ada, itu wajar.
+
+12. PANEL ADMIN
+   BLOCKED. Halaman /admin/masuk tampil, kredensial salah ditolak dengan pesan yang benar.
+   Semua fungsi setelah login belum diuji: dashboard, kucing, pengajuan, menu, promo, artikel,
+   ulasan, pengaturan, reservasi, shelter, pengguna, knowledge, security.
+
+13. 404 DAN ERROR
+   PASS. /tidak-ada menampilkan "Halaman ini tidak ada" dengan h1. Detail kucing dan artikel
+   yang tidak ada juga punya h1 setelah diperbaiki.
+
+14. AKSESIBILITAS
+   PASS dasar. axe-core 4.10.2 dengan tag wcag2a dan wcag2aa: 0 violation di /, /kucing,
+   /reservasi, /masuk, dan /tentang. Semua gambar punya alt, setiap halaman punya satu h1.
+   Celah kecil: membuka menu ponsel tidak memindahkan fokus ke panel, fokus tetap di body.
+   Escape sudah menutup menu dengan benar.
+
+15. RESPONSIF
+   PASS. Tidak ada luapan horizontal di 390x844, 768x1024, dan 1440x900. Menu ponsel terbuka
+   penuh dan tidak terpotong.
+
+16. PERFORMA
+   PASS. TTFB 132 ms, DOMContentLoaded 234 ms, LCP 260 ms, 28 request. Bundle utama 157 KB,
+   45,7 KB setelah gzip. Aset disajikan dengan gzip.
+
+17. SEO
+   PASS sebagian. robots.txt benar, melarang /admin, /akun, /masuk, /daftar, /hasil, dan
+   menunjuk sitemap. Judul halaman unik per rute.
+   Kekurangan: sitemap statis hanya berisi 6 URL dan tidak memuat halaman detail kucing atau
+   artikel. Meta canonical dan OG dipasang lewat JavaScript, jadi scraper WhatsApp atau
+   Facebook yang tidak menjalankan JS akan selalu melihat judul dan gambar bawaan beranda.
+
+18. TAUTAN INTERNAL
+   PASS. 19 tautan internal yang dikumpulkan dari halaman utama semuanya 200, termasuk 6 detail
+   kucing, artikel, dan halaman auth.
+
+CACAT YANG DITEMUKAN DAN STATUSNYA
+  1. Ulasan anonim selalu gagal 422 karena nama kosong. DIPERBAIKI, FE mengirim "Pengunjung".
+  2. Urutan Nama A-Z tidak berpengaruh karena BE mengabaikan sort. DIPERBAIKI, diurutkan di FE.
+  3. Filter Senior tidak mungkin cocok karena BE hanya punya Kitten, Remaja, Dewasa. DIPERBAIKI,
+     opsi disesuaikan per mode.
+  4. Halaman error tanpa h1. DIPERBAIKI, ErrorState bisa merender h1.
+  5. Klik cepat tambah tamu bisa kehilangan angka karena state lama. DIPERBAIKI dengan
+     functional update.
+  6. Foto Boncil dan cover artikel memakai URL Unsplash yang sudah 404. BELUM, ini data BE.
+     FE sudah menutupi dengan ilustrasi lokal.
+
+KEKURANGAN YANG BELUM DIPERBAIKI
+  P1 tidak ada yang memblokir pengunjung publik.
+  P2 chat tidak ada karena BE belum punya endpoint, panel disembunyikan di mode live.
+  P2 kolom vaksin, steril, hypoallergenic, dan tag sifat bebas tidak ada di BE, jadi janji di
+     docs/produk.md belum bisa ditampilkan.
+  P2 isi masih tipis: 1 artikel, 1 promo, 6 kucing, 2 shelter, 5 ulasan setelah uji.
+  P2 sitemap tidak memuat detail kucing dan artikel.
+  P2 pratinjau tautan WhatsApp memakai meta bawaan karena meta dipasang di klien.
+  P3 login Google hilang dari UI, VITE_GOOGLE_CLIENT_ID tidak dibaca kode.
+  P3 kanal chat dan notifikasi otomatis belum ada, pengunjung diarahkan ke WhatsApp manual.
+  P3 HSTS belum aktif di Caddy.
+  P3 CORS BE masih wildcard dan NODE_ENV masih development, tidak menghalangi FE satu domain.
+
+DATA UJI YANG TERTINGGAL DI PRODUKSI
+  Reservasi  RSV-2026-F9A3, Tes E2E Hermes, 13 Desember 2026 10.00, 2 tamu, Catroom Area,
+             status Menunggu Konfirmasi, catatan "Tes otomatis, mohon diabaikan dan dihapus."
+  Ulasan     Tes E2E Hermes, 5 bintang, sentimen Positif
+  Ulasan     Pengunjung, 4 bintang, sentimen Positif
+  Ketiganya perlu dihapus dari panel admin atau SQL oleh pemilik data. Penguji tidak menghapus
+  karena penghapusan data bukan bagian dari perubahan FE dan tidak ada kredensial admin.
+
+PERBAIKAN YANG SUDAH DODEPLOY SELAMA SESI
+  Commit d7735f0 "fix: close the gaps found in the production e2e run"
+  Backup rilis sebelumnya ada di /opt/cuking/frontend/dist.bak-20261213-0756 dan sebelumnya.
+  index.html live sha256 3d2c0600f603c426 sama dengan build lokal dari commit tersebut.
+
+REKOMENDASI URUTAN
+  1. Hapus tiga data uji di atas, lalu minta satu akun admin dan satu akun pengguna uji supaya
+     screening, adopsi, akun, dan seluruh panel admin bisa diuji sampai tuntas.
+  2. Minta pemilik BE memperbaiki dua URL foto mati dan menambah kolom vaksin, steril,
+     hypoallergenic, serta tag sifat kalau janji produk itu mau dipertahankan.
+  3. Tambah endpoint chat atau resmikan WhatsApp sebagai satu-satunya kanal.
+  4. Buat sitemap dinamis dari API saat build, dan pertimbangkan prerender meta untuk halaman
+     detail supaya pratinjau tautan benar.
+  5. Aktifkan HSTS di Caddy dan rapikan CORS serta NODE_ENV di BE.
+  6. Isi konten: minimal 5 artikel, 3 promo aktif, dan data kucing yang lengkap sebelum rilis
+     ke pelanggan sungguhan.
+
+LAMPIRAN TEKNIS
+  Rute 200: /, /kucing, /kucing/<6 id>, /menu, /artikel, /artikel/<slug>, /tentang,
+            /reservasi, /reservasi/cek, /masuk, /daftar, /lupa-password, /kuis, /akun,
+            /admin/masuk, /tidak-ada
+  API dipanggil: /api/v1/site-settings, /cats, /menus, /promos, /articles, /shelters,
+                 /auth/me, /auth/login, /auth/register, /auth/forgot-password,
+                 /adoptions/preferences, /adoptions/recommendations/me, /adoptions/tickets,
+                 /reservations, /reservations/code/:code, /feedbacks, /users, /rag/knowledge,
+                 /security
+  Endpoint BE yang belum dipakai FE: /dashboard/summary, /rag/documents,
+                 /adoptions/preferences/me, /adoptions/training-pairs
+  Backup: /opt/cuking/frontend/dist.bak-20261213-0756
+  PR: https://github.com/kelpstoness/cuking-fe/pull/9

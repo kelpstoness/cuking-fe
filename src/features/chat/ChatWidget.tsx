@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { api } from '@/lib/api';
+import { api, isMockMode } from '@/lib/api';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
-import { ChatIcon, CloseIcon } from '@/components/ui/icons';
+import { ChatCircleTextIcon, XIcon } from '@phosphor-icons/react';
+import { Button } from '@/components/ui/Button';
 import { waLink } from '@/lib/format';
+import { cn } from '@/lib/cn';
 import type { ChatMessage } from '@/types/domain';
 
 const starter: ChatMessage = {
@@ -13,6 +15,11 @@ const starter: ChatMessage = {
   created_at: new Date().toISOString(),
 };
 
+/**
+ * Tombol tanya mengapung di kanan bawah dan menjadi satu-satunya jalan membuka
+ * panel. Saat panel terbuka, tombolnya diganti panel di posisi yang sama,
+ * supaya tidak ada dua tombol tutup yang membingungkan.
+ */
 export function ChatWidget() {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([starter]);
@@ -21,10 +28,23 @@ export function ChatWidget() {
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const launcherRef = useRef<HTMLButtonElement>(null);
   const { data: settings } = useSiteSettings();
 
+  const pernahBuka = useRef(false);
+
+  // Fokus pindah ke kolom tanya saat panel terbuka, dan kembali ke tombol
+  // pengapung saat panel ditutup, termasuk lewat Escape.
   useEffect(() => {
-    if (open) inputRef.current?.focus();
+    if (open) {
+      pernahBuka.current = true;
+      inputRef.current?.focus();
+      return;
+    }
+    if (pernahBuka.current) {
+      pernahBuka.current = false;
+      launcherRef.current?.focus();
+    }
   }, [open]);
 
   useEffect(() => {
@@ -58,7 +78,12 @@ export function ChatWidget() {
       const { answer } = await api.chat.ask(text, messages);
       setMessages((prev) => [
         ...prev,
-        { id: `a-${Date.now()}`, role: 'assistant', content: answer, created_at: new Date().toISOString() },
+        {
+          id: `a-${Date.now()}`,
+          role: 'assistant',
+          content: answer,
+          created_at: new Date().toISOString(),
+        },
       ]);
     } catch {
       setError('Asisten belum bisa menjawab. Coba lagi atau hubungi WhatsApp kafe.');
@@ -67,18 +92,25 @@ export function ChatWidget() {
     }
   };
 
+  // cuking-be belum punya endpoint chat, jadi panel ini hanya ada di mode contoh.
+  // Versi live memakai tautan WhatsApp yang sudah ada di header dan footer.
+  if (!isMockMode) return null;
+
   return (
     <>
       <button
+        ref={launcherRef}
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpen(true)}
         aria-expanded={open}
         aria-controls="panel-tanya"
-        aria-label={open ? 'Tutup panel tanya' : 'Buka panel tanya Bilik Kucing'}
-        className="fixed bottom-4 right-3 z-40 inline-flex size-12 items-center justify-center gap-2 rounded-full bg-brown text-sm font-bold text-cream shadow-[0_10px_24px_-14px_rgba(21,13,13,0.6)] hover:bg-[#3d211f] sm:right-6 sm:size-auto sm:min-h-12 sm:px-4"
+        className={cn(
+          'fixed right-4 bottom-4 z-30 inline-flex min-h-12 items-center gap-2 rounded-control border border-line bg-white px-4 text-[15px] font-semibold text-ink shadow-raised transition-colors hover:bg-track md:right-8 md:bottom-6',
+          open && 'hidden',
+        )}
       >
-        {open ? <CloseIcon size={18} /> : <ChatIcon size={18} />}
-        <span className="hidden sm:inline">{open ? 'Tutup' : 'Tanya'}</span>
+        <ChatCircleTextIcon size={20} weight="fill" className="text-green" aria-hidden />
+        Tanya kafe
       </button>
 
       {open ? (
@@ -86,35 +118,49 @@ export function ChatWidget() {
           id="panel-tanya"
           role="dialog"
           aria-label="Tanya Bilik Kucing"
-          className="fixed bottom-20 right-3 z-40 flex max-h-[70dvh] w-[calc(100vw-1.5rem)] max-w-sm flex-col overflow-hidden rounded-[var(--radius-card)] border border-brown/20 bg-paper shadow-[0_20px_45px_-20px_rgba(21,13,13,0.5)] sm:right-6"
+          className="fixed right-4 bottom-4 z-40 flex max-h-[min(76dvh,34rem)] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-card border border-line bg-white shadow-raised md:right-8 md:bottom-6"
         >
-          <div className="border-b border-brown/15 bg-tosca-soft px-4 py-3">
-            <p className="font-bold text-brown">Tanya Bilik Kucing</p>
-            <p className="text-xs text-brown-muted">Jawaban diambil dari data menu, jadwal, dan info adopsi.</p>
+          <div className="flex items-start gap-3 bg-green py-3 pr-2 pl-5 text-white">
+            <div className="min-w-0 py-1">
+              <p className="font-display text-lg font-extrabold">Tanya kafe</p>
+              <p className="text-[13px] text-mint">Menu, jam buka, reservasi, dan adopsi</p>
+            </div>
+            <button
+              type="button"
+              aria-label="Tutup panel tanya"
+              onClick={() => setOpen(false)}
+              className="ml-auto grid size-11 shrink-0 place-items-center rounded-lg hover:bg-green-dark"
+            >
+              <XIcon size={18} />
+            </button>
           </div>
 
-          <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
+          <div
+            ref={listRef}
+            role="log"
+            aria-live="polite"
+            className="flex-1 space-y-3 overflow-y-auto p-4"
+          >
             {messages.map((message) => (
-              <div
+              <p
                 key={message.id}
-                className={
-                  message.role === 'user'
-                    ? 'ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-brown px-3.5 py-2.5 text-sm text-cream'
-                    : 'mr-auto max-w-[90%] rounded-2xl rounded-bl-sm bg-cream px-3.5 py-2.5 text-sm text-brown'
-                }
+                className={cn(
+                  'w-fit max-w-[88%] rounded-control px-3.5 py-2.5 text-[15px] leading-relaxed',
+                  message.role === 'user' ? 'ml-auto bg-green text-white' : 'bg-track text-ink',
+                )}
               >
                 {message.content}
-              </div>
+              </p>
             ))}
-            {busy ? <p className="text-xs text-brown-muted">Menyusun jawaban dari data kafe</p> : null}
+            {busy ? <p className="text-sm text-mute">Mencari jawaban</p> : null}
             {error ? (
-              <p role="alert" className="text-xs font-semibold text-clay-deep">
+              <p role="alert" className="text-sm font-semibold text-brick">
                 {error}
               </p>
             ) : null}
           </div>
 
-          <form onSubmit={send} className="border-t border-brown/15 p-3">
+          <form onSubmit={send} className="border-t border-line p-4">
             <label htmlFor="chat-input" className="sr-only">
               Tulis pertanyaan
             </label>
@@ -124,25 +170,24 @@ export function ChatWidget() {
                 ref={inputRef}
                 value={value}
                 onChange={(event) => setValue(event.target.value)}
-                placeholder="Contoh: buka jam berapa?"
-                className="min-h-11 flex-1 rounded-[var(--radius-field)] border border-brown/25 bg-cream px-3 text-sm"
+                placeholder="Buka jam berapa?"
+                className="min-h-11 min-w-0 flex-1 rounded-control border border-field bg-white px-3.5 text-base placeholder:text-mute focus:border-green focus:ring-1 focus:ring-green focus:outline-none sm:text-[15px]"
               />
-              <button
-                type="submit"
-                disabled={busy || value.trim().length === 0}
-                className="min-h-11 rounded-[var(--radius-field)] bg-brown px-4 text-sm font-bold text-cream disabled:opacity-50"
-              >
+              <Button type="submit" disabled={busy || value.trim().length === 0}>
                 Kirim
-              </button>
+              </Button>
             </div>
             {settings ? (
               <a
-                href={waLink(settings.whatsapp_number, 'Halo Bilik Kucing, saya mau tanya sesuatu.')}
+                href={waLink(
+                  settings.whatsapp_number,
+                  'Halo Bilik Kucing, saya mau tanya sesuatu.',
+                )}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-2 block text-xs text-brown-muted underline decoration-brown/30 underline-offset-4 hover:text-brown"
+                className="mt-3 inline-block text-[13px] text-body underline underline-offset-4 hover:text-ink"
               >
-                Kalau perlu jawaban dari pengelola, chat WhatsApp
+                Tanya pengelola lewat WhatsApp
               </a>
             ) : null}
           </form>

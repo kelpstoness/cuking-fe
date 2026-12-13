@@ -1,81 +1,97 @@
 import { Link } from 'react-router-dom';
 import { useArticles } from '@/features/articles/useArticles';
-import { ErrorState, LoadingState } from '@/components/ui/States';
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
+import { PageHead } from '@/components/ui/PageHead';
 import { tanggal } from '@/lib/format';
+import { usePageMeta } from '@/lib/usePageMeta';
 
 export function ArticlesPage() {
+  usePageMeta(
+    'Artikel soal kucing dan adopsi, Bilik Kucing',
+    'Catatan soal kucing rescue, adopsi, dan keseharian di Bilik Kucing.',
+  );
+
   const articles = useArticles();
   const [featured, ...rest] = articles.data ?? [];
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <header className="max-w-2xl">
-        <h1 className="text-5xl text-brown sm:text-6xl">Artikel</h1>
-        <p className="mt-3 text-brown-muted">
-          Catatan pengelola kafe soal adopsi, perawatan kucing rescue, dan hal-hal praktis sebelum membawa
-          kucing pulang.
-        </p>
-      </header>
+    <div className="wrap pt-10 pb-20 sm:pt-14 lg:pb-28">
+      <PageHead
+        title="Catatan dari kafe"
+        description="Tulisan pengelola soal kucing rescue, adopsi, dan keseharian di Kukusan."
+      />
 
-      <div className="mt-8">
-        {articles.isPending ? <LoadingState label="Memuat artikel" rows={3} /> : null}
+      <div className="mt-10">
+        {articles.isPending ? <LoadingState label="Memuat artikel" /> : null}
         {articles.isError ? (
           <ErrorState
-            description="Artikel gagal dimuat dari server. Coba muat ulang."
+            title="Artikel gagal dimuat"
+            description="Cek koneksi internetmu, lalu coba lagi."
             onRetry={() => void articles.refetch()}
           />
         ) : null}
-        {articles.data && articles.data.length === 0 ? (
-          <p className="card-flat px-6 py-10 text-center text-brown-muted">
-            Belum ada artikel yang terbit. Pantau Instagram @bilik.kucing untuk kabar terbaru.
-          </p>
+        {articles.data && !featured ? (
+          <EmptyState
+            title="Belum ada tulisan"
+            description="Kabar terbaru kafe ada di Instagram @bilik.kucing."
+          />
         ) : null}
-      </div>
 
-      {featured ? (
-        <article className="mt-6 grid gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
-          {featured.cover_image_url ? (
-            <Link to={`/artikel/${featured.slug}`} className="block overflow-hidden rounded-[var(--radius-card)]">
+        {featured ? (
+          <article className="group relative grid items-center gap-x-12 gap-y-5 md:grid-cols-[1.3fr_1fr]">
+            {featured.cover_image_url ? (
               <img
                 src={featured.cover_image_url}
-                alt={featured.title}
-                className="aspect-video w-full object-cover transition-transform duration-500 hover:scale-[1.02]"
+                onError={(event) => {
+                  event.currentTarget.src = '/illustrations/maya.webp';
+                }}
+                alt=""
+                className="aspect-3/2 w-full rounded-photo object-cover"
               />
-            </Link>
-          ) : null}
-          <div>
-            <p className="text-xs font-semibold text-brown-muted">{tanggal(featured.published_at)}</p>
-            <h2 className="mt-2 text-3xl text-brown sm:text-4xl">
-              <Link to={`/artikel/${featured.slug}`} className="hover:underline decoration-tosca-mid underline-offset-4">
-                {featured.title}
-              </Link>
-            </h2>
-            <p className="mt-3 text-brown-muted">{featured.excerpt}</p>
-            <Link
-              to={`/artikel/${featured.slug}`}
-              className="mt-4 inline-block text-sm font-bold text-brown underline decoration-tosca-mid decoration-2 underline-offset-4"
-            >
-              Baca artikel
-            </Link>
-          </div>
-        </article>
-      ) : null}
-
-      {rest.length > 0 ? (
-        <div className="mt-12 grid gap-x-8 gap-y-8 sm:grid-cols-2">
-          {rest.map((article) => (
-            <article key={article.id} className="border-t border-brown/15 pt-5">
-              <p className="text-xs font-semibold text-brown-muted">{tanggal(article.published_at)}</p>
-              <h2 className="mt-1.5 text-2xl text-brown">
-                <Link to={`/artikel/${article.slug}`} className="hover:underline decoration-tosca-mid underline-offset-4">
-                  {article.title}
+            ) : (
+              <div className="grid aspect-3/2 place-items-center rounded-photo bg-green">
+                <img src="/illustrations/maya.webp" alt="" className="h-3/5 w-auto" />
+              </div>
+            )}
+            <div>
+              <p className="text-sm text-mute">{tanggal(featured.published_at)}</p>
+              <h2 className="mt-2 text-3xl leading-[1.12] text-ink lg:text-[2.75rem]">
+                <Link
+                  to={`/artikel/${featured.slug}`}
+                  className="underline-offset-4 after:absolute after:inset-0 group-hover:underline"
+                >
+                  {featured.title}
                 </Link>
               </h2>
-              <p className="mt-2 text-sm leading-relaxed text-brown-muted">{article.excerpt}</p>
-            </article>
-          ))}
-        </div>
-      ) : null}
+              <p className="mt-3 leading-relaxed text-body lg:text-lg">{featured.excerpt}</p>
+            </div>
+          </article>
+        ) : null}
+
+        {rest.length > 0 ? (
+          <ul className="mt-14 border-b border-line">
+            {rest.map((article) => (
+              <li
+                key={article.id}
+                className="group relative grid gap-x-12 gap-y-1.5 border-t border-line py-6 md:grid-cols-[1fr_1.1fr_auto] md:items-baseline"
+              >
+                <h2 className="text-2xl leading-snug text-ink">
+                  <Link
+                    to={`/artikel/${article.slug}`}
+                    className="underline-offset-4 after:absolute after:inset-0 group-hover:underline"
+                  >
+                    {article.title}
+                  </Link>
+                </h2>
+                <p className="leading-relaxed text-body">{article.excerpt}</p>
+                <p className="text-sm whitespace-nowrap text-mute">
+                  {tanggal(article.published_at)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
     </div>
   );
 }

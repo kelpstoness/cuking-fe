@@ -5,8 +5,14 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useAuth } from '@/features/auth/AuthContext';
 import { isMockMode } from '@/lib/api';
+import { usePageMeta } from '@/lib/usePageMeta';
+import { safeNextPath } from '@/lib/safeNextPath';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Field';
+import { FormError, Input } from '@/components/ui/Field';
+import { GoogleButton } from '@/features/auth/GoogleButton';
+import { AuthCard, MockNote } from '@/features/auth/AuthCard';
+import { authLink } from '@/features/auth/styles';
+import { ApiError } from '@/types/api';
 
 const schema = z.object({
   email: z.string().email('Format email belum benar.'),
@@ -20,45 +26,52 @@ export function LoginPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [error, setError] = useState<string | null>(null);
+
+  usePageMeta(
+    'Masuk, Bilik Kucing',
+    'Masuk ke akun Bilik Kucing untuk mengajukan adopsi dan memeriksa status pengajuan.',
+    { index: false },
+  );
+
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: { email: '', password: '' } });
+  } = useForm<FormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: { email: '', password: '' },
+  });
 
   const onSubmit = async (values: FormValues) => {
     setError(null);
     try {
       const user = await login(values.email, values.password);
-      const next = params.get('lanjut');
-      navigate(next ?? (user.role === 'adopter' ? '/akun' : '/admin'), { replace: true });
-    } catch {
+      const fallback = user.role === 'admin' ? '/admin' : '/akun';
+      navigate(safeNextPath(params.get('lanjut'), fallback), { replace: true });
+    } catch (cause) {
+      // 403 dari BE berarti kata sandinya benar, tapi email belum diverifikasi.
+      if (cause instanceof ApiError && cause.status === 403) {
+        navigate(`/verifikasi-email?email=${encodeURIComponent(values.email)}`);
+        return;
+      }
       setError('Email atau kata sandi tidak cocok.');
     }
   };
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-2 lg:items-center">
-      <div>
-        <h1 className="text-4xl text-brown sm:text-5xl">Masuk ke akunmu</h1>
-        <p className="mt-3 text-brown-muted">
-          Akun dipakai untuk mengajukan adopsi dan memantau status pengajuannya. Pengelola kafe memakai
-          halaman masuk yang sama.
-        </p>
-        {isMockMode ? (
-          <div className="mt-6 rounded-[var(--radius-field)] border border-brown/20 bg-paper px-4 py-3 text-xs text-brown-muted">
-            <p className="font-semibold text-brown">Mode data contoh</p>
-            <p className="mt-1">Admin: admin@bilikkucing.test / admin123</p>
-            <p>Pengunjung: adopter@bilikkucing.test / adopter123</p>
-          </div>
-        ) : null}
-      </div>
-
-      <form onSubmit={handleSubmit(onSubmit)} className="card-flat flex flex-col gap-5 p-6" noValidate>
+    <AuthCard
+      cat="petsy"
+      title="Masuk"
+      description="Untuk mengajukan adopsi, memantau statusnya, dan mengatur reservasi."
+    >
+      <form
+        onSubmit={(event) => void handleSubmit(onSubmit)(event)}
+        className="mt-6 grid gap-5"
+        noValidate
+      >
         <Input
           label="Email"
           type="email"
-          required
           autoComplete="email"
           error={errors.email?.message}
           {...register('email')}
@@ -66,26 +79,33 @@ export function LoginPage() {
         <Input
           label="Kata sandi"
           type="password"
-          required
           autoComplete="current-password"
           error={errors.password?.message}
           {...register('password')}
         />
-        {error ? (
-          <p role="alert" className="text-sm font-semibold text-clay-deep">
-            {error}
-          </p>
-        ) : null}
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Memeriksa akun' : 'Masuk'}
+        <FormError>{error}</FormError>
+        <Button type="submit" size="lg" busy={isSubmitting}>
+          Masuk
         </Button>
-        <p className="text-sm text-brown-muted">
+      </form>
+      <GoogleButton />
+      <div className="mt-5 flex flex-wrap justify-between gap-x-6 gap-y-3 text-[15px] text-body">
+        <Link to="/lupa-password" className={authLink}>
+          Lupa kata sandi?
+        </Link>
+        <p>
           Belum punya akun?{' '}
-          <Link to="/daftar" className="font-semibold text-brown underline underline-offset-4">
-            Daftar di sini
+          <Link to={{ pathname: '/daftar', search: params.toString() }} className={authLink}>
+            Daftar
           </Link>
         </p>
-      </form>
-    </div>
+      </div>
+      {isMockMode ? (
+        <MockNote>
+          Mode data contoh. Admin: admin@bilikkucing.test, admin123. Pengunjung:
+          adopter@bilikkucing.test, adopter123.
+        </MockNote>
+      ) : null}
+    </AuthCard>
   );
 }

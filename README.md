@@ -1,6 +1,6 @@
 # cuking-fe
 
-frontend website Bilik Kucing: katalog kucing rescue, kuis kecocokan, pengajuan adopsi, menu, promo, artikel, dan panel admin untuk pengelola kafe.
+frontend website Bilik Kucing: galeri kucing rescue, screening kecocokan, pengajuan adopsi, reservasi meja, menu, promo, artikel, dan panel admin untuk pengelola kafe.
 
 [![React](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
@@ -14,8 +14,8 @@ frontend website Bilik Kucing: katalog kucing rescue, kuis kecocokan, pengajuan 
 
 frontend untuk capstone Asah 2026 tim A26-CS044, UMKM Bilik Kucing (cat cafe & eatery, Kukusan, Beji, Depok). dua sisi dalam satu aplikasi:
 
-- publik: beranda, katalog kucing dengan filter dan status, profil kucing, kuis kecocokan 6 langkah, hasil saran 3 kucing dengan skor, form pengajuan adopsi, menu dan promo, artikel, halaman tentang dan ulasan.
-- admin: ringkasan antrean pengajuan, kelola kucing, tinjau pengajuan dan ubah status, kelola menu, promo, artikel, ulasan, pengaturan situs.
+- publik: beranda, galeri kucing dengan filter dan status, profil kucing, reservasi meja dan cek status, akun dengan verifikasi email, screening 6 langkah, hasil saran 3 kucing dengan skor, form pengajuan adopsi, menu dan promo, artikel, halaman tentang dan ulasan.
+- admin: ringkasan antrean pengajuan, kelola kucing, tinjau pengajuan dan ubah status, reservasi, shelter, pengguna, basis pengetahuan chatbot, log keamanan, kelola menu, promo, artikel, ulasan, pengaturan situs.
 
 backend ada di repo terpisah `cuking-be` dan tidak disentuh dari sini.
 
@@ -49,13 +49,13 @@ mode default `VITE_API_MODE=mock`, jadi aplikasi jalan tanpa backend. akun conto
 
 | folder | isi |
 | --- | --- |
-| `src/features/` | halaman per domain: home, cats, quiz, adoption, menu, articles, about, auth, account, admin |
-| `src/components/ui/` | primitif: button, field, dialog, toast, pagination, stepper, ikon |
+| `src/features/` | halaman per domain: home, cats, quiz, adoption, reservation, menu, articles, about, auth, account, admin |
+| `src/components/ui/` | primitif: button, field, dialog, toast, pagination, saringan, status |
 | `src/components/layout/` | header publik, footer, sidebar admin |
 | `src/lib/api/` | klien HTTP, pemilih mode mock atau live |
 | `src/mocks/` | data awal dan API tiruan dengan penyimpanan lokal |
 | `src/types/` | tipe domain mengikuti `Bilik Kucing.sql` |
-| `public/` | font merek, logo, foto kucing dan kafe |
+| `public/` | font merek, logo, foto kucing dan kafe, ilustrasi maskot |
 | `docs/` | catatan produk, kontrak API, desain, data, alur kerja, QA |
 
 ## mode data
@@ -67,7 +67,7 @@ mode default `VITE_API_MODE=mock`, jadi aplikasi jalan tanpa backend. akun conto
 
 - `docs/produk.md`: masalah, pengguna, alur, peta halaman
 - `docs/kontrak-api.md`: bentuk respons BE, endpoint, pemetaan ke skema
-- `docs/desain.md`: sumber warna dan huruf, token, keputusan desain
+- `docs/desain.md`: sumber warna dan huruf, token, ilustrasi, gerak, keputusan desain
 - `docs/data-awal.md`: asal data contoh dan mana yang masih contoh
 - `docs/kerja-dev.md`: branch, commit, PR, env
 - `docs/qa.md`: hasil uji, temuan, dan batasan

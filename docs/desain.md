@@ -2,70 +2,53 @@
 
 ## sumber arah
 
-`Design Guide Bilik Kucing (Digital 2024)` dari materi brand UMKM, ditambah post profil kucing dan menuboard resmi. semua warna, huruf, dan bentuk diambil dari situ, bukan dari selera default.
+file Figma `F5cwwiZMZDHn1pGmIP9b3H`: halaman Home, Components, dan Screens. token di `src/styles/index.css` mengikuti file itu. styling memakai kelas Tailwind, tanpa kelas CSS buatan sendiri selain utilitas `wrap` untuk lebar konten.
 
-## palet
+## palet 60:30:10
 
-| peran | nama | hex | dipakai untuk |
+| porsi | token | hex | dipakai untuk |
 | --- | --- | --- | --- |
-| dasar | cream | `#F4F1E5` | latar halaman |
-| permukaan | paper | `#FFFDF8` | kartu, form |
-| merek | tosca | `#9FD5C7` | tombol sekunder, badge status, blok kuis |
-| merek gelap | tosca deep | `#24564C` | tautan, fokus, aksen teks |
-| teks | brown | `#512E2D` | semua teks utama |
-| teks lembut | brown muted | `#6B5453` | keterangan sekunder |
-| aksen | orange | `#F9AF56` | label harga, status baru |
-| error | clay deep | `#8A3B3B` | pesan gagal |
+| 60 | bone, white | `#FAF8F3`, `#FFFFFF` | latar halaman dan panel |
+| 30 | green, green-dark | `#2E6B47`, `#255A3B` | kartu, tombol utama, pilihan aktif, footer |
+| 10 | tang | `#F9AF56` | pil kata di beranda, status menunggu, promo |
 
-kontrol kontras (dihitung, bukan dikira):
+pendukung: ink `#2A1A16`, body `#5A4642`, mute `#76625D` untuk teks. line `#E6DFD6` untuk pemisah. field `#8E7E78` untuk garis kontrol. mint `#D9EBDD` dan cream `#F4F1E5` untuk teks di atas hijau. leaf `#85C98E` untuk status positif. brick `#A3352A` untuk error dan hapus.
+
+hijau utama diturunkan dari hijau logo. coklat merek hanya ada di logo dan ilustrasi. warna bawaan Tailwind dimatikan, jadi kelas di luar daftar ini tidak menghasilkan apa pun.
 
 | pasangan | rasio |
 | --- | --- |
-| brown di cream | 10.44 |
-| cream di brown | 10.44 |
-| brown di tosca | 7.21 |
-| brown di orange | 6.35 |
-| tosca deep di cream | 7.39 |
-| brown muted di cream | 6.15 |
-| clay deep di cream | 7.6 |
-
-tosca dan orange tidak pernah dipakai sebagai warna teks di atas cream, karena rasionya 1.45 dan 1.64.
+| ink di bone | 15.73 |
+| body di bone | 8.28 |
+| mute di bone | 5.38 |
+| putih di green | 6.34 |
+| mint di green | 5.10 |
+| ink di tang | 8.98 |
+| ink di leaf | 8.54 |
+| putih di brick | 6.77 |
+| field di putih (garis kontrol, ambang 3) | 3.88 |
 
 ## huruf
 
-- headline: `Capuche` (dari folder brand), khusus ukuran besar: judul halaman, nama kucing, harga. tidak dipakai untuk teks panjang karena dekoratif.
-- teks: `Noto Sans` reguler dan bold, sesuai design guide.
+Bricolage Grotesque 800 untuk judul dan angka besar, Instrument Sans untuk sisanya. keduanya berlisensi OFL, satu berkas variabel di `public/fonts`.
 
-## dial
+## bentuk
 
-Reading this as: cat cafe + adoption site for Depok visitors, warm editorial language, dial ENERGY 2 / RHYTHM 2 / MOTION 1.
+foto 6 px, tombol dan input 10 px, kartu 12 px. pil hanya untuk status dan saringan. bayangan `shadow-raised` hanya untuk panel yang perlu menonjol: galeri, kartu hijau, formulir, dialog.
 
-- ENERGY 2: warna berani di dua blok besar saja (hero dan blok kuis), sisanya cream tenang.
-- RHYTHM 2: bagian berganti komposisi (dua kolom, daftar bergaris, blok warna penuh), tidak semuanya grid kartu.
-- MOTION 1: hanya hover dan transisi warna. tidak ada animasi masuk atau loop.
+## ilustrasi dan ikon
 
-## motif identitas
+kucing merek duduk di tepi panel sebagai hiasan (`alt` kosong). foto asli tetap dipakai setiap kali kucing tertentu ditampilkan. ikon memakai Phosphor (`@phosphor-icons/react`, MIT).
 
-- bingkai foto melengkung (`arch-frame`), meniru potret kucing di feed @bilik.kucing.
-- label harga berbentuk lingkaran orange seperti papan menu kafe.
-- nomor langkah dan badge status memakai pil, bukan kotak.
+## gerak
 
-## keputusan dan alasannya
+kata di judul beranda berganti tiap 2,2 detik. pembaca layar mendapat kalimat tetap. semua gerak mati saat `prefers-reduced-motion: reduce`.
 
-| keputusan | alasan |
-| --- | --- |
-| teks besar pakai Capuche | mengikuti headline treatment di design guide, langsung terasa sebagai merek kafe |
-| foto kucing dibingkai lengkung | meniru potret di post profil kucing, membedakan dari kartu katalog biasa |
-| tanpa bayangan di kartu | kartu memakai garis tipis coklat, bayangan hanya untuk panel melayang (dialog, chat) supaya elevasi punya arti |
-| ikon digambar sendiri | set ikon populer membuat semua situs terlihat sama, ikon di sini mengikuti bentuk sederhana ilustrasi kafe |
-| tidak ada mode gelap | produk konten dan foto makanan, latar terang lebih tepat. belum ada kebutuhan mode gelap |
-| aksen orange terbatas | orange hanya di harga dan status baru, supaya tetap jadi aksen |
+## beda dari Figma
 
-## aset
-
-| aset | sumber |
-| --- | --- |
-| foto kucing dan kafe | paket foto resmi Bilik Kucing (`Content/02 PHOTOS`), dipotong dan dikompres ke webp |
-| logo | `Content/03 LOGOS/logo ig.png` (wordmark) dan `logo-mark.png` (lambang tanpa teks) |
-| font | `Content/04 FONTS`: Capuche, Noto Sans |
-| menu dan harga | menuboard 2024 |
+| di Figma | di kode | alasan |
+| --- | --- | --- |
+| jam reservasi yang penuh dicoret | hanya hari libur dan jam lewat yang dicoret | cuking-be tidak punya endpoint ketersediaan meja |
+| kode dikirim admin lewat WhatsApp | pemesan yang mengirim konfirmasi ke admin | `whatsapp_confirmation_url` dari BE memang begitu arahnya |
+| screening 10 pertanyaan | 6 pertanyaan | mengikuti formulir yang ada |
+| "Gula Aren paling laris" | "Ngopi dulu" | tidak ada data penjualan |

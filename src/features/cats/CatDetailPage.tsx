@@ -1,163 +1,240 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useCat, useCats } from '@/features/cats/useCats';
 import { CatCard } from '@/features/cats/CatCard';
-import { ButtonLink } from '@/components/ui/Button';
+import { ScoreMeter } from '@/features/cats/ScoreMeter';
+import { BackLink } from '@/components/ui/BackLink';
+import { ButtonAnchor, ButtonLink } from '@/components/ui/Button';
 import { ErrorState, LoadingState } from '@/components/ui/States';
-import { CatStatusPill, TagPill } from '@/components/ui/StatusPill';
-import { ArrowLeftIcon, CheckIcon, WhatsAppIcon } from '@/components/ui/icons';
+import { StatusTag } from '@/components/ui/StatusTag';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
-import { waLink } from '@/lib/format';
+import { catPhotoThumb, onPhotoError } from '@/lib/catPhoto';
+import { usia, waLink } from '@/lib/format';
+import { usePageMeta } from '@/lib/usePageMeta';
+import { cn } from '@/lib/cn';
 
 export function CatDetailPage() {
   const { catId } = useParams();
   const cat = useCat(catId);
-  const settings = useSiteSettings();
-  const others = useCats({ status: 'Tersedia', per_page: 3, sort: 'terbaru' });
+  const [photoIndex, setPhotoIndex] = useState(0);
+  const { data: settings } = useSiteSettings();
+  const others = useCats({ status: 'Tersedia', per_page: 4, sort: 'terbaru' });
+
+  usePageMeta(
+    cat.data ? `${cat.data.name}, kucing di Bilik Kucing` : 'Profil kucing, Bilik Kucing',
+    cat.data
+      ? `${cat.data.name}, ${cat.data.age_display}, status ${cat.data.status.toLowerCase()} di Bilik Kucing, Kukusan, Beji, Depok.`
+      : undefined,
+  );
 
   if (cat.isPending) {
     return (
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <div className="wrap min-h-dvh py-12">
         <LoadingState label="Memuat profil kucing" rows={4} />
       </div>
     );
   }
 
-  if (cat.isError || !cat.data) {
+  if (cat.isError) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
+      <div className="wrap py-14">
         <ErrorState
+          headingLevel="h1"
           title="Profil kucing tidak ditemukan"
-          description="Kucing ini mungkin sudah dihapus atau alamatnya salah. Kembali ke daftar kucing untuk melihat yang lain."
+          description="Kucing ini mungkin sudah dihapus atau alamatnya salah ketik."
           onRetry={() => void cat.refetch()}
         />
-        <div className="mt-6 text-center">
-          <ButtonLink to="/kucing" variant="outline">
-            Kembali ke daftar kucing
-          </ButtonLink>
+        <div className="mt-5 text-center">
+          <BackLink to="/kucing">Galeri kucing</BackLink>
         </div>
       </div>
     );
   }
 
   const data = cat.data;
-  const photo = data.photos.find((item) => item.is_primary)?.photo_url ?? '/media/cats/tuna.webp';
+  const photo = data.photos[photoIndex]?.photo_url ?? data.photos[0]?.photo_url;
   const adoptable = data.status === 'Tersedia';
+  const copy = {
+    Tersedia: {
+      title: `Mau adopsi ${data.name}?`,
+      text: 'Kirim pengajuan dari sini. Pengelola membacanya, lalu menghubungimu lewat WhatsApp.',
+    },
+    'Dalam proses': {
+      title: `${data.name} sedang dalam proses adopsi`,
+      text: 'Sudah ada yang mengajukan dan sedang diproses pengelola. Lihat kucing lain yang masih mencari rumah.',
+    },
+    Diadopsi: {
+      title: `${data.name} sudah punya rumah`,
+      text: 'Masih ada kucing lain yang mencari rumah.',
+    },
+    'Hanya di Kafe': {
+      title: `${data.name} tinggal di kafe`,
+      text: 'Tidak dibuka untuk adopsi, tapi bisa kamu temui saat datang.',
+    },
+  }[data.status];
+  const rest = others.data?.items.filter((item) => item.id !== data.id).slice(0, 3) ?? [];
+
+  const facts = [
+    data.is_vaccinated != null
+      ? { label: 'Vaksin', value: data.is_vaccinated ? 'Sudah' : 'Belum' }
+      : null,
+    data.is_sterilized != null
+      ? { label: 'Steril', value: data.is_sterilized ? 'Sudah' : 'Belum' }
+      : null,
+    { label: 'Asal', value: data.shelter?.name ?? data.shelter_name ?? 'Bilik Kucing' },
+  ].filter((fact): fact is { label: string; value: string } => fact !== null);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <Link to="/kucing" className="inline-flex items-center gap-2 text-sm font-semibold text-brown hover:underline">
-        <ArrowLeftIcon size={16} /> Semua kucing
-      </Link>
+    <div className="wrap pt-6 pb-20 sm:pt-8 lg:pb-28">
+      <BackLink to="/kucing">Galeri kucing</BackLink>
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12">
-        <div>
-          <div className="arch-frame aspect-square w-full bg-tosca-soft sm:aspect-4/5">
-            <img src={photo} alt={`Foto ${data.name}`} className="size-full object-cover" />
+      <div className="mt-4 grid gap-x-14 gap-y-8 md:grid-cols-2 lg:grid-cols-[1.05fr_1fr]">
+        <div className="self-start md:sticky md:top-24">
+          <div className="aspect-square overflow-hidden rounded-photo bg-track lg:aspect-5/6">
+            {photo ? (
+              <img
+                src={photo}
+                alt={`Foto ${data.name}`}
+                onError={onPhotoError}
+                className="size-full object-cover"
+              />
+            ) : (
+              <span className="grid size-full place-items-center text-mute">
+                Foto belum tersedia
+              </span>
+            )}
           </div>
           {data.photos.length > 1 ? (
-            <div className="mt-3 grid grid-cols-4 gap-2">
-              {data.photos.map((item) => (
-                <img
+            <div className="mt-3 flex flex-wrap gap-2.5">
+              {data.photos.map((item, index) => (
+                <button
                   key={item.id}
-                  src={item.photo_url}
-                  alt={`Foto tambahan ${data.name}`}
-                  className="aspect-square rounded-[10px] object-cover"
-                />
+                  type="button"
+                  onClick={() => setPhotoIndex(index)}
+                  aria-label={`Foto ${index + 1} dari ${data.photos.length}`}
+                  aria-pressed={index === photoIndex}
+                  className={cn(
+                    'size-18 overflow-hidden rounded-photo border-2',
+                    index === photoIndex ? 'border-green' : 'border-transparent',
+                  )}
+                >
+                  <img
+                    src={catPhotoThumb(item.photo_url)}
+                    alt=""
+                    onError={onPhotoError}
+                    loading="lazy"
+                    className="size-full object-cover"
+                  />
+                </button>
               ))}
             </div>
           ) : null}
         </div>
 
-        <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-5xl text-brown sm:text-6xl">{data.name}</h1>
-            <CatStatusPill status={data.status} />
-          </div>
-
-          <p className="mt-2 text-brown-muted">
-            {data.gender} · {data.age_display}
-            {data.shelter ? ` · ${data.shelter.name}` : ''}
+        <div className="lg:pt-4">
+          <StatusTag status={data.status} />
+          <h1 className="mt-4 text-5xl leading-none text-ink sm:text-6xl lg:text-7xl">
+            {data.name}
+          </h1>
+          <p className="mt-4 text-lg text-body">
+            {data.gender},{' '}
+            {usia(data.age_months)
+              ? `${data.age_category} ${usia(data.age_months)}`
+              : data.age_display}
           </p>
-
-          <div className="mt-4 flex flex-wrap gap-2">
-            {data.personality_tags.map((tag) => (
-              <TagPill key={tag}>{tag}</TagPill>
-            ))}
-          </div>
-
-          {!adoptable ? (
-            <p className="mt-5 rounded-[var(--radius-field)] border border-brown/20 bg-sand px-4 py-3 text-sm text-brown">
-              {data.status === 'Diadopsi'
-                ? `${data.name} sudah punya rumah. Masih ada kucing lain yang sedang mencari rumah.`
-                : `${data.name} tinggal permanen di kafe dan belum dibuka untuk adopsi.`}{' '}
-              <Link to="/kucing?status=Tersedia" className="font-semibold underline underline-offset-4">
-                Lihat kucing yang bisa diadopsi
-              </Link>
-            </p>
+          {data.personality_tags.length > 0 ? (
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {data.personality_tags.map((tag) => (
+                <li key={tag} className="rounded-photo bg-track px-2.5 py-1 text-sm text-body">
+                  {tag}
+                </li>
+              ))}
+            </ul>
           ) : null}
 
-          <dl className="mt-7 grid grid-cols-2 gap-4 border-y border-brown/15 py-5 text-sm sm:grid-cols-3">
-            <div>
-              <dt className="text-brown-muted">Vaksin</dt>
-              <dd className="mt-0.5 flex items-center gap-1.5 font-semibold text-brown">
-                {data.is_vaccinated ? <CheckIcon size={16} /> : null}
-                {data.is_vaccinated ? 'Sudah' : 'Belum'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-brown-muted">Steril</dt>
-              <dd className="mt-0.5 flex items-center gap-1.5 font-semibold text-brown">
-                {data.is_sterilized ? <CheckIcon size={16} /> : null}
-                {data.is_sterilized ? 'Sudah' : 'Belum'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-brown-muted">Energi</dt>
-              <dd className="mt-0.5 font-semibold text-brown">{data.energy_score} dari 5</dd>
-            </div>
+          <div className="mt-6 flex flex-wrap gap-x-8 gap-y-2">
+            <ScoreMeter label="Ramah" score={data.sociability_score} />
+            {data.energy_level ? (
+              <p className="flex items-center gap-2.5 text-[13px] text-mute">
+                <span>Energi</span>
+                <span className="font-semibold text-body">{data.energy_level}</span>
+              </p>
+            ) : (
+              <ScoreMeter label="Energi" score={data.energy_score} />
+            )}
+          </div>
+
+          <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-line py-5 text-[15px] sm:grid-cols-[auto_auto_1fr] sm:gap-x-10">
+            {facts.map((fact) => (
+              <div key={fact.label} className="last:col-span-2 sm:last:col-span-1">
+                <dt className="text-mute">{fact.label}</dt>
+                <dd className="mt-0.5 font-semibold">{fact.value}</dd>
+              </div>
+            ))}
           </dl>
 
-          <section className="mt-7">
-            <h2 className="text-2xl text-brown">Cerita rescue</h2>
-            <p className="mt-2 text-[0.95rem] leading-relaxed text-brown">{data.story}</p>
-          </section>
-
+          {data.story ? (
+            <section className="mt-7">
+              <h2 className="text-2xl text-ink">Cerita {data.name}</h2>
+              <p className="mt-2.5 leading-[1.75] text-body">{data.story}</p>
+            </section>
+          ) : null}
           {data.health_notes ? (
             <section className="mt-6">
-              <h2 className="text-2xl text-brown">Catatan kesehatan</h2>
-              <p className="mt-2 text-[0.95rem] leading-relaxed text-brown">{data.health_notes}</p>
+              <h2 className="text-2xl text-ink">Kesehatan</h2>
+              <p className="mt-2.5 leading-[1.75] text-body">{data.health_notes}</p>
             </section>
           ) : null}
 
-          <div className="mt-8 flex flex-wrap gap-3">
-            {adoptable ? <ButtonLink to={`/adopsi/${data.id}`}>Ajukan adopsi {data.name}</ButtonLink> : null}
-            {settings.data ? (
-              <a
-                href={waLink(
-                  settings.data.whatsapp_number,
-                  `Halo Bilik Kucing, saya mau tanya soal ${data.name}.`,
-                )}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-field)] border border-brown/25 px-4 text-sm font-semibold text-brown hover:bg-paper"
-              >
-                <WhatsAppIcon size={18} /> Tanya soal {data.name}
-              </a>
-            ) : null}
+          <div className="mt-8 rounded-card bg-green p-5 text-mint sm:p-7">
+            <h2 className="text-2xl text-cream">{copy.title}</h2>
+            <p className="mt-2 leading-relaxed">{copy.text}</p>
+            <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+              {adoptable ? (
+                <ButtonLink to={`/adopsi/${data.id}`} variant="light">
+                  Ajukan adopsi
+                </ButtonLink>
+              ) : data.status === 'Diadopsi' || data.status === 'Dalam proses' ? (
+                <ButtonLink to="/kucing?status=Tersedia" variant="light">
+                  Lihat yang bisa diadopsi
+                </ButtonLink>
+              ) : (
+                <ButtonLink to="/reservasi" variant="light">
+                  Reservasi meja
+                </ButtonLink>
+              )}
+              {settings ? (
+                <ButtonAnchor
+                  href={waLink(
+                    settings.whatsapp_number,
+                    `Halo Bilik Kucing, saya mau tanya soal ${data.name}.`,
+                  )}
+                  variant="ghost"
+                  className="text-white"
+                >
+                  Tanya lewat WhatsApp
+                </ButtonAnchor>
+              ) : null}
+            </div>
           </div>
         </div>
       </div>
 
-      {others.data && others.data.items.length > 0 ? (
-        <section className="mt-16">
-          <h2 className="text-3xl text-brown sm:text-4xl">Kucing lain yang bisa diadopsi</h2>
-          <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {others.data.items
-              .filter((item) => item.id !== data.id)
-              .slice(0, 3)
-              .map((item) => (
-                <CatCard key={item.id} cat={item} />
-              ))}
+      {rest.length > 0 ? (
+        <section className="mt-20 lg:mt-28">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h2 className="text-3xl text-ink sm:text-4xl">Yang juga mencari rumah</h2>
+            <Link
+              to="/kucing?status=Tersedia"
+              className="inline-flex min-h-11 items-center font-semibold text-green underline underline-offset-4"
+            >
+              Lihat semua
+            </Link>
+          </div>
+          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {rest.map((item) => (
+              <CatCard key={item.id} cat={item} />
+            ))}
           </div>
         </section>
       ) : null}

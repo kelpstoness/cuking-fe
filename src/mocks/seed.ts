@@ -4,12 +4,16 @@ import type {
   Cat,
   CatPhoto,
   Feedback,
+  Knowledge,
   Menu,
   Promo,
+  Reservation,
+  SecurityLog,
   Shelter,
   SiteSettings,
   User,
 } from '@/types/domain';
+import { localDate } from '@/lib/format';
 
 /**
  * Data awal untuk mode mock.
@@ -21,8 +25,7 @@ import type {
  */
 
 const now = new Date('2026-11-20T09:00:00+07:00');
-const iso = (daysAgo = 0) =>
-  new Date(now.getTime() - daysAgo * 24 * 60 * 60 * 1000).toISOString();
+const iso = (daysAgo = 0) => new Date(now.getTime() - daysAgo * 24 * 60 * 60 * 1000).toISOString();
 
 export const shelterSeed: Shelter = {
   id: 'shl-01',
@@ -33,6 +36,29 @@ export const shelterSeed: Shelter = {
   contact_info: 'WhatsApp 0899 0819 994',
   is_active: true,
 };
+
+/** Dua mitra dari seed cuking-be. Fotonya tautan luar, jadi dikosongkan di mode contoh. */
+export const sheltersSeed: Shelter[] = [
+  shelterSeed,
+  {
+    id: 'shl-02',
+    name: 'Rumah Singgah Kucing Bandung',
+    story:
+      'Didirikan sejak 2019, Rumah Singgah Kucing Bandung merawat lebih dari 80 kucing jalanan yang diselamatkan dari kondisi terlantar dan memberikan perawatan medis lengkap sebelum siap diadopsi.',
+    photo_url: null,
+    contact_info: '0812-2233-4455 / @rumahsinggahkucing.bdg',
+    is_active: true,
+  },
+  {
+    id: 'shl-03',
+    name: 'PawFriends Rescue Jakarta',
+    story:
+      'Komunitas penyelamat kucing domestik dan ras campuran di Jakarta Selatan yang fokus pada sterilisasi, vaksinasi, dan program adopsi bertanggung jawab bersama Bilik Kucing.',
+    photo_url: null,
+    contact_info: '0813-8899-7766 / @pawfriends.jkt',
+    is_active: true,
+  },
+];
 
 const photo = (catId: string, url: string): CatPhoto => ({
   id: `ph-${catId}`,
@@ -54,7 +80,8 @@ export const catSeed: Cat[] = [
     story:
       'Tuna adalah salah satu kucing pertama yang direscue pemilik Bilik Kucing. Dia ditemukan saat masih berusia 3 bulan di tengah jalan raya dengan wajah penuh jamur. Karena energinya banyak, Tuna dilatih beberapa trik: lompat, high-five, dan datang saat dipanggil. Setelah steril dia jadi lebih santai, beratnya 5 kg, dan sekarang lebih suka dipangku orang favoritnya.',
     personality_tags: ['Ramah', 'Manja', 'Rakus'],
-    health_notes: 'Sudah vaksin dan steril. Porsi makan perlu dijaga karena berat badannya mudah naik.',
+    health_notes:
+      'Sudah vaksin dan steril. Porsi makan perlu dijaga karena berat badannya mudah naik.',
     status: 'Hanya di Kafe',
     is_vaccinated: true,
     is_sterilized: true,
@@ -339,8 +366,7 @@ export const articleSeed: Article[] = [
     title: 'Menu mana yang paling sering dipesan di kafe',
     slug: 'menu-paling-sering-dipesan',
     cover_image_url: '/media/menu/drink-3.webp',
-    excerpt:
-      'Dari papan menu: tiga minuman dan dua makanan yang paling sering keluar dari dapur.',
+    excerpt: 'Dari papan menu: tiga minuman dan dua makanan yang paling sering keluar dari dapur.',
     content:
       'Papan menu Bilik Kucing berisi kopi signature, espresso, teh dan minuman buah, makanan, serta snack dan dessert.\n\nUntuk minuman, Gula Aren dan Caramel Macchiato paling sering dipesan. Keduanya 18 ribu. Kalau kamu tidak minum kopi, Lemon Mojito dan Lychee Iced Tea jadi pilihan yang sering diambil pengunjung sore.\n\nUntuk makanan, Mac n Cheese dan Spaghetti Carbonara yang paling banyak keluar. Porsinya cukup untuk satu orang, dan biasanya dipesan berpasangan dengan Churros yang harganya 8 ribu.\n\nSemua topping, mulai whipcream, ice cream, caramel, sampai grass jelly, harganya 4 ribu.\n\nMenu bisa berubah. Kalau kamu datang untuk menu tertentu, tanya dulu lewat WhatsApp sebelum berangkat.',
     status: 'Terbit',
@@ -377,6 +403,7 @@ export const userSeed: User[] = [
     city_or_address: 'Kukusan, Beji, Depok',
     avatar_url: null,
     role: 'admin',
+    is_email_verified: true,
     is_simulated: false,
     created_at: iso(300),
   },
@@ -387,7 +414,8 @@ export const userSeed: User[] = [
     whatsapp_number: '6281234567890',
     city_or_address: 'Depok',
     avatar_url: null,
-    role: 'adopter',
+    role: 'user',
+    is_email_verified: true,
     is_simulated: true,
     created_at: iso(30),
   },
@@ -448,11 +476,160 @@ export const settingsSeed: SiteSettings = {
     'Cat cafe dan eatery di Kukusan, Beji, Depok. Ngopi, main dengan kucing, atau cari kucing yang cocok buat diadopsi.',
   hero_image_url: '/media/cafe/hero-people.webp',
   address: 'Jl. K.H.M. Usman No.80A, Kukusan, Beji, Depok',
-  opening_hours: 'Selasa sampai Minggu, Senin tutup',
+  opening_hours: 'Selasa sampai Minggu, 12.00 sampai 21.00, Senin tutup',
   whatsapp_number: '628990819994',
   instagram_handle: '@bilik.kucing',
   default_meta_title: 'Bilik Kucing, cat cafe dan program adopsi di Depok',
   default_meta_description:
     'Menu, jam buka, profil kucing, dan program adopsi Bilik Kucing di Kukusan, Beji, Depok.',
   updated_at: iso(4),
+};
+
+/** Tanggal relatif terhadap hari ini supaya daftar admin selalu ada isinya. */
+const hariKe = (offset: number) => {
+  const date = new Date();
+  date.setDate(date.getDate() + offset);
+  return localDate(date);
+};
+
+const reservationRow = (
+  row: Pick<
+    Reservation,
+    | 'id'
+    | 'reservation_code'
+    | 'customer_name'
+    | 'whatsapp_number'
+    | 'reservation_date'
+    | 'reservation_time'
+    | 'guest_count'
+    | 'table_area'
+    | 'status'
+  > &
+    Partial<Reservation>,
+): Reservation => ({
+  user_id: null,
+  customer_email: null,
+  special_requests: null,
+  table_number: null,
+  admin_notes: null,
+  created_at: new Date().toISOString(),
+  updated_at: new Date().toISOString(),
+  ...row,
+});
+
+export const reservationSeed = (): Reservation[] => [
+  reservationRow({
+    id: 'rsv-01',
+    reservation_code: `RSV-${new Date().getFullYear()}-0001`,
+    customer_name: 'Nadia Putri',
+    whatsapp_number: '6281299887766',
+    customer_email: 'nadia.putri@example.com',
+    reservation_date: hariKe(0),
+    reservation_time: '14:00',
+    guest_count: 3,
+    table_area: 'Catroom Area',
+    special_requests: 'Mohon dekat area kucing yang ramah',
+    status: 'Menunggu Konfirmasi',
+  }),
+  reservationRow({
+    id: 'rsv-02',
+    reservation_code: `RSV-${new Date().getFullYear()}-0002`,
+    customer_name: 'Bima Pratama',
+    whatsapp_number: '6281355443322',
+    reservation_date: hariKe(0),
+    reservation_time: '16:30',
+    guest_count: 2,
+    table_area: 'Indoor',
+    status: 'Dikonfirmasi',
+    table_number: 'Meja 04',
+    admin_notes: 'Sudah dikonfirmasi via WhatsApp',
+  }),
+  reservationRow({
+    id: 'rsv-03',
+    reservation_code: `RSV-${new Date().getFullYear()}-0003`,
+    user_id: 'usr-adopter',
+    customer_name: 'Pemohon Simulasi',
+    whatsapp_number: '6281234567890',
+    reservation_date: hariKe(2),
+    reservation_time: '13:00',
+    guest_count: 4,
+    table_area: 'Catroom Area',
+    status: 'Menunggu Konfirmasi',
+  }),
+];
+
+export const knowledgeSeed: Knowledge[] = [
+  {
+    id: 'kb-01',
+    title: 'Peraturan Masuk Catroom Bilik Kucing',
+    category: 'Aturan Kafe',
+    content:
+      'Pengunjung yang masuk ke area Catroom Bilik Kucing wajib melepas alas kaki (tersedia kaus kaki/sandal khusus), mencuci tangan atau menggunakan hand sanitizer, dilarang menggunakan flash kamera saat memotret kucing, dilarang menggendong kucing secara paksa atau membangunkan kucing yang sedang tidur, serta dilarang memberi makanan manusia kepada kucing.',
+    tags: ['catroom', 'aturan', 'pengunjung', 'anak-anak'],
+    is_active: true,
+    created_at: iso(20),
+    updated_at: iso(3),
+  },
+  {
+    id: 'kb-02',
+    title: 'Alur & Syarat Adopsi Kucing di Bilik Kucing',
+    category: 'Panduan Adopsi',
+    content:
+      'Calon adopter wajib login dan mengisi kuesioner preferensi untuk melihat rekomendasi kucing yang paling cocok. Setelah tiket adopsi terbentuk, calon adopter mengonfirmasi jadwal wawancara offline bersama admin melalui WhatsApp.',
+    tags: ['adopsi', 'syarat', 'wawancara'],
+    is_active: true,
+    created_at: iso(20),
+    updated_at: iso(1),
+  },
+];
+
+/** IP memakai rentang dokumentasi (RFC 5737), bukan alamat sungguhan. */
+export const securityLogSeed = (): SecurityLog[] => {
+  const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
+  return [
+    {
+      timestamp: at(12),
+      level: 'error',
+      event: 'SUSPICIOUS_PROBE',
+      ip: '203.0.113.24',
+      method: 'GET',
+      url: '/.env',
+      status: 404,
+      strikes_15m: 6,
+      message: 'Probe for sensitive .env file',
+    },
+    {
+      timestamp: at(13),
+      level: 'warn',
+      event: 'SUSPICIOUS_PROBE',
+      ip: '203.0.113.24',
+      method: 'GET',
+      url: '/wp-admin',
+      status: 404,
+      strikes_15m: 2,
+      message: 'CMS/Admin scanner probe',
+    },
+    {
+      timestamp: at(42),
+      level: 'warn',
+      event: 'AUTH_FAILED',
+      ip: '198.51.100.7',
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      status: 401,
+      strikes_15m: 1,
+      message: 'Invalid email or password',
+    },
+    {
+      timestamp: at(96),
+      level: 'warn',
+      event: 'ACCESS_FORBIDDEN',
+      ip: '192.0.2.88',
+      method: 'GET',
+      url: '/api/v1/users',
+      status: 403,
+      strikes_15m: 1,
+      message: 'Access forbidden',
+    },
+  ];
 };
