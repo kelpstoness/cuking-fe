@@ -12,7 +12,7 @@ import { ErrorState, LoadingState } from '@/components/ui/States';
 import { hariTanggal, jamSingkat, nomorLokal, tanggal, waLink } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { TICKET_TRANSITIONS } from '@/types/domain';
-import type { AdoptionApplication, ApplicationStatus } from '@/types/domain';
+import type { AdoptionApplication, ApplicationStatus, ScreeningSummary } from '@/types/domain';
 
 const mockStatuses: ApplicationStatus[] = [
   'Baru',
@@ -140,6 +140,45 @@ function StatusForm({ row }: { row: AdoptionApplication }) {
   );
 }
 
+const yaTidak = (value: boolean | null, yes: string, no: string) =>
+  value === null ? '-' : value ? yes : no;
+
+/** Jawaban screening pemohon, supaya alasan di balik flag terbaca tanpa menebak. */
+function ScreeningAnswers({ screening }: { screening: ScreeningSummary | null }) {
+  if (!screening) {
+    return (
+      <p className="mt-5 text-[15px] text-body">Pemohon mengajukan tanpa mengisi screening.</p>
+    );
+  }
+  const answers: [string, string][] = [
+    ['Tempat tinggal', screening.housing_type ?? '-'],
+    ['Area perawatan', screening.care_location.join(', ') || '-'],
+    ['Kucing di rumah', screening.existing_cat_count ?? '-'],
+    ['Anak kecil di rumah', yaTidak(screening.has_children, 'Ada', 'Tidak ada')],
+    [
+      'Pengalaman merawat kucing',
+      yaTidak(screening.cat_experience, 'Sudah pernah', 'Belum pernah'),
+    ],
+    [
+      'Rumah kosong per hari',
+      screening.daily_alone_hours ? `${screening.daily_alone_hours} jam` : '-',
+    ],
+  ];
+  return (
+    <section className="mt-5">
+      <h2 className="text-base font-semibold">Jawaban screening</h2>
+      <dl className="mt-3 grid gap-x-8 gap-y-3 text-[15px] sm:grid-cols-2">
+        {answers.map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-sm text-mute">{label}</dt>
+            <dd className="mt-0.5 font-semibold">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
 /** Penilaian otomatis dari cuking-be. Bahan wawancara, bukan keputusan. */
 function RiskPanel({ row }: { row: AdoptionApplication }) {
   const reasons = [...(row.red_flag_reasons ?? [])].sort((a, b) =>
@@ -264,6 +303,7 @@ export function AdminApplicationDetailPage() {
         <Panel>
           <StatusTag status={row.status} />
           {live && row.risk_level ? <RiskPanel row={row} /> : null}
+          {live ? <ScreeningAnswers screening={row.screening ?? null} /> : null}
           <dl className="mt-5 grid gap-x-8 gap-y-4 text-[15px] sm:grid-cols-2">
             {facts.map(([label, value]) => (
               <div key={label}>
