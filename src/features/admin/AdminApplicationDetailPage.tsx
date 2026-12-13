@@ -1,169 +1,258 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from '@/lib/api';
-import { PageHeader } from '@/features/admin/AdminUI';
+import { api, isMockMode } from '@/lib/api';
+import { PageHeader, Panel } from '@/features/admin/AdminUI';
 import { useToast } from '@/components/ui/Toast';
-import { useSiteSettings } from '@/features/site/useSiteSettings';
-import { ApplicationStatusLabel } from '@/components/ui/StatusPill';
-import { Button } from '@/components/ui/Button';
-import { Select, Textarea } from '@/components/ui/Field';
+import { StatusTag } from '@/components/ui/StatusTag';
+import { Button, ButtonAnchor, ButtonLink } from '@/components/ui/Button';
+import { FormError, Input, Select, Textarea } from '@/components/ui/Field';
+import { ApiError } from '@/types/api';
 import { ErrorState, LoadingState } from '@/components/ui/States';
-import { tanggal, waLink } from '@/lib/format';
-import { WhatsAppIcon } from '@/components/ui/icons';
-import type { ApplicationStatus } from '@/types/domain';
+import { nomorLokal, tanggal, waLink } from '@/lib/format';
+import { TICKET_TRANSITIONS } from '@/types/domain';
+import type { AdoptionApplication, ApplicationStatus } from '@/types/domain';
 
-const statuses: ApplicationStatus[] = ['Baru', 'Ditinjau', 'Diterima', 'Ditolak', 'Dikembalikan'];
+const mockStatuses: ApplicationStatus[] = [
+  'Baru',
+  'Ditinjau',
+  'Diterima',
+  'Ditolak',
+  'Dikembalikan',
+];
+
+function StatusForm({ row }: { row: AdoptionApplication }) {
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const next = isMockMode
+    ? mockStatuses.filter((item) => item !== row.status)
+    : (TICKET_TRANSITIONS[row.status] ?? []);
+  const [status, setStatus] = useState<ApplicationStatus>(row.status);
+  const [notes, setNotes] = useState(row.admin_notes ?? '');
+  const [reason, setReason] = useState(row.return_reason ?? '');
+  const [date, setDate] = useState(
+    row.scheduled_interview_date ?? row.proposed_interview_date ?? '',
+  );
+  const [time, setTime] = useState(
+    (row.scheduled_interview_time ?? row.proposed_interview_time ?? '').slice(0, 5),
+  );
+  const [error, setError] = useState<string | null>(null);
+
+  const changed = status !== row.status;
+  const scheduling = changed && status === 'Jadwal Wawancara Disepakati';
+  const returning = changed && status === 'Dikembalikan';
+
+  const update = useMutation({
+    mutationFn: () =>
+      api.applications.updateStatus(row.id, {
+        status,
+        admin_notes: notes,
+        return_reason: returning ? reason : undefined,
+        scheduled_interview_date: scheduling ? date : undefined,
+        scheduled_interview_time: scheduling ? time : undefined,
+      }),
+    onSuccess: () => {
+      toast.show('Status pengajuan diperbarui.');
+      void queryClient.invalidateQueries({ queryKey: ['applications'] });
+      void queryClient.invalidateQueries({ queryKey: ['application', row.id] });
+    },
+    onError: (cause) =>
+      setError(cause instanceof ApiError ? `Gagal: ${cause.message}` : 'Status gagal diperbarui.'),
+  });
+
+  if (next.length === 0) {
+    return (
+      <Panel title="Keputusan" className="xl:sticky xl:top-6">
+        <p className="leading-relaxed text-body">
+          Tiket berstatus {row.status} sudah selesai dan tidak bisa diubah lagi.
+        </p>
+      </Panel>
+    );
+  }
+
+  return (
+    <Panel title="Keputusan" className="xl:sticky xl:top-6">
+      <form
+        className="grid gap-5"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (status === row.status) return setError('Pilih status berikutnya dulu.');
+          if (returning && reason.trim().length === 0) {
+            return setError('Tulis alasan kucing dikembalikan.');
+          }
+          if (scheduling && (!date || !time)) return setError('Isi tanggal dan jam wawancara.');
+          setError(null);
+          update.mutate();
+        }}
+      >
+        <Select
+          label="Ubah status ke"
+          hint={`Sekarang: ${row.status}. Pemohon melihat status ini di halaman akun.`}
+          value={status}
+          onChange={(event) => setStatus(event.target.value as ApplicationStatus)}
+        >
+          <option value={row.status} disabled>
+            Pilih status berikutnya
+          </option>
+          {next.map((item) => (
+            <option key={item}>{item}</option>
+          ))}
+        </Select>
+        {scheduling ? (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              label="Tanggal wawancara"
+              type="date"
+              value={date}
+              onChange={(event) => setDate(event.target.value)}
+            />
+            <Input
+              label="Jam wawancara"
+              type="time"
+              value={time}
+              onChange={(event) => setTime(event.target.value)}
+            />
+          </div>
+        ) : null}
+        {returning ? (
+          <Textarea
+            label="Alasan dikembalikan"
+            required
+            hint="Wajib diisi. Dipakai tim data untuk membaca pola pengembalian."
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+          />
+        ) : null}
+        <Textarea
+          label="Catatan untuk tim"
+          hint="Tidak dikirim ke pemohon."
+          value={notes}
+          onChange={(event) => setNotes(event.target.value)}
+        />
+        <FormError>{error}</FormError>
+        <Button type="submit" busy={update.isPending}>
+          Simpan keputusan
+        </Button>
+      </form>
+    </Panel>
+  );
+}
 
 export function AdminApplicationDetailPage() {
   const { id } = useParams();
-  const toast = useToast();
-  const queryClient = useQueryClient();
-  const settings = useSiteSettings();
-
   const application = useQuery({
     queryKey: ['application', id],
     queryFn: () => api.applications.get(id as string),
     enabled: Boolean(id),
   });
 
-  const [status, setStatus] = useState<ApplicationStatus>('Ditinjau');
-  const [notes, setNotes] = useState('');
-
-  const update = useMutation({
-    mutationFn: () => api.applications.updateStatus(id as string, status, notes),
-    onSuccess: () => {
-      toast.show('Status pengajuan diperbarui.');
-      void queryClient.invalidateQueries({ queryKey: ['applications'] });
-      void queryClient.invalidateQueries({ queryKey: ['application', id] });
-    },
-    onError: () => toast.show('Gagal memperbarui status.', 'gagal'),
-  });
-
   if (application.isPending) return <LoadingState label="Memuat pengajuan" rows={4} />;
-  if (application.isError || !application.data) {
-    return <ErrorState description="Pengajuan tidak bisa dimuat." onRetry={() => void application.refetch()} />;
+  if (application.isError) {
+    return (
+      <ErrorState
+        description="Pengajuan tidak bisa dimuat."
+        onRetry={() => void application.refetch()}
+      />
+    );
   }
 
   const row = application.data;
+  const live = row.source === 'live';
+  const facts = live
+    ? [
+        ['WhatsApp', nomorLokal(row.whatsapp_number)],
+        ['Kota atau alamat', row.city_or_address],
+        ['Pekerjaan', row.occupation ?? '-'],
+        ['Siap biaya perawatan', row.financial_readiness ?? '-'],
+        ['Kucing lain sudah steril', row.existing_cats_sterilized ?? '-'],
+        ['Kesiapan', row.readiness_level ?? '-'],
+        [
+          'Usulan jadwal wawancara',
+          row.proposed_interview_date
+            ? `${row.proposed_interview_date} ${row.proposed_interview_time ?? ''}`.trim()
+            : '-',
+        ],
+        [
+          'Jadwal disepakati',
+          row.scheduled_interview_date
+            ? `${row.scheduled_interview_date} ${(row.scheduled_interview_time ?? '').slice(0, 5)}`.trim()
+            : '-',
+        ],
+        [
+          'Skor screening',
+          row.ai_match_score === null
+            ? 'Tidak mengisi'
+            : `${Math.round(row.ai_match_score)} dari 100`,
+        ],
+        ['Kode tiket', row.ticket_code ?? '-'],
+        ...(row.return_reason ? [['Alasan dikembalikan', row.return_reason]] : []),
+      ]
+    : [
+        ['WhatsApp', nomorLokal(row.whatsapp_number)],
+        ['Kota atau alamat', row.city_or_address],
+        ['Rencana tempat tinggal', row.question_3_answer],
+        [
+          'Skor screening',
+          row.ai_match_score === null
+            ? 'Tidak mengisi'
+            : `${Math.round(row.ai_match_score)} dari 100`,
+        ],
+        ['Persetujuan data', row.is_consent_agreed ? 'Setuju' : 'Belum setuju'],
+        ['Jenis data', row.is_simulated ? 'Simulasi' : 'Asli'],
+      ];
 
   return (
     <div>
       <PageHeader
-        title={`Pengajuan ${row.cat_name}`}
-        description={`Masuk ${tanggal(row.created_at)} dari ${row.city_or_address}`}
+        title={`${row.applicant_name} untuk ${row.cat_name}`}
+        description={`Masuk ${tanggal(row.created_at)}`}
         action={
-          <Link to="/admin/pengajuan" className="text-sm font-semibold text-ink underline underline-offset-4">
+          <ButtonLink to="/admin/pengajuan" variant="secondary">
             Semua pengajuan
-          </Link>
+          </ButtonLink>
         }
       />
 
-      <div className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
-        <div className="card-flat p-5">
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-2xl text-ink">{row.applicant_name}</h2>
-            <ApplicationStatusLabel status={row.status} />
-            {row.is_simulated ? (
-              <span className="rounded-[2px] bg-ink/10 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-ink-muted">
-                Data simulasi
-              </span>
-            ) : null}
-          </div>
-
-          <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
-            <div>
-              <dt className="text-ink-muted">WhatsApp</dt>
-              <dd className="font-semibold text-ink">{row.whatsapp_number}</dd>
-            </div>
-            <div>
-              <dt className="text-ink-muted">Kota atau alamat</dt>
-              <dd className="font-semibold text-ink">{row.city_or_address}</dd>
-            </div>
-            <div>
-              <dt className="text-ink-muted">Rencana tempat tinggal</dt>
-              <dd className="font-semibold text-ink">{row.question_3_answer}</dd>
-            </div>
-            <div>
-              <dt className="text-ink-muted">Hasil saringan</dt>
-              <dd className="font-semibold text-ink">
-                {row.ai_match_score === null ? 'Tidak ada' : row.ai_match_score.toFixed(1)}
-              </dd>
-            </div>
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <Panel>
+          <StatusTag status={row.status} />
+          <dl className="mt-5 grid gap-x-8 gap-y-4 text-[15px] sm:grid-cols-2">
+            {facts.map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-sm text-mute">{label}</dt>
+                <dd className="mt-0.5 font-semibold">{value}</dd>
+              </div>
+            ))}
           </dl>
-
-          <div className="mt-5">
-            <h3 className="text-lg text-ink">Cerita pemohon</h3>
-            <p className="mt-1 text-sm leading-relaxed text-ink">{row.question_4_answer ?? '-'}</p>
-          </div>
-
-          <div className="mt-5">
-            <h3 className="text-lg text-ink">Persetujuan data</h3>
-            <p className="mt-1 text-sm text-ink">
-              {row.is_consent_agreed ? 'Pemohon setuju datanya dipakai untuk peninjauan.' : 'Belum ada persetujuan.'}
-            </p>
-          </div>
-
-          {row.admin_notes ? (
-            <div className="mt-5 rounded-[var(--radius-field)] bg-sand px-4 py-3">
-              <p className="text-xs font-bold uppercase tracking-wide text-ink-muted">Catatan admin</p>
-              <p className="mt-1 text-sm text-ink">{row.admin_notes}</p>
-            </div>
+          <h2 className="mt-7 text-xl">{live ? 'Alasan adopsi' : 'Rutinitas dan pengalaman'}</h2>
+          <p className="mt-2 max-w-2xl leading-relaxed text-body">
+            {(live ? row.adoption_reason : row.question_4_answer) ?? 'Tidak diisi.'}
+          </p>
+          {live && row.admin_notes ? (
+            <>
+              <h2 className="mt-6 text-xl">Catatan pengelola</h2>
+              <p className="mt-2 max-w-2xl leading-relaxed text-body">{row.admin_notes}</p>
+            </>
           ) : null}
-
-          <div className="mt-6 flex flex-wrap gap-3">
-            {settings.data ? (
-              <a
-                href={waLink(row.whatsapp_number, `Halo ${row.applicant_name}, kami dari Bilik Kucing soal pengajuan adopsi ${row.cat_name}.`)}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-field)] bg-ink px-4 text-sm font-semibold text-cream"
-              >
-                <WhatsAppIcon size={18} /> Hubungi pemohon
-              </a>
-            ) : null}
+          <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line pt-5">
+            <ButtonAnchor
+              href={waLink(
+                row.whatsapp_number,
+                `Halo ${row.applicant_name}, kami dari Bilik Kucing soal pengajuan adopsi ${row.cat_name}.`,
+              )}
+            >
+              Hubungi lewat WhatsApp
+            </ButtonAnchor>
             <Link
               to={`/kucing/${row.cat_id}`}
-              className="inline-flex min-h-11 items-center rounded-[var(--radius-field)] border border-ink/25 px-4 text-sm font-semibold text-ink hover:bg-cream"
+              className="inline-flex min-h-11 items-center font-semibold text-green underline underline-offset-4"
             >
-              Lihat profil {row.cat_name}
+              Profil {row.cat_name}
             </Link>
           </div>
-        </div>
-
-        <div className="card-flat p-5">
-          <h2 className="text-2xl text-ink">Ubah status</h2>
-          <p className="mt-1 text-sm text-ink-muted">
-            Status langsung terlihat oleh pemohon di halaman akun.
-          </p>
-          <div className="mt-4 flex flex-col gap-4">
-            <Select
-              label="Status"
-              value={status}
-              onChange={(event) => setStatus(event.target.value as ApplicationStatus)}
-            >
-              {statuses.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </Select>
-            <Textarea
-              label="Catatan untuk tim"
-              hint="Tidak dikirim otomatis ke pemohon."
-              value={notes}
-              onChange={(event) => setNotes(event.target.value)}
-            />
-            {status === 'Dikembalikan' ? (
-              <p className="text-xs text-ink-muted">
-                Isi alasan pengembalian di catatan supaya tim data bisa memakai untuk analisis pola adopsi.
-              </p>
-            ) : null}
-            <Button onClick={() => update.mutate()} disabled={update.isPending}>
-              {update.isPending ? 'Menyimpan' : 'Simpan status'}
-            </Button>
-          </div>
-        </div>
+        </Panel>
+        <StatusForm key={row.updated_at} row={row} />
       </div>
     </div>
   );

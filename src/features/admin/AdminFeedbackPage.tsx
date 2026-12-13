@@ -1,75 +1,177 @@
-import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { StarIcon, TrashIcon } from '@phosphor-icons/react';
+import { IconButton } from '@/components/ui/Button';
+import { useToast } from '@/components/ui/Toast';
 import { api } from '@/lib/api';
-import { PageHeader } from '@/features/admin/AdminUI';
+import { ConfirmDelete, PageHeader, StatTiles, Toolbar } from '@/features/admin/AdminUI';
+import { FilterChips } from '@/components/ui/FilterChips';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
-import { StarIcon } from '@/components/ui/icons';
+import { StatusTag } from '@/components/ui/StatusTag';
 import { tanggal } from '@/lib/format';
+import type { Feedback, SentimentLabel } from '@/types/domain';
 
-const tone: Record<string, string> = {
-  Positif: 'bg-tosca text-ink',
-  Netral: 'bg-sand text-ink',
-  Negatif: 'bg-clay/25 text-clay-deep',
-};
+const sentiments: SentimentLabel[] = ['Positif', 'Netral', 'Negatif'];
 
 export function AdminFeedbackPage() {
+  const [filter, setFilter] = useState<SentimentLabel | 'semua'>('semua');
   const feedback = useQuery({ queryKey: ['feedback'], queryFn: () => api.feedback.list() });
-  const rows = feedback.data ?? [];
-  const average = rows.length ? rows.reduce((total, row) => total + row.rating, 0) / rows.length : null;
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const [target, setTarget] = useState<Feedback | null>(null);
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: ['feedback'] });
+  const setSentiment = useMutation({
+    mutationFn: ({ id, label }: { id: string; label: SentimentLabel }) =>
+      api.feedback.setSentiment(id, label),
+    onSuccess: () => {
+      toast.show('Sentimen diubah.');
+      refresh();
+    },
+    onError: () => toast.show('Sentimen gagal diubah.', 'gagal'),
+  });
+  const analyze = useMutation({
+    mutationFn: (id: string) => api.feedback.analyze(id),
+    onSuccess: () => {
+      toast.show('Sentimen dianalisis ulang.');
+      refresh();
+    },
+    onError: () => toast.show('Analisis gagal. Layanan AI mungkin sedang tidak tersedia.', 'gagal'),
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) => api.feedback.remove(id),
+    onSuccess: () => {
+      toast.show('Ulasan dihapus.');
+      setTarget(null);
+      refresh();
+    },
+    onError: () => toast.show('Ulasan gagal dihapus.', 'gagal'),
+  });
+  const all: Feedback[] = feedback.data ?? [];
+  const count = (label: SentimentLabel) =>
+    all.filter((row) => row.sentiment_label === label).length;
+  const rows = filter === 'semua' ? all : all.filter((row) => row.sentiment_label === filter);
 
   return (
     <div>
       <PageHeader
         title="Ulasan pelanggan"
-        description="Masuk dari form di halaman Tentang. Ulasan tidak ditampilkan di halaman publik."
+        description="Masuk dari formulir di halaman Tentang. Tidak ditampilkan di situs publik."
       />
 
-      {rows.length > 0 && average !== null ? (
-        <div className="mb-5 flex flex-wrap items-center gap-4 rounded-[var(--radius-card)] bg-tosca-soft px-5 py-4">
-          <p className="text-3xl text-ink tabular-nums">{average.toFixed(1)}</p>
-          <div>
-            <p className="text-sm font-semibold text-ink">Rata-rata dari {rows.length} ulasan</p>
-            <p className="text-xs text-ink-muted">
-              Positif {rows.filter((row) => row.sentiment_label === 'Positif').length} · Netral{' '}
-              {rows.filter((row) => row.sentiment_label === 'Netral').length} · Negatif{' '}
-              {rows.filter((row) => row.sentiment_label === 'Negatif').length}
-            </p>
-          </div>
-        </div>
+      {all.length > 0 ? (
+        <>
+          <StatTiles
+            items={[
+              {
+                label: 'Rata-rata',
+                value: (all.reduce((total, row) => total + row.rating, 0) / all.length)
+                  .toFixed(1)
+                  .replace('.', ','),
+                note: `Dari ${all.length} ulasan`,
+              },
+              ...sentiments.map((label) => ({ label, value: count(label) })),
+            ]}
+          />
+          <Toolbar>
+            <FilterChips<SentimentLabel | 'semua'>
+              label="Sentimen"
+              options={[
+                { value: 'semua', label: 'Semua' },
+                ...sentiments.map((value) => ({ value, label: value })),
+              ]}
+              value={filter}
+              onChange={setFilter}
+            />
+          </Toolbar>
+        </>
       ) : null}
 
-      {feedback.isPending ? <LoadingState label="Memuat ulasan" rows={3} /> : null}
-      {feedback.isError ? <ErrorState description="Ulasan gagal dimuat." onRetry={() => void feedback.refetch()} /> : null}
+      {feedback.isPending ? <LoadingState label="Memuat ulasan" /> : null}
+      {feedback.isError ? (
+        <ErrorState description="Ulasan gagal dimuat." onRetry={() => void feedback.refetch()} />
+      ) : null}
       {feedback.data && rows.length === 0 ? (
         <EmptyState
-          icon={<StarIcon size={34} />}
           title="Belum ada ulasan"
-          description="Ulasan muncul setelah pengunjung mengisi form penilaian di halaman Tentang."
+          description="Ulasan muncul setelah pengunjung mengisi penilaian di halaman Tentang."
         />
       ) : null}
 
       {rows.length > 0 ? (
-        <ul className="divide-y divide-ink/12 border-y border-ink/12">
+        <ul className="rounded-card border border-line bg-white px-5 sm:px-6">
           {rows.map((row) => (
-            <li key={row.id} className="py-4">
-              <div className="flex flex-wrap items-center gap-3">
-                <p className="font-semibold text-ink">{row.customer_name}</p>
-                <span className="flex items-center gap-0.5 text-orange-deep" aria-label={`${row.rating} dari 5 bintang`}>
-                  {Array.from({ length: 5 }).map((_, index) => (
-                    <StarIcon key={index} size={14} className={index < row.rating ? '' : 'text-ink/20'} />
+            <li key={row.id} className="border-t border-line py-5 first:border-0">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <p className="font-semibold">{row.customer_name}</p>
+                <span
+                  role="img"
+                  aria-label={`${row.rating} dari 5 bintang`}
+                  className="flex text-green"
+                >
+                  {[1, 2, 3, 4, 5].map((value) => (
+                    <StarIcon
+                      key={value}
+                      size={16}
+                      weight={value <= row.rating ? 'fill' : 'regular'}
+                    />
                   ))}
                 </span>
-                {row.sentiment_label ? (
-                  <span className={`rounded-[2px] px-2 py-0.5 text-xs font-bold ${tone[row.sentiment_label]}`}>
-                    {row.sentiment_label}
-                  </span>
-                ) : null}
-                <span className="text-xs text-ink-muted">{tanggal(row.created_at)}</span>
+                {row.sentiment_label ? <StatusTag status={row.sentiment_label} /> : null}
+                <span className="text-[13px] text-mute">{tanggal(row.created_at)}</span>
               </div>
-              {row.comment ? <p className="mt-1.5 text-sm text-ink">{row.comment}</p> : null}
+              {row.comment ? (
+                <p className="mt-2 max-w-3xl leading-relaxed text-body">{row.comment}</p>
+              ) : null}
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <label className="sr-only" htmlFor={`sentimen-${row.id}`}>
+                  Sentimen ulasan {row.customer_name}
+                </label>
+                <select
+                  id={`sentimen-${row.id}`}
+                  value={row.sentiment_label ?? ''}
+                  onChange={(event) =>
+                    setSentiment.mutate({ id: row.id, label: event.target.value as SentimentLabel })
+                  }
+                  className="min-h-11 rounded-control border border-field bg-white px-3 text-sm sm:min-h-9"
+                >
+                  <option value="" disabled>
+                    Belum ada sentimen
+                  </option>
+                  {sentiments.map((label) => (
+                    <option key={label}>{label}</option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => analyze.mutate(row.id)}
+                  disabled={analyze.isPending}
+                  className="min-h-11 px-2 text-sm font-semibold text-green underline underline-offset-4 disabled:text-mute sm:min-h-9"
+                >
+                  Analisis ulang
+                </button>
+                <span className="ml-auto">
+                  <IconButton
+                    danger
+                    label={`Hapus ulasan ${row.customer_name}`}
+                    onClick={() => setTarget(row)}
+                  >
+                    <TrashIcon size={18} />
+                  </IconButton>
+                </span>
+              </div>
             </li>
           ))}
         </ul>
       ) : null}
+
+      <ConfirmDelete
+        open={Boolean(target)}
+        title={`Hapus ulasan ${target?.customer_name ?? ''}?`}
+        description="Ulasan ini hilang dari panel dan dari ringkasan rating."
+        busy={remove.isPending}
+        onCancel={() => setTarget(null)}
+        onConfirm={() => target && remove.mutate(target.id)}
+      />
     </div>
   );
 }

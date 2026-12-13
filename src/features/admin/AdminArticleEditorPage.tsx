@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import { PageHeader } from '@/features/admin/AdminUI';
+import { PageHeader, Panel } from '@/features/admin/AdminUI';
+import { ImageField } from '@/components/ui/ImageField';
 import { useToast } from '@/components/ui/Toast';
-import { Button } from '@/components/ui/Button';
-import { Input, Textarea } from '@/components/ui/Field';
+import { Button, ButtonLink } from '@/components/ui/Button';
+import { FormError, Input, Textarea } from '@/components/ui/Field';
 import { LoadingState } from '@/components/ui/States';
 
 interface Draft {
@@ -36,6 +37,7 @@ export function AdminArticleEditorPage() {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<Draft>(empty);
   const [saving, setSaving] = useState(false);
+  const [cover, setCover] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const existing = useQuery({
@@ -83,8 +85,8 @@ export function AdminArticleEditorPage() {
         meta_description: draft.meta_description || null,
         status,
       };
-      if (editing && id) await api.articles.update(id, payload);
-      else await api.articles.create(payload);
+      if (editing && id) await api.articles.update(id, payload, cover);
+      else await api.articles.create(payload, cover);
       toast.show(status === 'Terbit' ? 'Artikel diterbitkan.' : 'Draf disimpan.');
       void queryClient.invalidateQueries({ queryKey: ['articles'] });
       navigate('/admin/artikel');
@@ -103,15 +105,20 @@ export function AdminArticleEditorPage() {
         title={editing ? 'Ubah artikel' : 'Tulis artikel'}
         description="Pisahkan paragraf dengan satu baris kosong. Format tebal dan tautan belum didukung."
         action={
-          <Link to="/admin/artikel" className="text-sm font-semibold text-ink underline underline-offset-4">
-            Kembali
-          </Link>
+          <ButtonLink to="/admin/artikel" variant="secondary">
+            Semua artikel
+          </ButtonLink>
         }
       />
 
-      <div className="grid gap-5 lg:grid-cols-[1.4fr_0.6fr]">
-        <div className="card-flat flex flex-col gap-4 p-5">
-          <Input label="Judul" required value={draft.title} onChange={(event) => set('title', event.target.value)} />
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <Panel className="grid gap-5">
+          <Input
+            label="Judul"
+            required
+            value={draft.title}
+            onChange={(event) => set('title', event.target.value)}
+          />
           <Textarea
             label="Isi artikel"
             rows={16}
@@ -120,9 +127,9 @@ export function AdminArticleEditorPage() {
             onChange={(event) => set('content', event.target.value)}
             hint="Tulis dengan bahasa sehari-hari. Hindari klaim angka tanpa sumber."
           />
-        </div>
+        </Panel>
 
-        <div className="card-flat flex flex-col gap-4 p-5">
+        <Panel className="grid gap-5">
           <Input
             label="Slug"
             hint="Kosongkan untuk dibuat otomatis dari judul."
@@ -137,10 +144,12 @@ export function AdminArticleEditorPage() {
             onChange={(event) => set('excerpt', event.target.value)}
             hint="Satu dua baris untuk daftar artikel."
           />
-          <Input
-            label="URL gambar sampul"
-            value={draft.cover_image_url}
-            onChange={(event) => set('cover_image_url', event.target.value)}
+          <ImageField
+            label="Gambar sampul"
+            url={draft.cover_image_url}
+            onUrlChange={(url) => set('cover_image_url', url)}
+            file={cover}
+            onFileChange={setCover}
           />
           <Input
             label="Meta title"
@@ -156,21 +165,17 @@ export function AdminArticleEditorPage() {
             onChange={(event) => set('meta_description', event.target.value)}
           />
 
-          {error ? (
-            <p role="alert" className="text-sm font-semibold text-clay-deep">
-              {error}
-            </p>
-          ) : null}
+          <FormError>{error}</FormError>
 
-          <div className="flex flex-col gap-2">
-            <Button onClick={() => void save('Terbit')} disabled={saving}>
-              {saving ? 'Menyimpan' : 'Terbitkan'}
+          <div className="grid gap-2.5">
+            <Button onClick={() => void save('Terbit')} busy={saving}>
+              Terbitkan
             </Button>
-            <Button variant="link" onClick={() => void save('Draf')} disabled={saving}>
+            <Button variant="secondary" onClick={() => void save('Draf')} disabled={saving}>
               Simpan sebagai draf
             </Button>
           </div>
-        </div>
+        </Panel>
       </div>
     </div>
   );

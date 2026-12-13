@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
-import { CloseIcon } from '@/components/ui/icons';
+import { XIcon } from '@phosphor-icons/react';
 import { cn } from '@/lib/cn';
 
 interface DialogProps {
@@ -8,25 +8,43 @@ interface DialogProps {
   onClose: () => void;
   title: string;
   description?: string;
-  children: ReactNode;
+  children?: ReactNode;
   footer?: ReactNode;
   size?: 'sm' | 'md';
 }
 
-export function Dialog({ open, onClose, title, description, children, footer, size = 'sm' }: DialogProps) {
+export function Dialog({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+  footer,
+  size = 'sm',
+}: DialogProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const lastFocused = useRef<Element | null>(null);
+  const onCloseRef = useRef(onClose);
+
+  // Pemanggil sering memberi fungsi baru di tiap render. Kalau onClose jadi
+  // dependensi efek di bawah, fokus melompat ke awal setiap kali mengetik.
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
 
   useEffect(() => {
     if (!open) return;
     lastFocused.current = document.activeElement;
     const panel = panelRef.current;
-    panel?.querySelector<HTMLElement>('button, [href], input, select, textarea')?.focus();
+    (
+      panel?.querySelector<HTMLElement>('input, select, textarea') ??
+      panel?.querySelector<HTMLElement>('button, [href]')
+    )?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.stopPropagation();
-        onClose();
+        onCloseRef.current();
       }
       if (event.key === 'Tab' && panel) {
         const focusable = panel.querySelectorAll<HTMLElement>(
@@ -54,25 +72,20 @@ export function Dialog({ open, onClose, title, description, children, footer, si
       document.body.style.overflow = overflow;
       (lastFocused.current as HTMLElement | null)?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6">
-      <div
-        className="absolute inset-0 bg-ink/45"
-        onClick={onClose}
-        aria-hidden="true"
-      />
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
+      <div className="absolute inset-0 bg-ink/55" onClick={onClose} aria-hidden />
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="dialog-title"
         className={cn(
-          'relative w-full bg-paper p-6 shadow-[0_18px_50px_-20px_rgba(81,46,45,0.45)]',
-          'rounded-t-[24px] sm:rounded-[var(--radius-card)]',
+          'relative max-h-[92dvh] w-full overflow-y-auto rounded-t-card bg-white p-5 shadow-raised sm:rounded-card sm:p-7',
           size === 'sm' ? 'sm:max-w-md' : 'sm:max-w-2xl',
         )}
       >
@@ -81,19 +94,21 @@ export function Dialog({ open, onClose, title, description, children, footer, si
             <h2 id="dialog-title" className="text-2xl text-ink">
               {title}
             </h2>
-            {description ? <p className="mt-1 text-sm text-ink-muted">{description}</p> : null}
+            {description ? (
+              <p className="mt-2 text-[15px] leading-relaxed text-body">{description}</p>
+            ) : null}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup dialog"
-            className="-mr-1 -mt-1 grid size-11 place-items-center rounded-full text-ink hover:bg-sand"
+            className="-mt-1.5 -mr-2 grid size-11 shrink-0 place-items-center rounded-lg text-body hover:bg-track"
           >
-            <CloseIcon size={18} />
+            <XIcon size={18} />
           </button>
         </div>
-        <div className="mt-4 text-sm text-ink">{children}</div>
-        {footer ? <div className="mt-6 flex flex-wrap justify-end gap-2">{footer}</div> : null}
+        {children ? <div className="mt-5">{children}</div> : null}
+        {footer ? <div className="mt-6 flex flex-wrap justify-end gap-2.5">{footer}</div> : null}
       </div>
     </div>
   );

@@ -13,6 +13,8 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (!id.includes('node_modules')) return undefined;
+          // Ikon ikut halaman yang memakainya, bukan chunk react yang dimuat semua orang.
+          if (id.includes('@phosphor-icons')) return undefined;
           if (id.includes('react-router')) return 'router';
           if (id.includes('@tanstack')) return 'query';
           if (id.includes('zod') || id.includes('react-hook-form') || id.includes('@hookform')) {

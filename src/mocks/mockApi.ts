@@ -7,6 +7,9 @@ import type {
   CatDraft,
   ChatMessage,
   Feedback,
+  Knowledge,
+  KnowledgeDraft,
+  LatestScreening,
   MenuDraft,
   PromoDraft,
   Menu,
@@ -14,25 +17,37 @@ import type {
   PreferenceResult,
   Promo,
   Recommendation,
+  Reservation,
+  ReservationDraft,
+  ReservationQuery,
+  ReservationUpdate,
+  SecurityLog,
+  SecuritySummary,
+  Shelter,
+  ShelterDraft,
+  SentimentLabel,
+  TicketUpdate,
   SiteSettings,
   User,
+  UserDraft,
 } from '@/types/domain';
-import type {
-  AdoptionApplicationPayload,
-  UserPreferencePayload,
-} from '@/types/domain';
+import type { AdoptionApplicationPayload, UserPreferencePayload } from '@/types/domain';
 import { ApiError } from '@/types/api';
 import {
   applicationSeed,
   articleSeed,
   catSeed,
   feedbackSeed,
+  knowledgeSeed,
   menuSeed,
   promoSeed,
+  reservationSeed,
+  securityLogSeed,
   settingsSeed,
-  shelterSeed,
+  sheltersSeed,
   userSeed,
 } from '@/mocks/seed';
+import { hariTanggal, jamSingkat, waLink } from '@/lib/format';
 
 /* ------------------------------------------------------------------ */
 /* Penyimpanan                                                         */
@@ -46,11 +61,18 @@ interface MockState {
   applications: AdoptionApplication[];
   feedback: Feedback[];
   settings: SiteSettings;
+  shelters: Shelter[];
+  reservations: Reservation[];
+  knowledge: Knowledge[];
   users: (User & { password: string })[];
   session: string | null;
 }
 
-const STORAGE_KEY = 'cuking-mock-v1';
+// Naik ke v2 karena peran 'adopter' berganti nama jadi 'user' seperti di cuking-be.
+const STORAGE_KEY = 'cuking-mock-v2';
+
+/** Mode contoh tidak mengirim email, jadi kodenya tetap dan ditampilkan di layar. */
+export const MOCK_OTP = '481027';
 
 const freshState = (): MockState => ({
   cats: structuredClone(catSeed),
@@ -60,6 +82,9 @@ const freshState = (): MockState => ({
   applications: structuredClone(applicationSeed),
   feedback: structuredClone(feedbackSeed),
   settings: structuredClone(settingsSeed),
+  shelters: structuredClone(sheltersSeed),
+  reservations: reservationSeed(),
+  knowledge: structuredClone(knowledgeSeed),
   users: [
     ...structuredClone(userSeed).map((u) => ({
       ...u,
@@ -97,6 +122,13 @@ export function resetMockData() {
 /* Utilitas                                                            */
 /* ------------------------------------------------------------------ */
 
+/** Mode contoh tidak mengunggah berkas. Gambar hanya tampil selama tab terbuka. */
+const fileUrl = (file?: File | null) => (file ? URL.createObjectURL(file) : undefined);
+
+const onlyLive = (): never => {
+  throw new ApiError('Impor berkas hanya tersedia saat situs memakai data asli.', 400);
+};
+
 const wait = (ms = 320) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const uid = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 9)}`;
@@ -119,7 +151,7 @@ const slugify = (value: string) =>
 
 const withShelter = (cat: Cat): Cat => ({
   ...cat,
-  shelter: cat.shelter_id ? shelterSeed : null,
+  shelter: state.shelters.find((row) => row.id === cat.shelter_id) ?? null,
 });
 
 const currentUser = () => {
@@ -136,56 +168,60 @@ const publicUser = (user: User & { password: string }): User => {
 /* Kuis kecocokan (contoh aturan skor)                                 */
 /* ------------------------------------------------------------------ */
 
-const energyFromFreeTime: Record<string, number> = {
-  'Kurang dari 2 jam': 2,
-  '2 sampai 4 jam': 3,
-  'Lebih dari 4 jam': 4,
-};
-
-const socialFromExperience: Record<string, number> = {
-  'Belum pernah': 3,
-  'Pernah dengan kucing keluarga': 4,
-  'Pernah merawat sendiri': 5,
-};
-
 function scoreCat(cat: Cat, prefs: UserPreferencePayload) {
   let score = 58;
   const reasons: string[] = [];
 
-  const overlap = cat.personality_tags.filter((tag) => prefs.preferred_traits.includes(tag));
-  score += overlap.length * 9;
-  if (overlap.length > 0) {
-    reasons.push(`punya sifat ${overlap.join(' dan ').toLowerCase()} yang kamu cari`);
+  const friendlyGap = Math.abs((cat.sociability_score ?? 3) - prefs.pref_friendly);
+  score += friendlyGap <= 1 ? 8 : friendlyGap >= 3 ? -6 : 2;
+  if (friendlyGap <= 1) {
+    reasons.push(`keramahannya ${cat.sociability_score} dari 5 mendekati yang kamu cari`);
   }
 
-  const targetEnergy = energyFromFreeTime[prefs.daily_free_time] ?? 3;
-  const energyGap = Math.abs(cat.energy_score - targetEnergy);
-  score += energyGap === 0 ? 8 : energyGap === 1 ? 3 : -7;
-  if (energyGap === 0) {
-    reasons.push(`energinya ${cat.energy_score} dari 5 pas dengan waktu luangmu`);
-  } else if (energyGap === 1) {
-    reasons.push(`energinya ${cat.energy_score} dari 5 masih dekat dengan rutinitasmu`);
+  const targetEnergy = prefs.pref_energy === 2 ? 4 : 2;
+  const energyGap = Math.abs((cat.energy_score ?? 3) - targetEnergy);
+  score += energyGap === 0 ? 8 : energyGap === 1 ? 3 : -5;
+  if (energyGap <= 1) {
+    reasons.push(`energinya ${cat.energy_score} dari 5 pas dengan ritme rumahmu`);
   }
 
-  const targetSocial = socialFromExperience[prefs.cat_experience] ?? 3;
-  if (cat.sociability_score >= targetSocial) {
-    score += 5;
-    reasons.push(`sosialisasinya ${cat.sociability_score} dari 5 cocok untuk pengalamanmu`);
+  if (prefs.pref_gender !== 'Tidak Ada') {
+    score += cat.gender === prefs.pref_gender ? 6 : -8;
+  }
+
+  if (prefs.pref_age !== 'Tidak Ada') {
+    score += cat.age_category === prefs.pref_age ? 6 : -4;
+  }
+
+  if (prefs.cat_experience === 1 || (cat.sociability_score ?? 3) <= 3) {
+    score += 4;
   } else {
-    score -= 4;
-    reasons.push(`sosialisasinya ${cat.sociability_score} dari 5 perlu penyesuaian di awal`);
+    score -= 3;
+    reasons.push('sosialisasinya tinggi, perlu waktu adaptasi kalau baru pertama pelihara');
   }
 
-  if (prefs.allergy_status !== 'Tidak ada yang alergi' && !cat.is_hypoallergenic) {
-    score -= 8;
+  if (prefs.has_children === 1) {
+    if (cat.personality_tags.includes('Pemalu')) score -= 8;
+    if (cat.personality_tags.includes('Ramah')) {
+      score += 4;
+      reasons.push('sifatnya ramah untuk rumah dengan anak');
+    }
   }
 
-  if (prefs.family_permission !== 'Sudah dapat izin') {
+  if (
+    (prefs.housing_type === 'Kost' || prefs.housing_type === 'Apartemen') &&
+    (cat.energy_score ?? 3) >= 4
+  ) {
     score -= 6;
   }
 
-  if (prefs.living_condition === 'Kos atau apartemen kecil' && cat.energy_score >= 4) {
+  if (cat.personality_tags.includes('Soliter') && prefs.existing_cat_count !== '0') {
     score -= 6;
+  }
+
+  if (prefs.daily_alone_hours === '>8' && (cat.sociability_score ?? 3) >= 4) {
+    score -= 5;
+    reasons.push('butuh teman main, sementara rumah cukup lama kosong');
   }
 
   const finalScore = Math.max(41, Math.min(97, Math.round(score * 10) / 10));
@@ -223,16 +259,16 @@ const chatKnowledge = () => {
     {
       keys: ['adopsi', 'adopt', 'ambil kucing', 'syarat'],
       answer:
-        'Alurnya: isi kuis kecocokan, lihat hasil saran, lalu ajukan adopsi di profil kucing. Pengajuan ditinjau pengelola lewat WhatsApp dan bisa diterima atau ditolak.',
+        'Alurnya: isi screening, lihat hasil saran, lalu ajukan adopsi di profil kucing. Pengajuan ditinjau pengelola lewat WhatsApp dan bisa diterima atau ditolak.',
     },
     {
       keys: ['reservasi', 'booking', 'meja', 'datang'],
-      answer: `Reservasi meja lewat WhatsApp ${state.settings.whatsapp_number}. Sebutkan tanggal, jam, dan jumlah orang.`,
+      answer:
+        'Pesan meja di halaman Reservasi: pilih tanggal, jam, dan jumlah tamu. Setelah terkirim kamu dapat kode, lalu konfirmasi ke admin lewat WhatsApp.',
     },
     {
       keys: ['bayar', 'pembayaran', 'cash', 'qris'],
-      answer:
-        'Pembayaran di kafe langsung di kasir. Website ini tidak memproses pembayaran.',
+      answer: 'Pembayaran di kafe langsung di kasir. Website ini tidak memproses pembayaran.',
     },
     {
       keys: ['kucing', 'profil', 'siapa saja'],
@@ -260,6 +296,7 @@ export const mockApi = {
       if (!user || user.password !== password) {
         throw new ApiError('Email atau kata sandi salah.', 401);
       }
+      if (!user.is_email_verified) throw new ApiError('Email belum diverifikasi.', 403);
       state.session = user.id;
       save();
       return { user: publicUser(user), token: `mock.${user.id}` };
@@ -277,15 +314,39 @@ export const mockApi = {
         whatsapp_number: null,
         city_or_address: null,
         avatar_url: null,
-        role: 'adopter' as const,
+        role: 'user' as const,
+        is_email_verified: false,
         is_simulated: false,
         created_at: nowIso(),
         password: payload.password,
       };
       state.users.push(user);
-      state.session = user.id;
       save();
-      return { user: publicUser(user), token: `mock.${user.id}` };
+      return { user: publicUser(user), requires_verification: true };
+    },
+
+    async verifyEmail(email: string, otp: string) {
+      await wait(360);
+      const user = state.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
+      if (!user || otp !== MOCK_OTP) throw new ApiError('Kode salah atau kedaluwarsa.', 400);
+      user.is_email_verified = true;
+      save();
+    },
+
+    async resendVerification(_email: string) {
+      await wait(300);
+    },
+
+    async forgotPassword(_email: string) {
+      await wait(360);
+    },
+
+    async resetPassword(email: string, otp: string, newPassword: string) {
+      await wait(360);
+      const user = state.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
+      if (!user || otp !== MOCK_OTP) throw new ApiError('Kode salah atau kedaluwarsa.', 400);
+      user.password = newPassword;
+      save();
     },
 
     async googleLogin(idToken: string) {
@@ -305,12 +366,31 @@ export const mockApi = {
       return publicUser(user);
     },
 
-    async updateProfile(payload: Partial<Pick<User, 'full_name' | 'whatsapp_number' | 'city_or_address'>>) {
+    async updateProfile(
+      payload: Partial<Pick<User, 'full_name' | 'whatsapp_number' | 'city_or_address'>>,
+    ) {
       await wait(300);
       const user = currentUser();
       if (!user) throw new ApiError('Belum masuk.', 401);
       Object.assign(user, payload);
       save();
+      return publicUser(user);
+    },
+
+    async changePassword(oldPassword: string, newPassword: string) {
+      await wait(300);
+      const user = currentUser();
+      if (!user) throw new ApiError('Belum masuk.', 401);
+      if (user.password !== oldPassword) throw new ApiError('Kata sandi lama salah.', 400);
+      user.password = newPassword;
+      save();
+    },
+
+    async uploadAvatar(file: File) {
+      await wait(300);
+      const user = currentUser();
+      if (!user) throw new ApiError('Belum masuk.', 401);
+      user.avatar_url = fileUrl(file) ?? null;
       return publicUser(user);
     },
 
@@ -332,6 +412,11 @@ export const mockApi = {
       await wait(300);
       state.settings = { ...state.settings, ...payload, updated_at: nowIso() };
       save();
+      return structuredClone(state.settings);
+    },
+    async uploadHero(file: File) {
+      await wait(300);
+      state.settings = { ...state.settings, hero_image_url: fileUrl(file) ?? null };
       return structuredClone(state.settings);
     },
   },
@@ -384,7 +469,7 @@ export const mockApi = {
 
     async create(payload: CatDraft) {
       await wait(320);
-      const { photo_url, ...catFields } = payload;
+      const { photo_url, photo_file, ...catFields } = payload;
       const cat: Cat = {
         ...catFields,
         id: uid('cat'),
@@ -394,7 +479,7 @@ export const mockApi = {
           {
             id: uid('ph'),
             cat_id: 'pending',
-            photo_url: photo_url ?? '/media/cats/tuna.webp',
+            photo_url: fileUrl(photo_file) ?? photo_url ?? '/media/cats/tuna.webp',
             is_primary: true,
             display_order: 1,
           },
@@ -409,7 +494,16 @@ export const mockApi = {
       await wait(300);
       const index = state.cats.findIndex((cat) => cat.id === id);
       if (index < 0) throw new ApiError('Kucing tidak ditemukan.', 404);
-      state.cats[index] = { ...state.cats[index], ...payload, updated_at: nowIso() };
+      const { photo_url, photo_file, ...fields } = payload as Partial<CatDraft>;
+      const photo = fileUrl(photo_file) ?? photo_url;
+      state.cats[index] = {
+        ...state.cats[index],
+        ...fields,
+        photos: photo
+          ? [{ id: uid('ph'), cat_id: id, photo_url: photo, is_primary: true, display_order: 1 }]
+          : state.cats[index].photos,
+        updated_at: nowIso(),
+      };
       save();
       return structuredClone(state.cats[index]);
     },
@@ -454,6 +548,12 @@ export const mockApi = {
       save();
       return { ok: true };
     },
+    async template(): Promise<{ blob: Blob; name: string }> {
+      return onlyLive();
+    },
+    async importFile(_file: File): Promise<{ imported_count: number }> {
+      return onlyLive();
+    },
   },
 
   promos: {
@@ -462,15 +562,14 @@ export const mockApi = {
       if (shouldFail()) throw new ApiError('Promo gagal dimuat.', 500);
       const today = new Date().toISOString().slice(0, 10);
       return structuredClone(
-        state.promos.filter(
-          (promo) => !onlyActive || (promo.is_active && promo.end_date >= today),
-        ),
+        state.promos.filter((promo) => !onlyActive || (promo.is_active && promo.end_date >= today)),
       );
     },
-    async create(payload: PromoDraft) {
+    async create(payload: PromoDraft, file?: File | null) {
       await wait(260);
       const row: Promo = {
         ...payload,
+        image_url: fileUrl(file) ?? payload.image_url,
         id: uid('pr'),
         created_at: nowIso(),
         updated_at: nowIso(),
@@ -493,6 +592,12 @@ export const mockApi = {
       save();
       return { ok: true };
     },
+    async template(): Promise<{ blob: Blob; name: string }> {
+      return onlyLive();
+    },
+    async importFile(_file: File): Promise<{ imported_count: number }> {
+      return onlyLive();
+    },
   },
 
   articles: {
@@ -502,7 +607,7 @@ export const mockApi = {
       return structuredClone(
         state.articles
           .filter((article) => article.status === 'Terbit')
-          .sort((a, b) => (a.published_at ?? '') < (b.published_at ?? '') ? 1 : -1),
+          .sort((a, b) => ((a.published_at ?? '') < (b.published_at ?? '') ? 1 : -1)),
       );
     },
     async listAll(): Promise<Article[]> {
@@ -518,8 +623,9 @@ export const mockApi = {
       if (!found) throw new ApiError('Artikel tidak ditemukan.', 404);
       return structuredClone(found);
     },
-    async create(payload: Partial<Article> & Pick<Article, 'title' | 'content'>) {
+    async create(input: Partial<Article> & Pick<Article, 'title' | 'content'>, file?: File | null) {
       await wait(300);
+      const payload = file ? { ...input, cover_image_url: fileUrl(file) ?? null } : input;
       const row: Article = {
         id: uid('ar'),
         author_id: state.session,
@@ -539,8 +645,9 @@ export const mockApi = {
       save();
       return structuredClone(row);
     },
-    async update(id: string, payload: Partial<Article>) {
+    async update(id: string, input: Partial<Article>, file?: File | null) {
       await wait(280);
+      const payload = file ? { ...input, cover_image_url: fileUrl(file) ?? null } : input;
       const index = state.articles.findIndex((row) => row.id === id);
       if (index < 0) throw new ApiError('Artikel tidak ditemukan.', 404);
       const previous = state.articles[index];
@@ -573,12 +680,31 @@ export const mockApi = {
         .sort((a, b) => b.score - a.score)
         .slice(0, 3)
         .map<Recommendation>((row, index) => ({
-          cat: row.cat,
+          id: uid('rec'),
+          cat: {
+            id: row.cat.id,
+            name: row.cat.name,
+            photo_url:
+              row.cat.photos.find((photo) => photo.is_primary)?.photo_url ??
+              row.cat.photos[0]?.photo_url ??
+              null,
+            age_category: row.cat.age_category,
+            gender: row.cat.gender,
+            status: row.cat.status,
+            weight_kg: row.cat.weight_kg ?? null,
+            friendliness_score: row.cat.sociability_score,
+            energy_level: row.cat.energy_level ?? null,
+            is_in_cafe: row.cat.is_in_cafe ?? null,
+          },
           rank_order: index + 1,
           match_score: row.score,
           match_reason: row.reason,
         }));
       return { preference_id: uid('pref'), recommendations: available };
+    },
+    async latest(): Promise<LatestScreening | null> {
+      await wait(150);
+      return null;
     },
   },
 
@@ -594,13 +720,13 @@ export const mockApi = {
         user_id: user.id,
         cat_id: cat.id,
         cat_name: cat.name,
-        preference_id: payload.preference_id ?? null,
+        preference_id: null,
         applicant_name: payload.applicant_name,
         whatsapp_number: payload.whatsapp_number,
         city_or_address: payload.city_or_address,
-        question_3_answer: payload.question_3_answer,
-        question_4_answer: payload.question_4_answer ?? null,
-        is_consent_agreed: payload.is_consent_agreed,
+        question_3_answer: payload.occupation,
+        question_4_answer: payload.adoption_reason,
+        is_consent_agreed: payload.is_commitment_agreed,
         ai_match_score: null,
         status: 'Baru',
         return_reason: null,
@@ -609,6 +735,14 @@ export const mockApi = {
         is_simulated: false,
         created_at: nowIso(),
         updated_at: nowIso(),
+        occupation: payload.occupation,
+        adoption_reason: payload.adoption_reason,
+        financial_readiness: payload.financial_readiness,
+        existing_cats_sterilized: payload.existing_cats_sterilized,
+        readiness_level: payload.readiness_level,
+        proposed_interview_date: payload.proposed_interview_date,
+        proposed_interview_time: payload.proposed_interview_time,
+        source: 'mock',
       };
       state.applications.unshift(row);
       save();
@@ -638,19 +772,32 @@ export const mockApi = {
       return structuredClone(found);
     },
 
-    async updateStatus(id: string, status: ApplicationStatus, notes?: string) {
+    async updateStatus(id: string, update: TicketUpdate) {
       await wait(300);
       const index = state.applications.findIndex((row) => row.id === id);
       if (index < 0) throw new ApiError('Pengajuan tidak ditemukan.', 404);
       state.applications[index] = {
         ...state.applications[index],
-        status,
-        admin_notes: notes ?? state.applications[index].admin_notes,
+        status: update.status,
+        admin_notes: update.admin_notes ?? state.applications[index].admin_notes,
+        return_reason: update.return_reason ?? state.applications[index].return_reason,
+        scheduled_interview_date: update.scheduled_interview_date ?? null,
+        scheduled_interview_time: update.scheduled_interview_time ?? null,
         reviewed_at: nowIso(),
         updated_at: nowIso(),
       };
       save();
       return structuredClone(state.applications[index]);
+    },
+    async cancel(id: string) {
+      await wait(260);
+      const row = state.applications.find((item) => item.id === id);
+      if (!row || row.user_id !== state.session) {
+        throw new ApiError('Pengajuan tidak ditemukan.', 404);
+      }
+      row.status = 'Dibatalkan';
+      save();
+      return structuredClone(row);
     },
   },
 
@@ -672,10 +819,312 @@ export const mockApi = {
       save();
       return structuredClone(row);
     },
+    async setSentiment(id: string, label: SentimentLabel) {
+      await wait(200);
+      const row = state.feedback.find((item) => item.id === id);
+      if (row) row.sentiment_label = label;
+      save();
+    },
+    async analyze(id: string) {
+      await wait(400);
+      const row = state.feedback.find((item) => item.id === id);
+      if (row) {
+        row.sentiment_label = row.rating >= 4 ? 'Positif' : row.rating === 3 ? 'Netral' : 'Negatif';
+      }
+      save();
+    },
+    async remove(id: string) {
+      await wait(200);
+      state.feedback = state.feedback.filter((item) => item.id !== id);
+      save();
+    },
     async list(): Promise<Feedback[]> {
       await wait(240);
       if (shouldFail()) throw new ApiError('Ulasan gagal dimuat.', 500);
       return structuredClone(state.feedback);
+    },
+  },
+
+  reservations: {
+    async create(payload: ReservationDraft): Promise<Reservation> {
+      await wait(420);
+      const suffix = Math.floor(Math.random() * 0xffff)
+        .toString(16)
+        .toUpperCase()
+        .padStart(4, '0');
+      const row: Reservation = {
+        id: uid('rsv'),
+        reservation_code: `RSV-${new Date().getFullYear()}-${suffix}`,
+        user_id: state.session,
+        customer_name: payload.customer_name,
+        whatsapp_number: payload.whatsapp_number,
+        customer_email: payload.customer_email || null,
+        reservation_date: payload.reservation_date,
+        reservation_time: payload.reservation_time,
+        guest_count: payload.guest_count,
+        table_area: payload.table_area || null,
+        special_requests: payload.special_requests || null,
+        status: 'Menunggu Konfirmasi',
+        table_number: null,
+        admin_notes: null,
+        created_at: nowIso(),
+        updated_at: nowIso(),
+      };
+      state.reservations.unshift(row);
+      save();
+      return {
+        ...row,
+        whatsapp_confirmation_url: waLink(
+          state.settings.whatsapp_number,
+          [
+            'Halo Admin Bilik Kucing! Saya ingin konfirmasi reservasi meja kafe:',
+            `• Kode Booking: ${row.reservation_code}`,
+            `• Nama: ${row.customer_name}`,
+            `• Tanggal: ${hariTanggal(row.reservation_date)}`,
+            `• Jam: ${jamSingkat(row.reservation_time)} WIB`,
+            `• Jumlah Tamu: ${row.guest_count} orang`,
+          ].join('\n'),
+        ),
+      };
+    },
+    async getByCode(code: string): Promise<Reservation> {
+      await wait(300);
+      const row = state.reservations.find(
+        (item) => item.reservation_code.toLowerCase() === code.trim().toLowerCase(),
+      );
+      if (!row) throw new ApiError('Reservasi tidak ditemukan.', 404);
+      return structuredClone(row);
+    },
+    async mine(): Promise<Reservation[]> {
+      await wait(220);
+      return structuredClone(
+        state.reservations.filter((row) => state.session && row.user_id === state.session),
+      );
+    },
+    async cancel(id: string): Promise<Reservation> {
+      await wait(260);
+      const row = state.reservations.find((item) => item.id === id);
+      if (!row || row.user_id !== state.session) {
+        throw new ApiError('Reservasi tidak ditemukan.', 404);
+      }
+      row.status = 'Dibatalkan';
+      save();
+      return structuredClone(row);
+    },
+    async list(query: ReservationQuery = {}): Promise<Paginated<Reservation>> {
+      await wait(280);
+      if (shouldFail()) throw new ApiError('Reservasi gagal dimuat.', 500);
+      const { status = 'semua', reservation_date, search = '', page = 1, limit = 10 } = query;
+      const needle = search.trim().toLowerCase();
+      const rows = state.reservations.filter(
+        (row) =>
+          (status === 'semua' || row.status === status) &&
+          (!reservation_date || row.reservation_date === reservation_date) &&
+          (!needle ||
+            [row.customer_name, row.reservation_code, row.whatsapp_number].some((value) =>
+              value.toLowerCase().includes(needle),
+            )),
+      );
+      const start = (page - 1) * limit;
+      return {
+        items: structuredClone(rows.slice(start, start + limit)),
+        total: rows.length,
+        page,
+        per_page: limit,
+      };
+    },
+    async update(id: string, payload: ReservationUpdate): Promise<Reservation> {
+      await wait(280);
+      const row = state.reservations.find((item) => item.id === id);
+      if (!row) throw new ApiError('Reservasi tidak ditemukan.', 404);
+      Object.assign(row, payload, { updated_at: nowIso() });
+      save();
+      return structuredClone(row);
+    },
+    async remove(id: string) {
+      await wait(220);
+      state.reservations = state.reservations.filter((row) => row.id !== id);
+      save();
+    },
+  },
+
+  shelters: {
+    async list(): Promise<Shelter[]> {
+      await wait(240);
+      if (shouldFail()) throw new ApiError('Shelter gagal dimuat.', 500);
+      return structuredClone(state.shelters);
+    },
+    async create(payload: ShelterDraft, file?: File | null): Promise<Shelter> {
+      await wait(280);
+      const row: Shelter = {
+        ...payload,
+        photo_url: fileUrl(file) ?? payload.photo_url ?? null,
+        id: uid('shl'),
+      };
+      state.shelters.unshift(row);
+      save();
+      return structuredClone(row);
+    },
+    async update(id: string, payload: Partial<ShelterDraft>, file?: File | null): Promise<Shelter> {
+      await wait(260);
+      const row = state.shelters.find((item) => item.id === id);
+      if (!row) throw new ApiError('Shelter tidak ditemukan.', 404);
+      Object.assign(row, payload, file ? { photo_url: fileUrl(file) } : {});
+      save();
+      return structuredClone(row);
+    },
+    async remove(id: string) {
+      await wait(220);
+      state.shelters = state.shelters.filter((row) => row.id !== id);
+      save();
+    },
+    async template() {
+      return {
+        blob: new Blob(['name,story,contact_info,is_active\n'], { type: 'text/csv' }),
+        name: 'template-shelter.csv',
+      };
+    },
+    /** Mode contoh hanya membaca CSV tanpa koma di dalam sel. BE menerima xlsx, xls, dan csv. */
+    async importFile(file: File) {
+      await wait(320);
+      if (!file.name.toLowerCase().endsWith('.csv')) {
+        throw new ApiError('Mode contoh hanya bisa membaca berkas CSV.', 400);
+      }
+      const rows = (await file.text())
+        .split(/\r?\n/)
+        .slice(1)
+        .map((line) => line.split(',').map((cell) => cell.trim()))
+        .filter(([name, story]) => name && story);
+      rows.forEach(([name, story, contact, active]) =>
+        state.shelters.unshift({
+          id: uid('shl'),
+          name,
+          story,
+          contact_info: contact || null,
+          photo_url: null,
+          is_active: active !== 'false',
+        }),
+      );
+      save();
+      return { imported_count: rows.length };
+    },
+  },
+
+  users: {
+    async list(page = 1, limit = 10): Promise<Paginated<User>> {
+      await wait(240);
+      if (shouldFail()) throw new ApiError('Pengguna gagal dimuat.', 500);
+      const start = (page - 1) * limit;
+      return {
+        items: state.users.slice(start, start + limit).map(publicUser),
+        total: state.users.length,
+        page,
+        per_page: limit,
+      };
+    },
+    async create(payload: UserDraft): Promise<User> {
+      await wait(280);
+      if (state.users.some((u) => u.email.toLowerCase() === payload.email.toLowerCase())) {
+        throw new ApiError('Email sudah terdaftar.', 409);
+      }
+      const row = {
+        id: uid('usr'),
+        full_name: payload.full_name,
+        email: payload.email,
+        role: payload.role,
+        whatsapp_number: payload.whatsapp_number || null,
+        city_or_address: payload.city_or_address || null,
+        avatar_url: null,
+        is_email_verified: true,
+        is_simulated: false,
+        created_at: nowIso(),
+        password: payload.password ?? '',
+      };
+      state.users.push(row);
+      save();
+      return publicUser(row);
+    },
+    async update(id: string, payload: Partial<UserDraft>): Promise<User> {
+      await wait(260);
+      const row = state.users.find((item) => item.id === id);
+      if (!row) throw new ApiError('Pengguna tidak ditemukan.', 404);
+      Object.assign(row, payload);
+      save();
+      return publicUser(row);
+    },
+    async remove(id: string) {
+      await wait(220);
+      state.users = state.users.filter((row) => row.id !== id);
+      save();
+    },
+  },
+
+  knowledge: {
+    async list(): Promise<Knowledge[]> {
+      await wait(240);
+      if (shouldFail()) throw new ApiError('Dokumen gagal dimuat.', 500);
+      return structuredClone(state.knowledge);
+    },
+    async create(input: KnowledgeDraft, file?: File | null): Promise<Knowledge> {
+      await wait(280);
+      const payload = file ? { ...input, content: await file.text() } : input;
+      const row = { ...payload, id: uid('kb'), created_at: nowIso(), updated_at: nowIso() };
+      state.knowledge.unshift(row);
+      save();
+      return structuredClone(row);
+    },
+    async update(
+      id: string,
+      input: Partial<KnowledgeDraft>,
+      file?: File | null,
+    ): Promise<Knowledge> {
+      await wait(260);
+      const payload = file ? { ...input, content: await file.text() } : input;
+      const row = state.knowledge.find((item) => item.id === id);
+      if (!row) throw new ApiError('Dokumen tidak ditemukan.', 404);
+      Object.assign(row, payload, { updated_at: nowIso() });
+      save();
+      return structuredClone(row);
+    },
+    async remove(id: string) {
+      await wait(220);
+      state.knowledge = state.knowledge.filter((row) => row.id !== id);
+      save();
+    },
+  },
+
+  security: {
+    async logs(query: { event?: string; ip?: string } = {}): Promise<SecurityLog[]> {
+      await wait(240);
+      if (shouldFail()) throw new ApiError('Log gagal dimuat.', 500);
+      return securityLogSeed().filter(
+        (row) => (!query.event || row.event === query.event) && (!query.ip || row.ip === query.ip),
+      );
+    },
+    async summary(): Promise<SecuritySummary> {
+      await wait(200);
+      const rows = securityLogSeed();
+      const event_counts: Record<string, number> = {};
+      const ips = new Map<string, SecuritySummary['top_ips'][number]>();
+      rows.forEach((row) => {
+        event_counts[row.event] = (event_counts[row.event] ?? 0) + 1;
+        const seen = ips.get(row.ip);
+        if (seen) seen.count += 1;
+        else {
+          ips.set(row.ip, {
+            ip: row.ip,
+            count: 1,
+            last_seen: row.timestamp,
+            last_event: row.event,
+          });
+        }
+      });
+      return {
+        total_events: rows.length,
+        alert_count: rows.filter((row) => row.level === 'error').length,
+        event_counts,
+        top_ips: [...ips.values()].sort((a, b) => b.count - a.count),
+      };
     },
   },
 

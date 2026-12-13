@@ -1,7 +1,9 @@
 export const rupiah = (value: number) =>
-  new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(
-    value,
-  );
+  new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    maximumFractionDigits: 0,
+  }).format(value);
 
 export const tanggal = (value: string | null) => {
   if (!value) return '-';
@@ -38,3 +40,47 @@ export const toParagraphs = (content: string) =>
     .split(/\n{2,}/)
     .map((paragraph) => paragraph.trim())
     .filter(Boolean);
+
+/** YYYY-MM-DD menurut jam lokal. toISOString memakai UTC dan bisa mundur sehari. */
+export const localDate = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+/** Tanggal reservasi datang sebagai YYYY-MM-DD atau ISO, tergantung driver database. */
+export const parseDateOnly = (value: string) => {
+  const [year, month, day] = value.slice(0, 10).split('-').map(Number);
+  return new Date(year, month - 1, day);
+};
+
+export const hariTanggal = (value: string) =>
+  new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(parseDateOnly(value));
+
+/** BE menyimpan "14:00" atau "14:00 WIB", situs menulisnya 14.00. */
+export const jamSingkat = (value: string) => value.replace(/\s*wib$/i, '').replace(':', '.');
+
+export const usia = (months: number | null) => {
+  if (months == null) return '';
+  if (months < 12) return `${months} bulan`;
+  const years = months / 12;
+  return `${Number.isInteger(years) ? years : years.toFixed(1).replace('.', ',')} tahun`;
+};
+
+export const nomorLokal = (value: string) =>
+  value
+    .replace(/[^0-9]/g, '')
+    .replace(/^62/, '0')
+    .replace(/(\d{4})(\d{4})(\d+)/, '$1 $2 $3');
+
+export const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
+
+export const mapsLink = (place: { cafe_name: string; address: string }) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${place.cafe_name} ${place.address}`)}`;
