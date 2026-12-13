@@ -6,6 +6,7 @@ import { ApiError } from '@/types/api';
 import { ConfirmDelete, PageHeader, Toolbar } from '@/features/admin/AdminUI';
 import { Button, IconButton } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
+import { ImageField } from '@/components/ui/ImageField';
 import { Checkbox, FormError, Input, SearchField, Switch, Textarea } from '@/components/ui/Field';
 import { FilterChips } from '@/components/ui/FilterChips';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
@@ -27,6 +28,7 @@ function ShelterForm({ shelter, onClose }: { shelter: Shelter | null; onClose: (
   const toast = useToast();
   const [draft, setDraft] = useState<ShelterDraft>(shelter ?? empty);
   const [error, setError] = useState<string | null>(null);
+  const [file, setFile] = useState<File | null>(null);
   const set = (patch: Partial<ShelterDraft>) => setDraft((prev) => ({ ...prev, ...patch }));
 
   const save = useMutation({
@@ -38,7 +40,9 @@ function ShelterForm({ shelter, onClose }: { shelter: Shelter | null; onClose: (
         photo_url: draft.photo_url || null,
         is_active: draft.is_active,
       };
-      return shelter ? api.shelters.update(shelter.id, body) : api.shelters.create(body);
+      return shelter
+        ? api.shelters.update(shelter.id, body, file)
+        : api.shelters.create(body, file);
     },
     onSuccess: () => {
       toast.show(shelter ? 'Shelter diperbarui.' : 'Shelter ditambahkan.');
@@ -57,6 +61,7 @@ function ShelterForm({ shelter, onClose }: { shelter: Shelter | null; onClose: (
     >
       <form
         className="grid gap-5"
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
           if (draft.name.trim().length < 2) return setError('Nama minimal 2 karakter.');
@@ -79,19 +84,19 @@ function ShelterForm({ shelter, onClose }: { shelter: Shelter | null; onClose: (
           value={draft.story}
           onChange={(event) => set({ story: event.target.value })}
         />
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Input
-            label="Kontak"
-            maxLength={150}
-            value={draft.contact_info ?? ''}
-            onChange={(event) => set({ contact_info: event.target.value })}
-          />
-          <Input
-            label="URL foto"
-            value={draft.photo_url ?? ''}
-            onChange={(event) => set({ photo_url: event.target.value })}
-          />
-        </div>
+        <Input
+          label="Kontak"
+          maxLength={150}
+          value={draft.contact_info ?? ''}
+          onChange={(event) => set({ contact_info: event.target.value })}
+        />
+        <ImageField
+          label="Foto shelter"
+          url={draft.photo_url ?? ''}
+          onUrlChange={(url) => set({ photo_url: url })}
+          file={file}
+          onFileChange={setFile}
+        />
         <Checkbox
           label="Shelter aktif"
           checked={draft.is_active}

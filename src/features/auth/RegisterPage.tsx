@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { api } from '@/lib/api';
+import { GoogleButton } from '@/features/auth/GoogleButton';
 import { AuthCard } from '@/features/auth/AuthCard';
 import { authLink } from '@/features/auth/styles';
 import { ApiError } from '@/types/api';
@@ -106,6 +107,7 @@ export function RegisterPage() {
           Buat akun
         </Button>
       </form>
+      <GoogleButton />
       <p className="mt-5 text-[15px] text-body">
         Sudah punya akun?{' '}
         <Link to={{ pathname: '/masuk', search: params.toString() }} className={authLink}>

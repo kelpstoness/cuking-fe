@@ -7,13 +7,14 @@ import { useToast } from '@/components/ui/Toast';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
-import { Input } from '@/components/ui/Field';
+import { FormError, Input } from '@/components/ui/Field';
 import { PageHead } from '@/components/ui/PageHead';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
-import { hariTanggal, jamSingkat, tanggal } from '@/lib/format';
+import { hariTanggal, initials, jamSingkat, tanggal } from '@/lib/format';
 import { usePageMeta } from '@/lib/usePageMeta';
 import { cn } from '@/lib/cn';
-import type { Reservation } from '@/types/domain';
+import { CANCELLABLE_TICKET } from '@/types/domain';
+import type { AdoptionApplication, Reservation } from '@/types/domain';
 
 const tabs = [
   { id: 'pengajuan', label: 'Pengajuan adopsi' },
@@ -26,6 +27,18 @@ type Tab = (typeof tabs)[number]['id'];
 const row = 'flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line py-5';
 
 function Applications() {
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const [target, setTarget] = useState<AdoptionApplication | null>(null);
+  const cancel = useMutation({
+    mutationFn: (id: string) => api.applications.cancel(id),
+    onSuccess: () => {
+      toast.show('Pengajuan dibatalkan.');
+      setTarget(null);
+      void queryClient.invalidateQueries({ queryKey: ['applications'] });
+    },
+    onError: () => toast.show('Pengajuan gagal dibatalkan.', 'gagal'),
+  });
   const applications = useQuery({
     queryKey: ['applications', 'mine'],
     queryFn: () => api.applications.mine(),
@@ -51,22 +64,64 @@ function Applications() {
   }
 
   return (
-    <ul className="border-b border-line">
-      {applications.data.map((item) => (
-        <li key={item.id} className={row}>
-          <div className="min-w-0 flex-1">
-            <Link
-              to={`/kucing/${item.cat_id}`}
-              className="font-display text-2xl font-extrabold underline-offset-4 hover:underline"
+    <>
+      <ul className="border-b border-line">
+        {applications.data.map((item) => {
+          const interview = item.scheduled_interview_date
+            ? `Wawancara ${hariTanggal(item.scheduled_interview_date)}${
+                item.scheduled_interview_time
+                  ? `, ${jamSingkat(item.scheduled_interview_time)}`
+                  : ''
+              }.`
+            : null;
+          return (
+            <li key={item.id} className={row}>
+              <div className="min-w-0 flex-1 basis-60">
+                <Link
+                  to={`/kucing/${item.cat_id}`}
+                  className="font-display text-2xl font-extrabold underline-offset-4 hover:underline"
+                >
+                  {item.cat_name}
+                </Link>
+                <p className="mt-0.5 text-[15px] text-body">
+                  Dikirim {tanggal(item.created_at)}
+                  {item.ticket_code ? `. Kode ${item.ticket_code}` : ''}
+                </p>
+                {interview ? (
+                  <p className="text-[15px] font-semibold text-ink">{interview}</p>
+                ) : null}
+              </div>
+              <StatusTag status={item.status} />
+              {CANCELLABLE_TICKET.includes(item.status) ? (
+                <Button variant="secondary" size="sm" onClick={() => setTarget(item)}>
+                  Batalkan
+                </Button>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+      <Dialog
+        open={Boolean(target)}
+        onClose={() => setTarget(null)}
+        title={`Batalkan pengajuan ${target?.cat_name ?? ''}?`}
+        description="Pengelola tidak akan memproses pengajuan ini lagi. Kamu bisa mengajukan ulang nanti."
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setTarget(null)}>
+              Kembali
+            </Button>
+            <Button
+              variant="danger"
+              busy={cancel.isPending}
+              onClick={() => target && cancel.mutate(target.id)}
             >
-              {item.cat_name}
-            </Link>
-            <p className="mt-0.5 text-[15px] text-body">Dikirim {tanggal(item.created_at)}</p>
-          </div>
-          <StatusTag status={item.status} />
-        </li>
-      ))}
-    </ul>
+              Batalkan pengajuan
+            </Button>
+          </>
+        }
+      />
+    </>
   );
 }
 
@@ -158,6 +213,115 @@ function Reservations() {
   );
 }
 
+function Avatar() {
+  const { user, uploadAvatar } = useAuth();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+
+  const pick = async (file: File | undefined) => {
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      toast.show('Foto maksimal 2 MB.', 'gagal');
+      return;
+    }
+    setBusy(true);
+    try {
+      await uploadAvatar(file);
+      toast.show('Foto profil diganti.');
+    } catch {
+      toast.show('Foto profil gagal diunggah.', 'gagal');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="flex items-center gap-4">
+      {user?.avatar_url ? (
+        <img src={user.avatar_url} alt="" className="size-16 rounded-full object-cover" />
+      ) : (
+        <span className="grid size-16 place-items-center rounded-full bg-track font-display text-xl font-extrabold">
+          {initials(user?.full_name ?? '')}
+        </span>
+      )}
+      <label className="inline-flex min-h-11 cursor-pointer items-center rounded-control border-[1.5px] border-ink bg-white px-4 text-[15px] font-semibold hover:bg-track">
+        {busy ? 'Mengunggah' : 'Ganti foto profil'}
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="sr-only"
+          disabled={busy}
+          onChange={(event) => void pick(event.target.files?.[0])}
+        />
+      </label>
+    </div>
+  );
+}
+
+function ChangePassword() {
+  const toast = useToast();
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (next.length < 6) return setError('Kata sandi baru minimal 6 karakter.');
+    if (next !== confirm) return setError('Kata sandi baru belum sama.');
+    setBusy(true);
+    setError(null);
+    try {
+      await api.auth.changePassword(current, next);
+      setCurrent('');
+      setNext('');
+      setConfirm('');
+      toast.show('Kata sandi diganti.');
+    } catch {
+      setError('Kata sandi lama salah, atau akun ini memakai login Google.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form
+      onSubmit={(event) => void submit(event)}
+      className="grid gap-5 border-t border-line pt-8"
+      noValidate
+    >
+      <h2 className="text-2xl text-ink">Ganti kata sandi</h2>
+      <Input
+        label="Kata sandi sekarang"
+        type="password"
+        autoComplete="current-password"
+        value={current}
+        onChange={(event) => setCurrent(event.target.value)}
+      />
+      <Input
+        label="Kata sandi baru"
+        type="password"
+        autoComplete="new-password"
+        hint="Minimal 6 karakter."
+        value={next}
+        onChange={(event) => setNext(event.target.value)}
+      />
+      <Input
+        label="Ulangi kata sandi baru"
+        type="password"
+        autoComplete="new-password"
+        value={confirm}
+        onChange={(event) => setConfirm(event.target.value)}
+      />
+      <FormError>{error}</FormError>
+      <Button type="submit" variant="secondary" busy={busy} className="justify-self-start">
+        Ganti kata sandi
+      </Button>
+    </form>
+  );
+}
+
 function Profile() {
   const { user, updateProfile } = useAuth();
   const toast = useToast();
@@ -184,36 +348,40 @@ function Profile() {
   };
 
   return (
-    <form onSubmit={(event) => void save(event)} className="grid max-w-xl gap-5">
-      <p className="leading-relaxed text-body">
-        Dipakai untuk mengisi formulir adopsi dan reservasi secara otomatis.
-      </p>
-      <Input
-        label="Nama lengkap"
-        value={fullName}
-        onChange={(event) => setFullName(event.target.value)}
-        autoComplete="name"
-        minLength={2}
-        required
-      />
-      <Input label="Email" value={user?.email ?? ''} disabled hint="Email tidak bisa diganti." />
-      <Input
-        label="Nomor WhatsApp"
-        value={whatsapp}
-        onChange={(event) => setWhatsapp(event.target.value)}
-        inputMode="tel"
-        autoComplete="tel"
-      />
-      <Input
-        label="Kota atau alamat"
-        value={city}
-        onChange={(event) => setCity(event.target.value)}
-        autoComplete="address-level2"
-      />
-      <Button type="submit" busy={saving} className="justify-self-start">
-        Simpan profil
-      </Button>
-    </form>
+    <div className="grid max-w-xl gap-12">
+      <Avatar />
+      <form onSubmit={(event) => void save(event)} className="grid gap-5">
+        <p className="leading-relaxed text-body">
+          Dipakai untuk mengisi formulir adopsi dan reservasi secara otomatis.
+        </p>
+        <Input
+          label="Nama lengkap"
+          value={fullName}
+          onChange={(event) => setFullName(event.target.value)}
+          autoComplete="name"
+          minLength={2}
+          required
+        />
+        <Input label="Email" value={user?.email ?? ''} disabled hint="Email tidak bisa diganti." />
+        <Input
+          label="Nomor WhatsApp"
+          value={whatsapp}
+          onChange={(event) => setWhatsapp(event.target.value)}
+          inputMode="tel"
+          autoComplete="tel"
+        />
+        <Input
+          label="Kota atau alamat"
+          value={city}
+          onChange={(event) => setCity(event.target.value)}
+          autoComplete="address-level2"
+        />
+        <Button type="submit" busy={saving} className="justify-self-start">
+          Simpan profil
+        </Button>
+      </form>
+      <ChangePassword />
+    </div>
   );
 }
 

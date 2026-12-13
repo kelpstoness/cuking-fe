@@ -33,6 +33,7 @@ const traits = [
 const statusOptions: { value: CatStatus | 'semua'; label: string }[] = [
   { value: 'semua', label: 'Semua' },
   { value: 'Tersedia', label: 'Bisa diadopsi' },
+  { value: 'Dalam proses', label: 'Dalam proses' },
   { value: 'Hanya di Kafe', label: 'Penghuni kafe' },
   { value: 'Diadopsi', label: 'Sudah diadopsi' },
 ];

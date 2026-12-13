@@ -30,6 +30,7 @@ function Editor({ doc, onClose }: { doc: Knowledge | null; onClose: () => void }
   const [active, setActive] = useState(doc?.is_active ?? true);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
 
   const done = (message: string) => {
     toast.show(message);
@@ -49,7 +50,7 @@ function Editor({ doc, onClose }: { doc: Knowledge | null; onClose: () => void }
           .filter(Boolean),
         is_active: active,
       };
-      return doc ? api.knowledge.update(doc.id, body) : api.knowledge.create(body);
+      return doc ? api.knowledge.update(doc.id, body, file) : api.knowledge.create(body, file);
     },
     onSuccess: () => done('Dokumen tersimpan.'),
     onError: () => setError('Dokumen gagal disimpan. Coba lagi.'),
@@ -64,10 +65,11 @@ function Editor({ doc, onClose }: { doc: Knowledge | null; onClose: () => void }
     <Panel title={doc ? 'Ubah dokumen' : 'Dokumen baru'} className="xl:sticky xl:top-6">
       <form
         className="grid gap-4"
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
           if (title.trim().length < 2) return setError('Judul minimal 2 karakter.');
-          if (content.trim().length < 5) return setError('Isi minimal 5 karakter.');
+          if (!file && content.trim().length < 5) return setError('Isi minimal 5 karakter.');
           setError(null);
           save.mutate();
         }}
@@ -88,14 +90,43 @@ function Editor({ doc, onClose }: { doc: Knowledge | null; onClose: () => void }
             <option key={item}>{item}</option>
           ))}
         </Select>
-        <Textarea
-          label="Isi"
-          required
-          rows={8}
-          hint="Tulis seperti menjawab pertanyaan pengunjung."
-          value={content}
-          onChange={(event) => setContent(event.target.value)}
-        />
+        {file ? (
+          <p className="rounded-control bg-track px-4 py-3 text-sm text-body">
+            Isi diambil dari berkas <strong className="font-semibold text-ink">{file.name}</strong>.{' '}
+            <button
+              type="button"
+              onClick={() => setFile(null)}
+              className="font-semibold text-brick underline underline-offset-4"
+            >
+              Batal
+            </button>
+          </p>
+        ) : (
+          <Textarea
+            label="Isi"
+            required
+            rows={8}
+            hint="Tulis seperti menjawab pertanyaan pengunjung."
+            value={content}
+            onChange={(event) => setContent(event.target.value)}
+          />
+        )}
+        <label className="text-sm text-body">
+          <span className="font-semibold text-ink">Atau unggah berkas .txt atau .md</span>
+          <input
+            type="file"
+            accept=".txt,.md,text/plain,text/markdown"
+            className="mt-1.5 block w-full text-sm file:mr-3 file:min-h-11 file:rounded-control file:border-[1.5px] file:border-ink file:bg-white file:px-4 file:font-semibold"
+            onChange={(event) => {
+              const picked = event.target.files?.[0] ?? null;
+              if (picked && picked.size > 2 * 1024 * 1024) {
+                setError('Berkas maksimal 2 MB.');
+                return;
+              }
+              setFile(picked);
+            }}
+          />
+        </label>
         <Input
           label="Tag"
           hint="Pisahkan dengan koma."

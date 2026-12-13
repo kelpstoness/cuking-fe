@@ -36,12 +36,14 @@ const numOrNull = (value: unknown): number | null => {
   }
   return null;
 };
+const yesNo = (value: unknown): 'Ya' | 'Tidak' | null =>
+  value === 'Ya' || value === 'Tidak' ? value : null;
 const arr = (value: unknown): Be[] => (Array.isArray(value) ? (value as Be[]) : []);
 
 const FE_STATUS: Record<string, CatStatus> = {
   Tersedia: 'Tersedia',
   Diadopsi: 'Diadopsi',
-  'Dalam proses': 'Hanya di Kafe',
+  'Dalam proses': 'Dalam proses',
   'Tidak Tersedia': 'Hanya di Kafe',
 };
 
@@ -120,6 +122,14 @@ export function catFromBe(row: Be): Cat {
     friendliness_score: numOrNull(row.friendliness_score),
     is_in_cafe: str(row.is_in_cafe) === 'Tidak' ? 'Tidak' : 'Ya',
     shelter_name: strOrNull(row.shelter_name),
+    compatible_with_kids: yesNo(row.compatible_with_kids),
+    compatible_with_cats: yesNo(row.compatible_with_cats),
+    requires_cat_companion: yesNo(row.requires_cat_companion),
+    needs_regular_play: yesNo(row.needs_regular_play),
+    req_experience:
+      str(row.req_experience) === 'Pemula' || str(row.req_experience) === 'Berpengalaman'
+        ? (str(row.req_experience) as 'Pemula' | 'Berpengalaman')
+        : null,
   };
 }
 
@@ -352,16 +362,18 @@ export function recommendationFromBe(row: Be): Recommendation {
       id: str(cat.id) || str(row.cat_id),
       name: str(cat.name) || str(row.cat_name),
       photo_url: strOrNull(cat.photo_url) ?? strOrNull(row.cat_photo_url),
-      age_category: (str(cat.age_category) || 'Dewasa') as Recommendation['cat']['age_category'],
-      gender: str(cat.gender) === 'Jantan' ? 'Jantan' : 'Betina',
-      status: catStatusFromBe(cat.status),
-      weight_kg: numOrNull(cat.weight_kg),
-      friendliness_score: numOrNull(cat.friendliness_score),
-      energy_level:
-        str(cat.energy_level) === 'Rendah' || str(cat.energy_level) === 'Tinggi'
-          ? (str(cat.energy_level) as 'Rendah' | 'Tinggi')
-          : null,
-      is_in_cafe: str(cat.is_in_cafe) === 'Tidak' ? 'Tidak' : 'Ya',
+      age_category: (str(cat.age_category) ||
+        str(row.cat_age_category) ||
+        'Dewasa') as Recommendation['cat']['age_category'],
+      gender: (str(cat.gender) || str(row.cat_gender)) === 'Jantan' ? 'Jantan' : 'Betina',
+      status: catStatusFromBe(cat.status ?? row.cat_status),
+      weight_kg: numOrNull(cat.weight_kg ?? row.cat_weight_kg),
+      friendliness_score: numOrNull(cat.friendliness_score ?? row.cat_friendliness_score),
+      energy_level: (() => {
+        const level = str(cat.energy_level) || str(row.cat_energy_level);
+        return level === 'Rendah' || level === 'Tinggi' ? level : null;
+      })(),
+      is_in_cafe: (str(cat.is_in_cafe) || str(row.cat_is_in_cafe)) === 'Tidak' ? 'Tidak' : 'Ya',
     },
     rank_order: numOrNull(row.rank_order) ?? 1,
     match_score: numOrNull(row.match_score) ?? 0,

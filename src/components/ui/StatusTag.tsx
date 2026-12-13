@@ -28,6 +28,7 @@ const tones: Record<Tone, string> = {
 
 const toneOf: Record<Status, Tone> = {
   Tersedia: 'leaf',
+  'Dalam proses': 'tang',
   'Hanya di Kafe': 'outline',
   Diadopsi: 'ink',
   Baru: 'tang',

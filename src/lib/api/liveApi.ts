@@ -8,6 +8,7 @@ import type {
   CatQuery,
   ChatMessage,
   KnowledgeDraft,
+  LatestScreening,
   Menu,
   MenuDraft,
   Paginated,
@@ -20,7 +21,9 @@ import type {
   ReservationUpdate,
   SecurityLog,
   SecuritySummary,
+  SentimentLabel,
   ShelterDraft,
+  TicketUpdate,
   SiteSettings,
   User,
   UserDraft,
@@ -53,6 +56,27 @@ import {
  */
 
 type Be = Record<string, unknown>;
+
+/** Path aset lokal ("/media/...") ditolak validasi URL di backend, jadi dijadikan absolut. */
+const absoluteUrl = (url: string | null | undefined) =>
+  url ? new URL(url, window.location.origin).href : undefined;
+
+/**
+ * Kalau ada berkas, isian dikirim sebagai multipart. Larik dan objek dikirim
+ * sebagai JSON, dan validator cuking-be sudah mengubah teks "true" atau "3"
+ * kembali ke boolean dan angka.
+ */
+function withFiles(body: Be, field: string, files: (File | null | undefined)[]): Be | FormData {
+  const picked = files.filter((file): file is File => Boolean(file));
+  if (picked.length === 0) return body;
+  const form = new FormData();
+  Object.entries(body).forEach(([key, value]) => {
+    if (value === undefined || value === null) return;
+    form.append(key, typeof value === 'object' ? JSON.stringify(value) : String(value));
+  });
+  picked.forEach((file) => form.append(field, file));
+  return form;
+}
 
 const listOf = (payload: ApiEnvelope<Be[]>): Be[] => payload.data ?? [];
 
@@ -119,6 +143,18 @@ export const liveApi = {
       const payload = await request<Be>('/users/me', { method: 'PUT', body: payload_ });
       return userFromBe(payload.data as Be);
     },
+    async changePassword(oldPassword: string, newPassword: string) {
+      await request<null>('/auth/change-password', {
+        method: 'PUT',
+        body: { old_password: oldPassword, new_password: newPassword },
+      });
+    },
+    async uploadAvatar(file: File) {
+      const body = new FormData();
+      body.append('avatar', file);
+      const payload = await request<Be>('/users/me/avatar', { method: 'PUT', body });
+      return userFromBe(payload.data as Be);
+    },
     async logout() {
       await request<null>('/auth/logout', { method: 'POST' });
       tokenStore.clear();
@@ -137,6 +173,12 @@ export const liveApi = {
       const payload = await request<Be>('/site-settings', { method: 'PUT', body });
       return siteFromBe(payload.data as Be);
     },
+    async uploadHero(file: File) {
+      const body = new FormData();
+      body.append('images', file);
+      const payload = await request<Be>('/site-settings/hero-images', { method: 'PUT', body });
+      return siteFromBe(payload.data as Be);
+    },
   },
 
   cats: {
@@ -145,7 +187,8 @@ export const liveApi = {
       const payload = await request<Be[]>('/cats', {
         query: {
           search: query.q,
-          status: query.status,
+          status:
+            query.status && query.status !== 'semua' ? catStatusToBe(query.status) : undefined,
           gender: query.gender,
           age_category: query.age_category,
           sort,
@@ -168,13 +211,18 @@ export const liveApi = {
       return catFromBe(payload.data as Be);
     },
     async create(body: CatDraft) {
-      const payload = await request<Be>('/cats', { method: 'POST', body: catDraftToBe(body) });
+      const payload = await request<Be>('/cats', {
+        method: 'POST',
+        body: withFiles(catDraftToBe(body), 'photos', [body.photo_file]),
+      });
       return catFromBe(payload.data as Be);
     },
     async update(id: string, body: Partial<Cat>) {
       const payload = await request<Be>(`/cats/${id}`, {
         method: 'PUT',
-        body: catDraftToBe(body as CatDraft, true),
+        body: withFiles(catDraftToBe(body as CatDraft, true), 'photos', [
+          (body as CatDraft).photo_file,
+        ]),
       });
       return catFromBe(payload.data as Be);
     },
@@ -201,6 +249,12 @@ export const liveApi = {
       await request<null>(`/menus/${id}`, { method: 'DELETE' });
       return { ok: true };
     },
+    async template() {
+      return { blob: await download('/menus/import/template'), name: 'template-menu.xlsx' };
+    },
+    async importFile(file: File) {
+      return importSheet('/menus/import', file);
+    },
   },
 
   promos: {
@@ -210,23 +264,41 @@ export const liveApi = {
       });
       return listOf(payload).map(promoFromBe);
     },
-    async create(body: PromoDraft) {
+    async create(body: PromoDraft, file?: File | null) {
       const payload = await request<Be>('/promos', {
         method: 'POST',
-        body: { ...body, image_urls: body.image_url ? [body.image_url] : [] },
+        body: withFiles(
+          {
+            ...body,
+            image_url: undefined,
+            image_urls: !file && body.image_url ? [absoluteUrl(body.image_url)] : undefined,
+          },
+          'images',
+          [file],
+        ),
       });
       return promoFromBe(payload.data as Be);
     },
     async update(id: string, body: Partial<Promo>) {
       const payload = await request<Be>(`/promos/${id}`, {
         method: 'PUT',
-        body: { ...body, image_urls: body.image_url ? [body.image_url] : undefined },
+        body: {
+          ...body,
+          image_url: undefined,
+          image_urls: body.image_url ? [absoluteUrl(body.image_url)] : undefined,
+        },
       });
       return promoFromBe(payload.data as Be);
     },
     async remove(id: string) {
       await request<null>(`/promos/${id}`, { method: 'DELETE' });
       return { ok: true };
+    },
+    async template() {
+      return { blob: await download('/promos/import/template'), name: 'template-promo.xlsx' };
+    },
+    async importFile(file: File) {
+      return importSheet('/promos/import', file);
     },
   },
 
@@ -243,25 +315,37 @@ export const liveApi = {
       const payload = await request<Be>(`/articles/${slug}`);
       return articleFromBe(payload.data as Be);
     },
-    async create(body: Partial<Article> & Pick<Article, 'title' | 'content'>) {
+    async create(body: Partial<Article> & Pick<Article, 'title' | 'content'>, file?: File | null) {
       const payload = await request<Be>('/articles', {
         method: 'POST',
-        body: {
-          ...body,
-          status: body.status ? articleStatusToBe(body.status) : 'Draft',
-          image_urls: body.cover_image_url ? [body.cover_image_url] : undefined,
-        },
+        body: withFiles(
+          {
+            ...body,
+            cover_image_url: undefined,
+            status: body.status ? articleStatusToBe(body.status) : 'Draft',
+            image_urls:
+              !file && body.cover_image_url ? [absoluteUrl(body.cover_image_url)] : undefined,
+          },
+          'images',
+          [file],
+        ),
       });
       return articleFromBe(payload.data as Be);
     },
-    async update(id: string, body: Partial<Article>) {
+    async update(id: string, body: Partial<Article>, file?: File | null) {
       const payload = await request<Be>(`/articles/${id}`, {
         method: 'PUT',
-        body: {
-          ...body,
-          status: body.status ? articleStatusToBe(body.status) : undefined,
-          image_urls: body.cover_image_url ? [body.cover_image_url] : undefined,
-        },
+        body: withFiles(
+          {
+            ...body,
+            cover_image_url: undefined,
+            status: body.status ? articleStatusToBe(body.status) : undefined,
+            image_urls:
+              !file && body.cover_image_url ? [absoluteUrl(body.cover_image_url)] : undefined,
+          },
+          'images',
+          [file],
+        ),
       });
       return articleFromBe(payload.data as Be);
     },
@@ -286,6 +370,24 @@ export const liveApi = {
         preference_id: String(preference.id ?? data.preference_id ?? ''),
         recommendations,
       };
+    },
+    /** Hasil screening terakhir dari server. Null kalau pengguna belum pernah mengisi. */
+    async latest(): Promise<LatestScreening | null> {
+      try {
+        const payload = await request<Be>('/adoptions/recommendations/me');
+        const data = payload.data as Be;
+        const preference = (data.preference ?? null) as Be | null;
+        const recommendations = Array.isArray(data.recommendations)
+          ? (data.recommendations as Be[]).map(recommendationFromBe)
+          : [];
+        return {
+          preferences: preference ? (preference as unknown as UserPreferencePayload) : null,
+          result: { preference_id: String(preference?.id ?? ''), recommendations },
+        };
+      } catch (error) {
+        if ((error as { status?: number }).status === 404) return null;
+        throw error;
+      }
     },
   },
 
@@ -325,11 +427,22 @@ export const liveApi = {
       const payload = await request<Be>(`/adoptions/tickets/${id}`);
       return ticketFromBe(payload.data as Be);
     },
-    async updateStatus(id: string, status: ApplicationStatus, notes?: string) {
+    async updateStatus(id: string, update: TicketUpdate) {
+      const clean = (value?: string) => (value && value.trim() !== '' ? value.trim() : undefined);
       const payload = await request<Be>(`/adoptions/tickets/${id}`, {
         method: 'PATCH',
-        body: { status, admin_notes: notes && notes.trim() !== '' ? notes : undefined },
+        body: {
+          status: update.status,
+          admin_notes: clean(update.admin_notes),
+          return_reason: clean(update.return_reason),
+          scheduled_interview_date: clean(update.scheduled_interview_date),
+          scheduled_interview_time: clean(update.scheduled_interview_time),
+        },
       });
+      return ticketFromBe(payload.data as Be);
+    },
+    async cancel(id: string) {
+      const payload = await request<Be>(`/adoptions/tickets/${id}/cancel`, { method: 'PATCH' });
       return ticketFromBe(payload.data as Be);
     },
   },
@@ -342,6 +455,18 @@ export const liveApi = {
     async list() {
       const payload = await request<Be[]>('/feedbacks', { query: { limit: 100 } });
       return listOf(payload).map(feedbackFromBe);
+    },
+    async setSentiment(id: string, label: SentimentLabel) {
+      await request<Be>(`/feedbacks/${id}/sentiment`, {
+        method: 'PATCH',
+        body: { sentiment_label: label },
+      });
+    },
+    async analyze(id: string) {
+      await request<Be>(`/feedbacks/${id}/analyze`, { method: 'POST' });
+    },
+    async remove(id: string) {
+      await request<null>(`/feedbacks/${id}`, { method: 'DELETE' });
     },
   },
 
@@ -395,12 +520,26 @@ export const liveApi = {
       const payload = await request<Be[]>('/shelters', { query: { limit: 100 } });
       return listOf(payload).map(shelterFromBe);
     },
-    async create(body: ShelterDraft) {
-      const payload = await request<Be>('/shelters', { method: 'POST', body });
+    async create(body: ShelterDraft, file?: File | null) {
+      const payload = await request<Be>('/shelters', {
+        method: 'POST',
+        body: withFiles(
+          { ...body, photo_url: file ? undefined : absoluteUrl(body.photo_url) },
+          'photos',
+          [file],
+        ),
+      });
       return shelterFromBe(payload.data as Be);
     },
-    async update(id: string, body: Partial<ShelterDraft>) {
-      const payload = await request<Be>(`/shelters/${id}`, { method: 'PUT', body });
+    async update(id: string, body: Partial<ShelterDraft>, file?: File | null) {
+      const payload = await request<Be>(`/shelters/${id}`, {
+        method: 'PUT',
+        body: withFiles(
+          { ...body, photo_url: file ? undefined : absoluteUrl(body.photo_url) },
+          'photos',
+          [file],
+        ),
+      });
       return shelterFromBe(payload.data as Be);
     },
     async remove(id: string) {
@@ -410,10 +549,7 @@ export const liveApi = {
       return { blob: await download('/shelters/import/template'), name: 'template-shelter.xlsx' };
     },
     async importFile(file: File) {
-      const body = new FormData();
-      body.append('file', file);
-      const payload = await request<Be>('/shelters/import', { method: 'POST', body });
-      return { imported_count: Number((payload.data as Be).imported_count ?? 0) };
+      return importSheet('/shelters/import', file);
     },
   },
 
@@ -440,12 +576,18 @@ export const liveApi = {
       const payload = await request<Be[]>('/rag/knowledge', { query: { limit: 100 } });
       return listOf(payload).map(knowledgeFromBe);
     },
-    async create(body: KnowledgeDraft) {
-      const payload = await request<Be>('/rag/knowledge', { method: 'POST', body });
+    async create(body: KnowledgeDraft, file?: File | null) {
+      const payload = await request<Be>('/rag/knowledge', {
+        method: 'POST',
+        body: withFiles({ ...body, content: file ? undefined : body.content }, 'file', [file]),
+      });
       return knowledgeFromBe(payload.data as Be);
     },
-    async update(id: string, body: Partial<KnowledgeDraft>) {
-      const payload = await request<Be>(`/rag/knowledge/${id}`, { method: 'PUT', body });
+    async update(id: string, body: Partial<KnowledgeDraft>, file?: File | null) {
+      const payload = await request<Be>(`/rag/knowledge/${id}`, {
+        method: 'PUT',
+        body: withFiles({ ...body, content: file ? undefined : body.content }, 'file', [file]),
+      });
       return knowledgeFromBe(payload.data as Be);
     },
     async remove(id: string) {
@@ -465,11 +607,20 @@ export const liveApi = {
   },
 };
 
+async function importSheet(path: string, file: File) {
+  const body = new FormData();
+  body.append('file', file);
+  const payload = await request<Be>(path, { method: 'POST', body });
+  return { imported_count: Number((payload.data as Be).imported_count ?? 0) };
+}
+
 const catStatusToBe = (status: Cat['status']) => {
-  if (status === 'Diadopsi') return 'Diadopsi';
   if (status === 'Hanya di Kafe') return 'Tidak Tersedia';
-  return 'Tersedia';
+  return status;
 };
+
+const tagged = (draft: CatDraft, tag: string) =>
+  draft.personality_tags.includes(tag) ? 'Ya' : 'Tidak';
 
 /**
  * Form admin memakai umur dalam bulan dan catatan kesehatan. Backend memakai
@@ -490,14 +641,17 @@ function catDraftToBe(draft: CatDraft, partial = false): Be {
     friendliness_score:
       draft.friendliness_score ??
       (draft.sociability_score != null ? Math.round(draft.sociability_score) : 3),
-    compatible_with_kids: draft.personality_tags.includes('Ramah anak') ? 'Ya' : 'Tidak',
-    compatible_with_cats: draft.personality_tags.includes('Bisa dengan kucing lain')
-      ? 'Ya'
-      : 'Tidak',
-    requires_cat_companion: draft.personality_tags.includes('Butuh teman kucing') ? 'Ya' : 'Tidak',
-    needs_regular_play: draft.personality_tags.includes('Suka bermain') ? 'Ya' : 'Tidak',
-    req_experience: draft.personality_tags.includes('Cocok pemula') ? 'Pemula' : 'Berpengalaman',
+    compatible_with_kids: draft.compatible_with_kids ?? tagged(draft, 'Ramah anak'),
+    compatible_with_cats: draft.compatible_with_cats ?? tagged(draft, 'Bisa dengan kucing lain'),
+    requires_cat_companion: draft.requires_cat_companion ?? tagged(draft, 'Butuh teman kucing'),
+    needs_regular_play: draft.needs_regular_play ?? tagged(draft, 'Suka bermain'),
+    req_experience:
+      draft.req_experience ??
+      (draft.personality_tags.includes('Cocok pemula') ? 'Pemula' : 'Berpengalaman'),
+    is_in_cafe: draft.is_in_cafe ?? undefined,
+    age_category: draft.age_category,
     weight_kg: draft.weight_kg ?? undefined,
+    photo_url: draft.photo_file ? undefined : absoluteUrl(draft.photo_url),
   };
 
   if (draft.birth_year !== undefined) {
