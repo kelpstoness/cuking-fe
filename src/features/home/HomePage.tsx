@@ -3,14 +3,14 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useCats } from '@/features/cats/useCats';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
 import { useMenus } from '@/features/menu/useMenus';
+import { localCatPhoto } from '@/features/home/heroCats';
 import { CatGallery } from '@/features/home/CatGallery';
 import { RotatingWord } from '@/features/home/RotatingWord';
 import { QuestionCard } from '@/features/quiz/QuestionCard';
 import { quizSteps } from '@/features/quiz/steps';
 import { ButtonAnchor, ButtonLink } from '@/components/ui/Button';
-import { EmptyState, ErrorState } from '@/components/ui/States';
 import { usePageMeta } from '@/lib/usePageMeta';
-import { catPhotoThumb, primaryPhoto } from '@/lib/catPhoto';
+import { catPhotoThumb, onPhotoError, primaryPhoto } from '@/lib/catPhoto';
 import { mapsLink, rupiah, waLink } from '@/lib/format';
 import { cn } from '@/lib/cn';
 
@@ -56,7 +56,8 @@ export function HomePage() {
 
   const navigate = useNavigate();
   const { data: settings } = useSiteSettings();
-  const cats = useCats({ per_page: 8 });
+  // Hanya untuk menautkan foto galeri ke profil. Fotonya sendiri dari repo.
+  const cats = useCats({ per_page: 50 });
   const menus = useMenus();
 
   const items = cats.data?.items ?? [];
@@ -106,28 +107,7 @@ export function HomePage() {
             className="absolute right-4 bottom-full -z-10 w-24 translate-y-[38%] sm:right-12 sm:w-32 lg:right-36 lg:w-40"
           />
           <div className="rounded-card border border-line bg-white p-2.5 shadow-raised md:p-4">
-            {cats.isPending ? (
-              <div
-                role="status"
-                className="h-[25rem] animate-pulse rounded-photo bg-track md:h-[29rem] lg:h-[31.5rem]"
-              >
-                <span className="sr-only">Memuat galeri kucing</span>
-              </div>
-            ) : null}
-            {cats.isError ? (
-              <ErrorState
-                title="Galeri gagal dimuat"
-                description="Coba muat ulang, atau lihat kucingnya di Instagram @bilik.kucing."
-                onRetry={() => void cats.refetch()}
-              />
-            ) : null}
-            {cats.data && items.length === 0 ? (
-              <EmptyState
-                title="Galeri masih kosong"
-                description="Profil kucing akan muncul di sini setelah pengelola menambahkannya."
-              />
-            ) : null}
-            {items.length > 0 ? <CatGallery cats={items} /> : null}
+            <CatGallery cats={items} />
           </div>
           <img
             src="/illustrations/boncil.webp"
@@ -196,7 +176,10 @@ export function HomePage() {
                       className="flex min-h-11 flex-col items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline sm:flex-row sm:gap-2.5"
                     >
                       <img
-                        src={catPhotoThumb(primaryPhoto(cat) ?? '')}
+                        src={
+                          localCatPhoto(cat.name, true) ?? catPhotoThumb(primaryPhoto(cat) ?? '')
+                        }
+                        onError={onPhotoError}
                         alt=""
                         loading="lazy"
                         className="size-11 rounded-photo object-cover"
