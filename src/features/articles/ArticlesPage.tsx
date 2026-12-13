@@ -1,3 +1,4 @@
+import { sizedPhoto } from '@/lib/catPhoto';
 import { Link } from 'react-router-dom';
 import { useArticles } from '@/features/articles/useArticles';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
@@ -41,7 +42,7 @@ export function ArticlesPage() {
           <article className="group relative grid items-center gap-x-12 gap-y-5 md:grid-cols-[1.3fr_1fr]">
             {featured.cover_image_url ? (
               <img
-                src={featured.cover_image_url}
+                src={sizedPhoto(featured.cover_image_url, 1200)}
                 onError={(event) => {
                   event.currentTarget.src = '/illustrations/maya.webp';
                 }}

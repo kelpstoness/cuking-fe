@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { CalendarCheckIcon, CatIcon, ClipboardTextIcon, StarIcon } from '@phosphor-icons/react';
 import { api } from '@/lib/api';
 import { PageHeader, Panel, StatTiles } from '@/features/admin/AdminUI';
 import { StatusTag } from '@/components/ui/StatusTag';
@@ -47,7 +48,7 @@ export function AdminDashboardPage() {
     : null;
   const average = stats?.feedbacks.total
     ? stats.feedbacks.average_rating.toFixed(1).replace('.', ',')
-    : '-';
+    : null;
 
   return (
     <div>
@@ -58,12 +59,17 @@ export function AdminDashboardPage() {
           {
             label: 'Pengajuan menunggu',
             value: waitingCount ?? '-',
+            icon: <ClipboardTextIcon size={18} />,
+            to: '/admin/pengajuan',
+            alert: Boolean(stats?.adoptions.red_flag_active),
             note: stats?.adoptions.red_flag_active
               ? `${stats.adoptions.red_flag_active} dengan red flag`
               : 'Belum diputuskan',
           },
           {
             label: 'Reservasi hari ini',
+            icon: <CalendarCheckIcon size={18} />,
+            to: '/admin/reservasi',
             value: reservations.data ? todayRows.length : '-',
             note: reservations.data
               ? `${todayRows.reduce((sum, row) => sum + row.guest_count, 0)} tamu`
@@ -71,6 +77,8 @@ export function AdminDashboardPage() {
           },
           {
             label: 'Bisa diadopsi',
+            icon: <CatIcon size={18} />,
+            to: '/admin/kucing',
             value: stats?.cats.available ?? '-',
             note: stats
               ? `${stats.cats.in_process} dalam proses, dari ${stats.cats.total} kucing`
@@ -78,7 +86,9 @@ export function AdminDashboardPage() {
           },
           {
             label: 'Rata-rata ulasan',
-            value: average,
+            icon: <StarIcon size={18} />,
+            to: '/admin/ulasan',
+            value: average ?? <span className="text-xl text-mute">Belum ada</span>,
             note: stats ? `${stats.feedbacks.total} ulasan` : undefined,
           },
         ]}

@@ -58,13 +58,34 @@ export function Input({
   hint,
   error,
   className,
+  icon,
   ...props
-}: BaseProps & InputHTMLAttributes<HTMLInputElement>) {
+}: BaseProps & InputHTMLAttributes<HTMLInputElement> & { icon?: ReactNode }) {
   const auto = useId();
   const id = props.id ?? auto;
+  const input = (
+    <input
+      {...props}
+      id={id}
+      className={cn(control(error), icon ? 'pl-10' : undefined)}
+      {...aria(id, hint, error)}
+    />
+  );
   return (
     <Shell {...{ id, label, hint, error, className }} required={props.required}>
-      <input {...props} id={id} className={control(error)} {...aria(id, hint, error)} />
+      {icon ? (
+        <div className="relative">
+          <span
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-mute"
+          >
+            {icon}
+          </span>
+          {input}
+        </div>
+      ) : (
+        input
+      )}
     </Shell>
   );
 }

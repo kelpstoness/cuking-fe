@@ -95,7 +95,9 @@ function AdminNav({ label }: { label: string }) {
               <span className="flex-1">{item.label}</span>
               {item.to === '/admin/pengajuan' && waiting > 0 ? (
                 <span
-                  className="rounded-full bg-tang px-2 text-xs leading-5 font-semibold text-ink tabular-nums"
+                  // key berubah ikut angkanya, jadi lencana memantul sekali saat ada pengajuan baru.
+                  key={waiting}
+                  className="animate-bump rounded-full bg-tang px-2 text-xs leading-5 font-semibold text-ink tabular-nums"
                   aria-label={`${waiting} menunggu`}
                 >
                   {waiting}

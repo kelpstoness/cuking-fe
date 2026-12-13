@@ -5,6 +5,8 @@ import type {
   RiskLevel,
   SentimentLabel,
 } from '@/types/domain';
+import { CheckIcon, ClockIcon, MinusIcon, WarningIcon, XIcon } from '@phosphor-icons/react';
+import type { Icon } from '@phosphor-icons/react';
 import { cn } from '@/lib/cn';
 
 type Tone = 'leaf' | 'tang' | 'ink' | 'brick' | 'outline' | 'quiet';
@@ -59,7 +61,27 @@ const toneOf: Record<Status, Tone> = {
   Draf: 'quiet',
 };
 
+/**
+ * Ikon mengikuti arti warnanya, supaya status tetap terbaca tanpa mengandalkan
+ * warna: centang untuk yang beres, jam untuk yang menunggu, silang untuk yang
+ * berhenti. Status yang sedang berjalan cukup memakai titik.
+ */
+const glyphOf: Partial<Record<Tone, Icon>> = {
+  leaf: CheckIcon,
+  tang: ClockIcon,
+  brick: XIcon,
+  quiet: MinusIcon,
+};
+const glyphOverride: Partial<Record<Status, Icon>> = {
+  'Red Flag': WarningIcon,
+  'Perlu Konfirmasi': WarningIcon,
+  error: WarningIcon,
+  warn: WarningIcon,
+  Negatif: MinusIcon,
+};
+
 export function StatusTag({ status, className }: { status: Status; className?: string }) {
+  const Glyph = glyphOverride[status] ?? glyphOf[toneOf[status]];
   return (
     <span
       className={cn(
@@ -68,7 +90,11 @@ export function StatusTag({ status, className }: { status: Status; className?: s
         className,
       )}
     >
-      <span className="size-1.5 rounded-full bg-current" aria-hidden />
+      {Glyph ? (
+        <Glyph size={12} weight="bold" aria-hidden />
+      ) : (
+        <span className="size-1.5 rounded-full bg-current" aria-hidden />
+      )}
       {status}
     </span>
   );

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { CheckCircleIcon } from '@phosphor-icons/react';
+import { CheckIcon, CopyIcon } from '@phosphor-icons/react';
+import { SuccessCheck } from '@/components/ui/SuccessCheck';
 import { ReservationTicket } from '@/features/reservation/ReservationTicket';
 import { Button, ButtonAnchor, ButtonLink } from '@/components/ui/Button';
 import { usePageMeta } from '@/lib/usePageMeta';
@@ -32,21 +33,29 @@ export function ReservationSentPage() {
   return (
     <div className="wrap pt-10 pb-20 sm:pt-16 lg:pb-28">
       <div className="mx-auto max-w-xl">
-        <CheckCircleIcon size={44} className="text-green" aria-hidden />
+        <SuccessCheck />
         <h1 className="mt-5 text-4xl leading-[1.08] text-ink sm:text-5xl">Reservasi terkirim</h1>
         <p className="mt-4 leading-relaxed text-body sm:text-lg">
           Simpan kodenya. Mejamu baru pasti setelah admin mengonfirmasi.
         </p>
 
         <div className="relative mt-7">
-          <ReservationTicket reservation={reservation} />
+          {/* Tiket "tercetak" sekali saat halaman terbuka. */}
+          <div className="animate-ticket [animation-delay:200ms]">
+            <ReservationTicket reservation={reservation} />
+          </div>
           <img
             src="/illustrations/boncil.webp"
             alt=""
             className="absolute bottom-0 left-full ml-5 hidden w-28 lg:block"
           />
         </div>
-        <Button variant="ghost" className="mt-2 px-0!" onClick={() => void copy()}>
+        <Button variant="ghost" className="mt-2 gap-1.5 px-0!" onClick={() => void copy()}>
+          {copied ? (
+            <CheckIcon size={16} weight="bold" className="animate-pop text-green" aria-hidden />
+          ) : (
+            <CopyIcon size={16} aria-hidden />
+          )}
           <span aria-live="polite">{copied ? 'Kode tersalin' : 'Salin kode'}</span>
         </Button>
 
@@ -54,7 +63,9 @@ export function ReservationSentPage() {
         <ol className="mt-3 grid gap-2.5">
           {next.map((item, index) => (
             <li key={item} className="flex gap-3 leading-relaxed text-body">
-              <span className="font-semibold text-green tabular-nums">{index + 1}</span>
+              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-mint text-[13px] font-semibold text-green tabular-nums">
+                {index + 1}
+              </span>
               {item}
             </li>
           ))}
