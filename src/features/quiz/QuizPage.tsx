@@ -4,6 +4,7 @@ import { api } from '@/lib/api';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { FormError } from '@/components/ui/Field';
 import { LoadingState } from '@/components/ui/States';
+import { CatIcon, FloppyDiskIcon, ListChecksIcon } from '@phosphor-icons/react';
 import { QuestionCard } from '@/features/quiz/QuestionCard';
 import { quizSteps, toPreferencePayload, type QuizAnswers } from '@/features/quiz/steps';
 import { quizStore } from '@/features/quiz/quizStore';
@@ -22,6 +23,7 @@ export function QuizPage() {
   // Beranda menampilkan pertanyaan pertama. Jawabannya dibawa ke sini lewat state.
   const prefill = (useLocation().state as { housing_type?: string } | null)?.housing_type;
   const [index, setIndex] = useState(prefill ? 1 : 0);
+  const [direction, setDirection] = useState<'next' | 'back'>('next');
   const [answers, setAnswers] = useState<QuizAnswers>(() =>
     prefill ? { ...emptyAnswers, housing_type: [prefill] } : emptyAnswers,
   );
@@ -41,7 +43,12 @@ export function QuizPage() {
   if (!user) {
     return (
       <div className="wrap pt-10 pb-24 sm:pt-14">
-        <div className="mx-auto max-w-xl rounded-card border border-line bg-white p-6 shadow-raised sm:p-8">
+        <div className="relative mx-auto mt-16 max-w-xl animate-rise rounded-card border border-line bg-white p-6 shadow-raised sm:mt-20 sm:p-8">
+          <img
+            src="/illustrations/dusty.webp"
+            alt=""
+            className="absolute right-6 bottom-full w-28 translate-y-[18%] sm:w-32"
+          />
           <h1 className="text-3xl leading-tight text-ink sm:text-4xl">
             Masuk dulu untuk screening
           </h1>
@@ -49,6 +56,20 @@ export function QuizPage() {
             Jawaban screening disimpan di akunmu, supaya hasilnya bisa kamu buka lagi dan ikut
             terbaca pengelola saat kamu mengajukan adopsi.
           </p>
+          <ul className="mt-5 grid gap-3 border-y border-line py-4 text-[15px] text-ink">
+            <li className="flex items-center gap-3">
+              <ListChecksIcon size={20} className="shrink-0 text-green" aria-hidden />
+              {quizSteps.length} pertanyaan pilihan, tanpa isian panjang
+            </li>
+            <li className="flex items-center gap-3">
+              <CatIcon size={20} className="shrink-0 text-green" aria-hidden />
+              Hasilnya tiga kucing yang paling cocok dengan rumahmu
+            </li>
+            <li className="flex items-center gap-3">
+              <FloppyDiskIcon size={20} className="shrink-0 text-green" aria-hidden />
+              Tersimpan di akun dan ikut terkirim saat kamu mengajukan adopsi
+            </li>
+          </ul>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <ButtonLink to="/masuk?lanjut=/kuis" size="lg">
               Masuk
@@ -92,6 +113,7 @@ export function QuizPage() {
 
   const next = async () => {
     if (!last) {
+      setDirection('next');
       setIndex(index + 1);
       return;
     }
@@ -124,13 +146,19 @@ export function QuizPage() {
             alt=""
             className="absolute right-6 bottom-full z-10 w-28 translate-y-[18%] sm:right-16 sm:w-36"
           />
-          <QuestionCard index={index} selected={selected} onSelect={choose}>
+          <QuestionCard index={index} selected={selected} onSelect={choose} direction={direction}>
             <div className="mt-5">
               <FormError>{error}</FormError>
             </div>
             <div className="mt-3 flex justify-end gap-3">
               {index > 0 ? (
-                <Button variant="secondary" onClick={() => setIndex(index - 1)}>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setDirection('back');
+                    setIndex(index - 1);
+                  }}
+                >
                   Kembali
                 </Button>
               ) : null}

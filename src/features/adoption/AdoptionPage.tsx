@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { CheckCircleIcon } from '@phosphor-icons/react';
+import { HourglassMediumIcon } from '@phosphor-icons/react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -14,11 +15,12 @@ import { Button, ButtonAnchor, ButtonLink } from '@/components/ui/Button';
 import { Checkbox, FormError, Input, Select, Textarea } from '@/components/ui/Field';
 import { ErrorState, LoadingState } from '@/components/ui/States';
 import { StatusTag } from '@/components/ui/StatusTag';
-import { onPhotoError, primaryPhoto } from '@/lib/catPhoto';
+import { onPhotoError, primaryPhoto, sizedPhoto } from '@/lib/catPhoto';
 import { localDate, nomorLokal, waLink } from '@/lib/format';
 import { useNoIndex } from '@/lib/usePageMeta';
 import { ApiError } from '@/types/api';
-import type { AdoptionApplication } from '@/types/domain';
+import type { AdoptionApplication, ApplicationStatus } from '@/types/domain';
+import { SuccessCheck } from '@/components/ui/SuccessCheck';
 import { ADOPTION_REASONS, OCCUPATIONS, OTHER } from './options';
 
 const today = localDate(new Date());
@@ -66,6 +68,9 @@ const schema = z
 
 type FormValues = z.infer<typeof schema>;
 
+/** Tiket dengan status ini sudah selesai, jadi kucing yang sama boleh diajukan lagi. */
+const CLOSED: ApplicationStatus[] = ['Ditolak', 'Dibatalkan', 'Dikembalikan'];
+
 export function AdoptionPage() {
   useNoIndex();
   const { catId } = useParams();
@@ -74,6 +79,15 @@ export function AdoptionPage() {
   const settings = useSiteSettings();
   const [created, setCreated] = useState<AdoptionApplication | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  // cuking-be memeriksa status kucing sebelum tiket ganda, jadi pemohon yang
+  // mengajukan dua kali mendapat pesan yang salah. Tiket aktif dicek di sini dulu.
+  const mine = useQuery({
+    queryKey: ['applications', 'mine'],
+    queryFn: () => api.applications.mine(),
+    enabled: Boolean(user),
+  });
+  const existing = mine.data?.find((row) => row.cat_id === catId && !CLOSED.includes(row.status));
   const quiz = quizStore.read();
   const recommendation = quiz?.result?.recommendations.find((item) => item.cat.id === catId);
 
@@ -124,6 +138,7 @@ export function AdoptionPage() {
         is_commitment_agreed: values.is_commitment_agreed,
       });
       setCreated(result);
+      void queryClient.invalidateQueries({ queryKey: ['applications'] });
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
         setServerError(
@@ -148,7 +163,7 @@ export function AdoptionPage() {
   const occupation = watch('occupation');
   const reason = watch('adoption_reason');
 
-  if (loading || cat.isPending) {
+  if (loading || cat.isPending || (user && mine.isPending)) {
     return (
       <div className="wrap min-h-dvh py-12">
         <LoadingState label="Memuat data kucing" />
@@ -194,11 +209,55 @@ export function AdoptionPage() {
   const data = cat.data;
   const photo = primaryPhoto(data);
 
+  if (existing && !created) {
+    return (
+      <div className="wrap pt-12 pb-24 sm:pt-20 lg:pb-32">
+        <div className="mx-auto max-w-xl animate-rise">
+          <span className="grid size-14 place-items-center rounded-full bg-cream text-green">
+            <HourglassMediumIcon size={30} aria-hidden />
+          </span>
+          <h1 className="mt-5 text-4xl leading-[1.08] text-ink sm:text-5xl">
+            Kamu sudah mengajukan {data.name}
+          </h1>
+          <p className="mt-4 text-lg leading-relaxed text-body">
+            Pengajuanmu masih diproses pengelola, jadi belum perlu mengirim lagi. Statusnya bisa
+            kamu pantau di halaman akun.
+          </p>
+          <div className="mt-7 flex items-center gap-4 rounded-card border border-line bg-white p-4 shadow-raised">
+            {photo ? (
+              <img
+                src={sizedPhoto(photo, 320)}
+                alt=""
+                onError={onPhotoError}
+                className="size-16 rounded-photo object-cover"
+              />
+            ) : null}
+            <div className="min-w-0 flex-1">
+              <p className="font-display text-2xl font-extrabold">{data.name}</p>
+              {existing.ticket_code ? (
+                <p className="text-sm text-mute">{existing.ticket_code}</p>
+              ) : null}
+            </div>
+            <StatusTag status={existing.status} />
+          </div>
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+            <ButtonLink to="/akun?tab=pengajuan" size="lg">
+              Pantau pengajuan
+            </ButtonLink>
+            <ButtonLink to="/kucing" variant="secondary" size="lg">
+              Lihat kucing lain
+            </ButtonLink>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (created) {
     return (
       <div className="wrap pt-12 pb-24 sm:pt-20 lg:pb-32">
         <div className="mx-auto max-w-xl">
-          <CheckCircleIcon size={44} className="text-green" aria-hidden />
+          <SuccessCheck />
           <h1 className="mt-5 text-4xl leading-[1.08] text-ink sm:text-5xl">Pengajuan terkirim</h1>
           <p className="mt-4 text-lg leading-relaxed text-body">
             Pengelola akan membaca ceritamu, lalu menghubungi {nomorLokal(created.whatsapp_number)}{' '}
@@ -207,7 +266,7 @@ export function AdoptionPage() {
           <div className="mt-7 flex items-center gap-4 rounded-card border border-line bg-white p-4 shadow-raised">
             {photo ? (
               <img
-                src={photo}
+                src={sizedPhoto(photo, 320)}
                 alt=""
                 onError={onPhotoError}
                 className="size-16 rounded-photo object-cover"
@@ -408,7 +467,7 @@ export function AdoptionPage() {
         <aside className="order-first self-start overflow-hidden rounded-card border border-line bg-white max-lg:flex lg:sticky lg:top-24 lg:order-none lg:shadow-raised">
           {photo ? (
             <img
-              src={photo}
+              src={sizedPhoto(photo, 720)}
               alt={`Foto ${data.name}`}
               onError={onPhotoError}
               className="w-28 object-cover sm:w-40 lg:aspect-square lg:w-full"

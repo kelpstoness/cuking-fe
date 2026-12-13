@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { EnvelopeSimpleIcon, InstagramLogoIcon, WhatsappLogoIcon } from '@phosphor-icons/react';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
 import { openingStatus } from '@/lib/openingHours';
 import { waLink } from '@/lib/format';
@@ -116,8 +117,9 @@ export function SiteFooter() {
                     href={waLink(settings.whatsapp_number, 'Halo Bilik Kucing, saya mau tanya.')}
                     target="_blank"
                     rel="noreferrer"
-                    className={linkClass}
+                    className={`${linkClass} gap-2`}
                   >
+                    <WhatsappLogoIcon size={18} aria-hidden />
                     WhatsApp
                   </a>
                 </li>
@@ -127,15 +129,17 @@ export function SiteFooter() {
                       href={`https://instagram.com/${settings.instagram_handle.replace('@', '')}`}
                       target="_blank"
                       rel="noreferrer"
-                      className={linkClass}
+                      className={`${linkClass} gap-2`}
                     >
+                      <InstagramLogoIcon size={18} aria-hidden />
                       Instagram
                     </a>
                   </li>
                 ) : null}
                 {settings.email_contact ? (
                   <li>
-                    <a href={`mailto:${settings.email_contact}`} className={linkClass}>
+                    <a href={`mailto:${settings.email_contact}`} className={`${linkClass} gap-2`}>
+                      <EnvelopeSimpleIcon size={18} aria-hidden />
                       Email
                     </a>
                   </li>

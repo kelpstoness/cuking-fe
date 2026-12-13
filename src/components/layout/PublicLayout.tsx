@@ -2,6 +2,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { ChatWidget } from '@/features/chat/ChatWidget';
+import { ServerNotice } from '@/components/layout/ServerNotice';
 
 const FORM_PATHS =
   /^\/(kuis|reservasi|adopsi|masuk|daftar|verifikasi-email|lupa-password|reset-password)/;
@@ -19,6 +20,7 @@ export function PublicLayout() {
         Lewati ke konten
       </a>
       <SiteHeader />
+      <ServerNotice />
       <main id="konten" className="flex-1">
         <Outlet />
       </main>

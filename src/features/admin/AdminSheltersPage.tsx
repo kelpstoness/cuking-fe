@@ -1,3 +1,4 @@
+import { sizedPhoto } from '@/lib/catPhoto';
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { HouseLineIcon, PencilSimpleIcon, TrashIcon } from '@phosphor-icons/react';
@@ -246,7 +247,11 @@ export function AdminSheltersPage() {
             className="flex flex-col overflow-hidden rounded-card border border-line bg-white"
           >
             {row.photo_url ? (
-              <img src={row.photo_url} alt="" className="h-44 w-full object-cover" />
+              <img
+                src={sizedPhoto(row.photo_url, 640)}
+                alt=""
+                className="h-44 w-full object-cover"
+              />
             ) : (
               <div className="flex h-44 flex-col items-center justify-center gap-1.5 bg-track text-[13px] text-mute">
                 <HouseLineIcon size={28} aria-hidden />
