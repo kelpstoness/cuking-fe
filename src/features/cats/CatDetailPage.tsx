@@ -1,4 +1,12 @@
 import { useState } from 'react';
+import {
+  BookOpenTextIcon,
+  FirstAidKitIcon,
+  HouseLineIcon,
+  ScissorsIcon,
+  SyringeIcon,
+} from '@phosphor-icons/react';
+import type { Icon } from '@phosphor-icons/react';
 import { Link, useParams } from 'react-router-dom';
 import { useCat, useCats } from '@/features/cats/useCats';
 import { CatCard } from '@/features/cats/CatCard';
@@ -8,7 +16,7 @@ import { ButtonAnchor, ButtonLink } from '@/components/ui/Button';
 import { ErrorState, LoadingState } from '@/components/ui/States';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
-import { catPhotoThumb, onPhotoError } from '@/lib/catPhoto';
+import { catPhotoThumb, fadeIn, onPhotoError, sizedPhoto } from '@/lib/catPhoto';
 import { usia, waLink } from '@/lib/format';
 import { usePageMeta } from '@/lib/usePageMeta';
 import { cn } from '@/lib/cn';
@@ -74,15 +82,30 @@ export function CatDetailPage() {
   }[data.status];
   const rest = others.data?.items.filter((item) => item.id !== data.id).slice(0, 3) ?? [];
 
+  type Fact = { label: string; value: string; Icon: Icon; done?: boolean };
   const facts = [
     data.is_vaccinated != null
-      ? { label: 'Vaksin', value: data.is_vaccinated ? 'Sudah' : 'Belum' }
+      ? {
+          label: 'Vaksin',
+          value: data.is_vaccinated ? 'Sudah' : 'Belum',
+          Icon: SyringeIcon,
+          done: data.is_vaccinated,
+        }
       : null,
     data.is_sterilized != null
-      ? { label: 'Steril', value: data.is_sterilized ? 'Sudah' : 'Belum' }
+      ? {
+          label: 'Steril',
+          value: data.is_sterilized ? 'Sudah' : 'Belum',
+          Icon: ScissorsIcon,
+          done: data.is_sterilized,
+        }
       : null,
-    { label: 'Asal', value: data.shelter?.name ?? data.shelter_name ?? 'Bilik Kucing' },
-  ].filter((fact): fact is { label: string; value: string } => fact !== null);
+    {
+      label: 'Asal',
+      value: data.shelter?.name ?? data.shelter_name ?? 'Bilik Kucing',
+      Icon: HouseLineIcon,
+    },
+  ].filter((fact): fact is Fact => fact !== null);
 
   return (
     <div className="wrap pt-6 pb-20 sm:pt-8 lg:pb-28">
@@ -93,10 +116,14 @@ export function CatDetailPage() {
           <div className="aspect-square overflow-hidden rounded-photo bg-track lg:aspect-5/6">
             {photo ? (
               <img
-                src={photo}
+                key={photo}
+                src={sizedPhoto(photo, 1100)}
                 alt={`Foto ${data.name}`}
                 onError={onPhotoError}
-                className="size-full object-cover"
+                onLoad={fadeIn.onLoad}
+                fetchPriority="high"
+                style={{ viewTransitionName: `kucing-${data.id}` }}
+                className={cn(fadeIn.className, 'size-full object-cover')}
               />
             ) : (
               <span className="grid size-full place-items-center text-mute">
@@ -114,12 +141,14 @@ export function CatDetailPage() {
                   aria-label={`Foto ${index + 1} dari ${data.photos.length}`}
                   aria-pressed={index === photoIndex}
                   className={cn(
-                    'size-18 overflow-hidden rounded-photo border-2',
-                    index === photoIndex ? 'border-green' : 'border-transparent',
+                    'size-18 overflow-hidden rounded-photo border-2 transition-[border-color,opacity]',
+                    index === photoIndex
+                      ? 'border-green'
+                      : 'border-transparent opacity-75 hover:opacity-100',
                   )}
                 >
                   <img
-                    src={catPhotoThumb(item.photo_url)}
+                    src={sizedPhoto(catPhotoThumb(item.photo_url), 160)}
                     alt=""
                     onError={onPhotoError}
                     loading="lazy"
@@ -166,8 +195,22 @@ export function CatDetailPage() {
 
           <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-line py-5 text-[15px] sm:grid-cols-[auto_auto_1fr] sm:gap-x-10">
             {facts.map((fact) => (
-              <div key={fact.label} className="last:col-span-2 sm:last:col-span-1">
-                <dt className="text-mute">{fact.label}</dt>
+              <div
+                key={fact.label}
+                className="relative min-h-10 pl-13 last:col-span-2 sm:last:col-span-1"
+              >
+                <dt className="text-mute">
+                  <span
+                    aria-hidden
+                    className={cn(
+                      'absolute top-0 left-0 grid size-10 place-items-center rounded-full',
+                      fact.done === false ? 'bg-cream text-body' : 'bg-mint text-green',
+                    )}
+                  >
+                    <fact.Icon size={20} />
+                  </span>
+                  {fact.label}
+                </dt>
                 <dd className="mt-0.5 font-semibold">{fact.value}</dd>
               </div>
             ))}
@@ -175,13 +218,19 @@ export function CatDetailPage() {
 
           {data.story ? (
             <section className="mt-7">
-              <h2 className="text-2xl text-ink">Cerita {data.name}</h2>
+              <h2 className="flex items-center gap-2.5 text-2xl text-ink">
+                <BookOpenTextIcon size={24} className="text-green" aria-hidden />
+                Cerita {data.name}
+              </h2>
               <p className="mt-2.5 leading-[1.75] text-body">{data.story}</p>
             </section>
           ) : null}
           {data.health_notes ? (
             <section className="mt-6">
-              <h2 className="text-2xl text-ink">Kesehatan</h2>
+              <h2 className="flex items-center gap-2.5 text-2xl text-ink">
+                <FirstAidKitIcon size={24} className="text-green" aria-hidden />
+                Kesehatan
+              </h2>
               <p className="mt-2.5 leading-[1.75] text-body">{data.health_notes}</p>
             </section>
           ) : null}

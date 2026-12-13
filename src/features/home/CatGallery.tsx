@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { Cat } from '@/types/domain';
 import { cn } from '@/lib/cn';
+import { fadeIn } from '@/lib/catPhoto';
 import { heroCats } from './heroCats';
 
 /** Perbandingan tinggi dua foto per kolom, supaya ritmenya tidak seragam. */
@@ -46,8 +47,14 @@ export function CatGallery({ cats }: { cats: Cat[] }) {
                   src={hero.photo}
                   alt=""
                   fetchPriority={index < 2 && row === 0 ? 'high' : undefined}
+                  onLoad={fadeIn.onLoad}
                   style={hero.focus ? { objectPosition: hero.focus } : undefined}
-                  className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                  className={cn(
+                    // Baris pertama tampil langsung karena itu gambar terbesar di layar
+                    // pertama. Sisanya memudar masuk setelah termuat.
+                    row === 0 ? undefined : fadeIn.className,
+                    'absolute inset-0 size-full object-cover transition-[opacity,scale] duration-500 group-hover:scale-[1.03]',
+                  )}
                 />
                 <span className="absolute bottom-2 left-2 rounded-photo bg-white px-2.5 py-1.5 leading-tight md:bottom-2.5 md:left-2.5">
                   <span className="block text-sm font-semibold text-ink">{hero.name}</span>

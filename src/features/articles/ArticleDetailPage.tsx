@@ -1,3 +1,4 @@
+import { sizedPhoto } from '@/lib/catPhoto';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useArticle, useArticles } from '@/features/articles/useArticles';
@@ -65,7 +66,7 @@ export function ArticleDetailPage() {
 
         {data.cover_image_url ? (
           <img
-            src={data.cover_image_url}
+            src={sizedPhoto(data.cover_image_url, 1400)}
             onError={(event) => {
               event.currentTarget.src = '/illustrations/maya.webp';
             }}

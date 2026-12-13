@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom';
 import type { Cat } from '@/types/domain';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { ScoreMeter } from '@/features/cats/ScoreMeter';
-import { onPhotoError, primaryPhoto } from '@/lib/catPhoto';
+import { fadeIn, onPhotoError, primaryPhoto, sizedPhoto } from '@/lib/catPhoto';
+import { cn } from '@/lib/cn';
 import { usia } from '@/lib/format';
 
 export function CatCard({
@@ -15,15 +16,20 @@ export function CatCard({
   const photo = primaryPhoto(cat);
 
   return (
-    <article className="group relative overflow-hidden rounded-card border border-line bg-white transition-shadow focus-within:shadow-raised hover:shadow-raised">
-      <div className="relative aspect-5/4 bg-track">
+    <article className="group relative overflow-hidden rounded-card border border-line bg-white transition-[box-shadow,translate] duration-300 ease-out focus-within:shadow-raised hover:-translate-y-1 hover:shadow-raised motion-reduce:hover:translate-y-0">
+      <div className="relative aspect-5/4 overflow-hidden bg-track">
         {photo ? (
           <img
-            src={photo}
+            src={sizedPhoto(photo, 720)}
             alt={`Foto ${cat.name}`}
             onError={onPhotoError}
+            onLoad={fadeIn.onLoad}
             loading="lazy"
-            className="size-full object-cover"
+            style={{ viewTransitionName: `kucing-${cat.id}` }}
+            className={cn(
+              fadeIn.className,
+              'size-full object-cover transition-[opacity,scale] duration-500 ease-out group-hover:scale-[1.04]',
+            )}
           />
         ) : (
           <span className="grid size-full place-items-center text-sm text-mute">
@@ -34,7 +40,7 @@ export function CatCard({
       </div>
       <div className="p-4 sm:p-5">
         <Heading className="text-2xl leading-tight text-ink">
-          <Link to={`/kucing/${cat.id}`} className="after:absolute after:inset-0">
+          <Link to={`/kucing/${cat.id}`} viewTransition className="after:absolute after:inset-0">
             {cat.name}
           </Link>
         </Heading>

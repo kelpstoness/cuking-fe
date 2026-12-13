@@ -17,7 +17,7 @@ import { ButtonLink, IconButton, IconLink } from '@/components/ui/Button';
 import { SearchField } from '@/components/ui/Field';
 import { FilterChips } from '@/components/ui/FilterChips';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
-import { catPhotoThumb, primaryPhoto } from '@/lib/catPhoto';
+import { catPhotoThumb, primaryPhoto, sizedPhoto } from '@/lib/catPhoto';
 import { tanggalSingkat, usia } from '@/lib/format';
 import { ApiError } from '@/types/api';
 import type { Cat, CatStatus } from '@/types/domain';
@@ -103,7 +103,7 @@ export function AdminCatsPage() {
                   <div className="flex items-center gap-3">
                     {photo ? (
                       <img
-                        src={catPhotoThumb(photo)}
+                        src={sizedPhoto(catPhotoThumb(photo), 160)}
                         alt=""
                         className="size-12 rounded-photo object-cover"
                       />
