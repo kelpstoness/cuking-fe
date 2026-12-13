@@ -16,10 +16,6 @@ const item =
 
 export function AdminDashboardPage() {
   const today = localDate(new Date());
-  const cats = useQuery({
-    queryKey: ['cats', 'admin-all'],
-    queryFn: () => api.cats.list({ per_page: 100 }),
-  });
   const applications = useQuery({
     queryKey: ['applications', 'semua'],
     queryFn: () => api.applications.list('semua'),
@@ -28,7 +24,11 @@ export function AdminDashboardPage() {
     queryKey: ['reservations', 'admin', 'today', today],
     queryFn: () => api.reservations.list({ reservation_date: today, limit: 100 }),
   });
-  const feedback = useQuery({ queryKey: ['feedback'], queryFn: () => api.feedback.list() });
+  const summary = useQuery({
+    queryKey: ['dashboard-summary'],
+    queryFn: () => api.dashboard.summary(),
+  });
+  const stats = summary.data;
 
   const waiting = (applications.data ?? []).filter((row) =>
     [
@@ -42,11 +42,11 @@ export function AdminDashboardPage() {
   const todayRows = (reservations.data?.items ?? [])
     .filter((row) => row.status !== 'Dibatalkan')
     .sort((a, b) => a.reservation_time.localeCompare(b.reservation_time));
-  const ratings: { rating: number }[] = feedback.data ?? [];
-  const average = ratings.length
-    ? (ratings.reduce((total, row) => total + row.rating, 0) / ratings.length)
-        .toFixed(1)
-        .replace('.', ',')
+  const waitingCount = stats
+    ? stats.adoptions.pending_wa + stats.adoptions.scheduled + stats.adoptions.interview_done
+    : null;
+  const average = stats?.feedbacks.total
+    ? stats.feedbacks.average_rating.toFixed(1).replace('.', ',')
     : '-';
 
   return (
@@ -57,8 +57,10 @@ export function AdminDashboardPage() {
         items={[
           {
             label: 'Pengajuan menunggu',
-            value: applications.data ? waiting.length : '-',
-            note: 'Baru dan sedang ditinjau',
+            value: waitingCount ?? '-',
+            note: stats?.adoptions.red_flag_active
+              ? `${stats.adoptions.red_flag_active} dengan red flag`
+              : 'Belum diputuskan',
           },
           {
             label: 'Reservasi hari ini',
@@ -69,13 +71,15 @@ export function AdminDashboardPage() {
           },
           {
             label: 'Bisa diadopsi',
-            value: cats.data?.items.filter((cat) => cat.status === 'Tersedia').length ?? '-',
-            note: cats.data ? `Dari ${cats.data.total} kucing` : undefined,
+            value: stats?.cats.available ?? '-',
+            note: stats
+              ? `${stats.cats.in_process} dalam proses, dari ${stats.cats.total} kucing`
+              : undefined,
           },
           {
             label: 'Rata-rata ulasan',
             value: average,
-            note: feedback.data ? `${ratings.length} ulasan` : undefined,
+            note: stats ? `${stats.feedbacks.total} ulasan` : undefined,
           },
         ]}
       />

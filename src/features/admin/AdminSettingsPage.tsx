@@ -81,6 +81,19 @@ export function AdminSettingsPage() {
             value={draft.instagram_handle ?? ''}
             onChange={(event) => set('instagram_handle', event.target.value)}
           />
+          <Input
+            label="Tautan Google Maps"
+            type="url"
+            hint="Salin dari tombol Bagikan di Google Maps. Kalau kosong, tombol arah memakai pencarian alamat."
+            value={draft.google_maps_url ?? ''}
+            onChange={(event) => set('google_maps_url', event.target.value)}
+          />
+          <Input
+            label="Email kontak"
+            type="email"
+            value={draft.email_contact ?? ''}
+            onChange={(event) => set('email_contact', event.target.value)}
+          />
           <ImageField
             label="Gambar hero"
             hint="JPG, PNG, atau WebP. Maksimal 5 MB."
@@ -94,6 +107,14 @@ export function AdminSettingsPage() {
             className="lg:col-span-2"
             value={draft.tagline ?? ''}
             onChange={(event) => set('tagline', event.target.value)}
+          />
+          <Textarea
+            label="Ringkasan untuk chatbot"
+            className="lg:col-span-2"
+            rows={4}
+            hint="Fakta singkat yang selalu dibaca chatbot. Dokumen panjang masukkan ke Basis pengetahuan."
+            value={draft.chatbot_knowledge_base ?? ''}
+            onChange={(event) => set('chatbot_knowledge_base', event.target.value)}
           />
           <Input
             label="Meta title bawaan"

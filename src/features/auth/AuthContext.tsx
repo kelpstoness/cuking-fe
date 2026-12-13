@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { api } from '@/lib/api';
+import { api, isMockMode } from '@/lib/api';
 import { tokenStore } from '@/lib/api/http';
 import type { User } from '@/types/domain';
 
@@ -27,6 +27,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const bootstrap = async () => {
       const hasToken = Boolean(tokenStore.get());
       if (!hasToken) {
+        // Live tanpa token berarti belum masuk. Memanggil /auth/me di sini hanya
+        // menghasilkan 401 yang dicatat backend sebagai login gagal.
+        if (!isMockMode) {
+          if (active) setLoading(false);
+          return;
+        }
         // Mode mock menyimpan sesi di penyimpanan mock, bukan token.
         try {
           const me = await api.auth.me();

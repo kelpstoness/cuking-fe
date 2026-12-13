@@ -9,7 +9,8 @@ import { Button, ButtonAnchor, ButtonLink } from '@/components/ui/Button';
 import { FormError, Input, Select, Textarea } from '@/components/ui/Field';
 import { ApiError } from '@/types/api';
 import { ErrorState, LoadingState } from '@/components/ui/States';
-import { nomorLokal, tanggal, waLink } from '@/lib/format';
+import { hariTanggal, jamSingkat, nomorLokal, tanggal, waLink } from '@/lib/format';
+import { cn } from '@/lib/cn';
 import { TICKET_TRANSITIONS } from '@/types/domain';
 import type { AdoptionApplication, ApplicationStatus } from '@/types/domain';
 
@@ -139,6 +140,45 @@ function StatusForm({ row }: { row: AdoptionApplication }) {
   );
 }
 
+/** Penilaian otomatis dari cuking-be. Bahan wawancara, bukan keputusan. */
+function RiskPanel({ row }: { row: AdoptionApplication }) {
+  const reasons = [...(row.red_flag_reasons ?? [])].sort((a, b) =>
+    a.level === b.level ? 0 : a.level === 'red' ? -1 : 1,
+  );
+  return (
+    <section className="mt-5 rounded-control border border-line bg-bone p-4">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h2 className="text-base font-semibold">Penilaian otomatis</h2>
+        {row.risk_level ? <StatusTag status={row.risk_level} /> : null}
+      </div>
+      {reasons.length > 0 ? (
+        <ul className="mt-3 grid gap-2 text-[15px] leading-relaxed text-body">
+          {reasons.map((reason, index) => (
+            <li key={`${reason.field}-${index}`} className="flex gap-2.5">
+              <span
+                aria-hidden
+                className={cn(
+                  'mt-2 size-2 shrink-0 rounded-full',
+                  reason.level === 'red' ? 'bg-brick' : 'bg-tang',
+                )}
+              />
+              <span>
+                <span className="sr-only">{reason.level === 'red' ? 'Merah: ' : 'Kuning: '}</span>
+                {reason.message}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-2 text-[15px] text-body">Tidak ada catatan dari jawaban pemohon.</p>
+      )}
+      <p className="mt-3 text-sm text-mute">
+        Dipakai sebagai bahan wawancara. Keputusan tetap di tangan pengelola.
+      </p>
+    </section>
+  );
+}
+
 export function AdminApplicationDetailPage() {
   const { id } = useParams();
   const application = useQuery({
@@ -170,13 +210,19 @@ export function AdminApplicationDetailPage() {
         [
           'Usulan jadwal wawancara',
           row.proposed_interview_date
-            ? `${row.proposed_interview_date} ${row.proposed_interview_time ?? ''}`.trim()
+            ? `${hariTanggal(row.proposed_interview_date)}, ${jamSingkat((row.proposed_interview_time ?? '').slice(0, 5))}`.replace(
+                /, $/,
+                '',
+              )
             : '-',
         ],
         [
           'Jadwal disepakati',
           row.scheduled_interview_date
-            ? `${row.scheduled_interview_date} ${(row.scheduled_interview_time ?? '').slice(0, 5)}`.trim()
+            ? `${hariTanggal(row.scheduled_interview_date)}, ${jamSingkat((row.scheduled_interview_time ?? '').slice(0, 5))}`.replace(
+                /, $/,
+                '',
+              )
             : '-',
         ],
         [
@@ -217,6 +263,7 @@ export function AdminApplicationDetailPage() {
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <Panel>
           <StatusTag status={row.status} />
+          {live && row.risk_level ? <RiskPanel row={row} /> : null}
           <dl className="mt-5 grid gap-x-8 gap-y-4 text-[15px] sm:grid-cols-2">
             {facts.map(([label, value]) => (
               <div key={label}>

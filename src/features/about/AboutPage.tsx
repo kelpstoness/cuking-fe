@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
@@ -25,13 +26,8 @@ export function AboutPage() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const shelter = useQuery({
-    queryKey: ['shelter'],
-    queryFn: async () => {
-      const shelters = await api.shelters.list();
-      return shelters.find((row) => row.is_active) ?? shelters[0] ?? null;
-    },
-  });
+  const shelters = useQuery({ queryKey: ['shelters'], queryFn: () => api.shelters.list() });
+  const activeShelters = (shelters.data ?? []).filter((row) => row.is_active);
 
   const sendFeedback = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -93,10 +89,21 @@ export function AboutPage() {
             Ada yang ditemukan di jalan, diserahkan pemilik lama, atau diselamatkan dari peternakan.
             Sebagian tinggal permanen di kafe.
           </p>
-          {shelter.data ? (
-            <p className="mt-4 max-w-lg border-l-2 border-green pl-4 leading-[1.75] text-body">
-              {shelter.data.story}
-            </p>
+          {activeShelters.length > 0 ? (
+            <ul className="mt-5 grid max-w-lg gap-5">
+              {activeShelters.map((row) => (
+                <li key={row.id} className="border-l-2 border-green pl-4">
+                  <h3 className="text-lg font-semibold text-ink">{row.name}</h3>
+                  <p className="mt-1 leading-[1.75] text-body">{row.story}</p>
+                  <Link
+                    to={`/kucing?shelter=${row.id}`}
+                    className="mt-1 inline-flex min-h-11 items-center font-semibold text-green underline underline-offset-4"
+                  >
+                    Kucing dari {row.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
           ) : null}
         </div>
         <div>
