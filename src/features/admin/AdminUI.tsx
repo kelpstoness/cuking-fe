@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { Dialog } from '@/components/ui/Dialog';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
@@ -51,17 +52,58 @@ export function Panel({
 export function StatTiles({
   items,
 }: {
-  items: { label: string; value: ReactNode; note?: string }[];
+  items: {
+    label: string;
+    value: ReactNode;
+    note?: string;
+    icon?: ReactNode;
+    /** Halaman tempat angka ini ditindaklanjuti. Seluruh kartu jadi tautan. */
+    to?: string;
+    /** Catatan yang perlu perhatian, misalnya red flag, diberi warna bata. */
+    alert?: boolean;
+  }[];
 }) {
   return (
     <dl className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       {items.map((item) => (
-        <div key={item.label} className="rounded-card border border-line bg-white p-4 sm:p-5">
-          <dt className="text-sm font-medium text-mute">{item.label}</dt>
+        <div
+          key={item.label}
+          className={cn(
+            'relative animate-rise rounded-card border border-line bg-white p-4 sm:p-5',
+            item.to &&
+              'transition-[border-color,box-shadow] focus-within:shadow-raised hover:border-field hover:shadow-raised',
+          )}
+        >
+          <dt className="flex items-center justify-between gap-2 text-sm font-medium text-mute">
+            {item.to ? (
+              <Link to={item.to} className="after:absolute after:inset-0">
+                {item.label}
+              </Link>
+            ) : (
+              item.label
+            )}
+            {item.icon ? (
+              <span
+                aria-hidden
+                className="grid size-9 shrink-0 place-items-center rounded-full bg-mint text-green"
+              >
+                {item.icon}
+              </span>
+            ) : null}
+          </dt>
           <dd className="mt-1 font-display text-3xl leading-tight font-extrabold tabular-nums">
             {item.value}
           </dd>
-          {item.note ? <dd className="mt-0.5 text-[13px] text-body">{item.note}</dd> : null}
+          {item.note ? (
+            <dd
+              className={cn(
+                'mt-0.5 text-[13px]',
+                item.alert ? 'font-semibold text-brick' : 'text-body',
+              )}
+            >
+              {item.note}
+            </dd>
+          ) : null}
         </div>
       ))}
     </dl>

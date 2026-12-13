@@ -1,7 +1,15 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  CalendarCheckIcon,
+  CatIcon,
+  CheckIcon,
+  HeartIcon,
+  UserCircleIcon,
+} from '@phosphor-icons/react';
 import { useAuth } from '@/features/auth/AuthContext';
+import { localCatPhoto } from '@/features/home/heroCats';
 import { api } from '@/lib/api';
 import { useToast } from '@/components/ui/Toast';
 import { StatusTag } from '@/components/ui/StatusTag';
@@ -14,13 +22,91 @@ import { hariTanggal, initials, jamSingkat, tanggal } from '@/lib/format';
 import { usePageMeta } from '@/lib/usePageMeta';
 import { cn } from '@/lib/cn';
 import { CANCELLABLE_TICKET } from '@/types/domain';
-import type { AdoptionApplication, Reservation } from '@/types/domain';
+import type { AdoptionApplication, ApplicationStatus, Reservation } from '@/types/domain';
 
 const tabs = [
-  { id: 'pengajuan', label: 'Pengajuan adopsi' },
-  { id: 'reservasi', label: 'Reservasi' },
-  { id: 'profil', label: 'Profil' },
+  { id: 'pengajuan', label: 'Pengajuan adopsi', Icon: HeartIcon },
+  { id: 'reservasi', label: 'Reservasi', Icon: CalendarCheckIcon },
+  { id: 'profil', label: 'Profil', Icon: UserCircleIcon },
 ] as const;
+
+const STAGES = ['Dikirim', 'Ditinjau', 'Wawancara', 'Keputusan'];
+
+/**
+ * Posisi tiket di alur adopsi: jumlah tahap yang sudah lewat. Tiket yang
+ * ditolak, dibatalkan, atau dikembalikan tidak punya posisi dan tidak diberi
+ * stepper, karena alurnya sudah berhenti.
+ */
+const stageOf: Partial<Record<ApplicationStatus, number>> = {
+  Baru: 1,
+  'Menunggu Konfirmasi WA': 1,
+  Ditinjau: 1,
+  'Jadwal Wawancara Disepakati': 2,
+  'Wawancara Selesai': 3,
+  Diterima: 4,
+  'Disetujui (Diadopsi)': 4,
+};
+
+function Stepper({ status }: { status: ApplicationStatus }) {
+  const reached = stageOf[status];
+  if (reached === undefined) return null;
+  return (
+    <ol aria-label="Tahap pengajuan" className="mt-3 grid max-w-md grid-cols-4">
+      {STAGES.map((stage, index) => {
+        const done = index < reached;
+        const current = index === reached;
+        return (
+          <li
+            key={stage}
+            aria-current={current ? 'step' : undefined}
+            className="relative flex flex-col items-center gap-1 text-center"
+          >
+            {/* Garis ke tahap berikutnya, dari tengah lingkaran ini ke tengah lingkaran sebelah. */}
+            {index < STAGES.length - 1 ? (
+              <span
+                aria-hidden
+                className={cn(
+                  'absolute top-[11px] left-1/2 h-0.5 w-full',
+                  index < reached ? 'bg-green' : 'bg-line',
+                )}
+              />
+            ) : null}
+            <span
+              className={cn(
+                'relative grid size-6 place-items-center rounded-full border-2 text-[11px] font-bold transition-colors',
+                done && 'border-green bg-green text-white',
+                current && 'border-green bg-white text-green',
+                !done && !current && 'border-line bg-white text-mute',
+              )}
+            >
+              {done ? <CheckIcon size={12} weight="bold" aria-hidden /> : index + 1}
+            </span>
+            <span
+              className={cn(
+                'text-[12px] leading-tight',
+                done || current ? 'font-semibold text-ink' : 'text-mute',
+              )}
+            >
+              {stage}
+              <span className="sr-only">{done ? ', selesai' : current ? ', sekarang' : ''}</span>
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function CatThumb({ name }: { name: string }) {
+  const photo = localCatPhoto(name, true);
+  return photo ? (
+    <img src={photo} alt="" className="size-14 shrink-0 rounded-photo object-cover" />
+  ) : (
+    <span className="grid size-14 shrink-0 place-items-center rounded-photo bg-track text-mute">
+      <CatIcon size={26} aria-hidden />
+    </span>
+  );
+}
 
 type Tab = (typeof tabs)[number]['id'];
 
@@ -75,7 +161,8 @@ function Applications() {
               }.`
             : null;
           return (
-            <li key={item.id} className={row}>
+            <li key={item.id} className={cn(row, 'animate-rise')}>
+              <CatThumb name={item.cat_name} />
               <div className="min-w-0 flex-1 basis-60">
                 <Link
                   to={`/kucing/${item.cat_id}`}
@@ -90,6 +177,7 @@ function Applications() {
                 {interview ? (
                   <p className="text-[15px] font-semibold text-ink">{interview}</p>
                 ) : null}
+                <Stepper status={item.status} />
               </div>
               <StatusTag status={item.status} />
               {CANCELLABLE_TICKET.includes(item.status) ? (
@@ -420,18 +508,19 @@ export function AccountPage() {
             aria-current={active === tab.id ? 'page' : undefined}
             onClick={() => setParams({ tab: tab.id }, { replace: true })}
             className={cn(
-              '-mb-px min-h-12 shrink-0 border-b-2 font-semibold',
+              '-mb-px inline-flex min-h-12 shrink-0 items-center gap-2 border-b-2 font-semibold transition-colors',
               active === tab.id
                 ? 'border-green text-green'
                 : 'border-transparent text-body hover:text-ink',
             )}
           >
+            <tab.Icon size={18} weight={active === tab.id ? 'fill' : 'regular'} aria-hidden />
             {tab.label}
           </button>
         ))}
       </nav>
 
-      <div className="mt-8">
+      <div key={active} className="mt-8 animate-fade">
         {active === 'pengajuan' ? <Applications /> : null}
         {active === 'reservasi' ? <Reservations /> : null}
         {active === 'profil' ? <Profile /> : null}

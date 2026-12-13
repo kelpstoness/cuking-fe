@@ -78,14 +78,14 @@ export function Dialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
-      <div className="absolute inset-0 bg-ink/55" onClick={onClose} aria-hidden />
+      <div className="absolute inset-0 animate-fade bg-ink/55" onClick={onClose} aria-hidden />
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="dialog-title"
         className={cn(
-          'relative max-h-[92dvh] w-full overflow-y-auto rounded-t-card bg-white p-5 shadow-raised sm:rounded-card sm:p-7',
+          'relative max-h-[92dvh] w-full animate-pop overflow-y-auto rounded-t-card bg-white p-5 shadow-raised sm:rounded-card sm:p-7',
           size === 'sm' ? 'sm:max-w-md' : 'sm:max-w-2xl',
         )}
       >

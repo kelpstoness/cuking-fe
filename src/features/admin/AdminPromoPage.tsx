@@ -1,3 +1,4 @@
+import { sizedPhoto } from '@/lib/catPhoto';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { SheetImport } from '@/features/admin/SheetImport';
@@ -158,7 +159,11 @@ export function AdminPromoPage() {
               key={row.id}
               className="flex flex-col overflow-hidden rounded-card border border-line bg-white"
             >
-              <img src={row.image_url} alt="" className="aspect-video w-full object-cover" />
+              <img
+                src={sizedPhoto(row.image_url, 640)}
+                alt=""
+                className="aspect-video w-full object-cover"
+              />
               <div className="flex-1 p-5">
                 <p className="text-lg leading-snug font-semibold">{row.title}</p>
                 <p className="mt-1 text-sm text-body">

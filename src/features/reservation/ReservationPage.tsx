@@ -1,10 +1,23 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { CheckCircleIcon, CircleIcon, MinusIcon, PlusIcon } from '@phosphor-icons/react';
+import {
+  ArmchairIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
+  CatIcon,
+  CheckCircleIcon,
+  CheckIcon,
+  CircleIcon,
+  EnvelopeSimpleIcon,
+  MinusIcon,
+  PlusIcon,
+  UserIcon,
+  WhatsappLogoIcon,
+} from '@phosphor-icons/react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
@@ -20,8 +33,8 @@ const DAYS_AHEAD = 14;
 const MAX_GUESTS = 30;
 
 const areas = [
-  { value: 'Catroom Area', note: 'Satu ruang dengan para kucing' },
-  { value: 'Indoor', note: 'Area kafe dengan meja biasa' },
+  { value: 'Catroom Area', note: 'Satu ruang dengan para kucing', Icon: CatIcon },
+  { value: 'Indoor', note: 'Area kafe dengan meja biasa', Icon: ArmchairIcon },
 ];
 
 // Batas panjang mengikuti createReservationSchema di cuking-be.
@@ -39,14 +52,34 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
-function Step({ number, title, children }: { number: number; title: string; children: ReactNode }) {
+function Step({
+  number,
+  title,
+  done = false,
+  children,
+}: {
+  number: number;
+  title: string;
+  done?: boolean;
+  children: ReactNode;
+}) {
   return (
     <section>
       <h2 className="flex items-center gap-3 text-2xl text-ink">
-        <span className="grid size-8 shrink-0 place-items-center rounded-full border-[1.5px] border-ink font-sans text-sm font-semibold tracking-normal">
-          {number}
+        <span
+          className={cn(
+            'grid size-8 shrink-0 place-items-center rounded-full border-[1.5px] font-sans text-sm font-semibold tracking-normal transition-colors',
+            done ? 'border-green bg-green text-white' : 'border-ink',
+          )}
+        >
+          {done ? (
+            <CheckIcon key="done" size={16} weight="bold" className="animate-pop" aria-hidden />
+          ) : (
+            number
+          )}
         </span>
         {title}
+        {done ? <span className="sr-only">, sudah diisi</span> : null}
       </h2>
       <div className="mt-4">{children}</div>
     </section>
@@ -59,6 +92,86 @@ const choice = (selected: boolean) =>
     selected ? 'border-green bg-green text-white' : 'border-field bg-white text-ink hover:bg-track',
     'disabled:border-transparent disabled:bg-track disabled:text-mute disabled:line-through',
   );
+
+/**
+ * Empat belas hari tidak muat di layar sempit. Tepi yang memudar dan tombol
+ * panah memberi tahu bahwa deretan ini bisa digeser.
+ */
+function DateStrip({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ start: false, end: true });
+
+  const update = () => {
+    const node = ref.current;
+    if (!node) return;
+    setEdges({
+      start: node.scrollLeft > 4,
+      end: node.scrollLeft + node.clientWidth < node.scrollWidth - 4,
+    });
+  };
+
+  useEffect(() => {
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+
+  const scrollBy = (direction: 1 | -1) =>
+    ref.current?.scrollBy({ left: direction * ref.current.clientWidth * 0.8, behavior: 'smooth' });
+
+  const arrow =
+    'absolute top-[calc(50%-0.375rem)] z-10 hidden size-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-white text-ink shadow-raised transition-opacity hover:bg-track md:grid';
+  const fade = 'pointer-events-none absolute inset-y-0 transition-opacity duration-200';
+
+  return (
+    <div className="relative">
+      <div
+        ref={ref}
+        role="group"
+        aria-label="Tanggal"
+        onScroll={update}
+        className="-mx-5 flex snap-x gap-2.5 overflow-x-auto px-5 pt-1 pb-3 md:mx-0 md:px-0"
+      >
+        {children}
+      </div>
+      <div
+        aria-hidden
+        className={cn(
+          fade,
+          'left-0 w-12 bg-linear-to-r from-bone max-md:-left-5',
+          edges.start ? 'opacity-100' : 'opacity-0',
+        )}
+      />
+      <div
+        aria-hidden
+        className={cn(
+          fade,
+          'right-0 w-16 bg-linear-to-l from-bone max-md:-right-5',
+          edges.end ? 'opacity-100' : 'opacity-0',
+        )}
+      />
+      {/* Panah hanya untuk tetikus. Pengguna keyboard berpindah tanggal dengan Tab. */}
+      <button
+        type="button"
+        aria-hidden
+        tabIndex={-1}
+        onClick={() => scrollBy(-1)}
+        className={cn(arrow, '-left-4', !edges.start && 'pointer-events-none opacity-0')}
+      >
+        <CaretLeftIcon size={18} weight="bold" />
+      </button>
+      <button
+        type="button"
+        aria-hidden
+        tabIndex={-1}
+        onClick={() => scrollBy(1)}
+        className={cn(arrow, '-right-4', !edges.end && 'pointer-events-none opacity-0')}
+      >
+        <CaretRightIcon size={18} weight="bold" />
+      </button>
+    </div>
+  );
+}
 
 export function ReservationPage() {
   usePageMeta(
@@ -161,12 +274,8 @@ export function ReservationPage() {
         noValidate
       >
         <div className="grid grid-cols-[minmax(0,1fr)] gap-11">
-          <Step number={1} title="Tanggal dan jam">
-            <div
-              role="group"
-              aria-label="Tanggal"
-              className="-mx-5 flex gap-2.5 overflow-x-auto px-5 pt-1 pb-3 md:mx-0 md:px-0"
-            >
+          <Step number={1} title="Tanggal dan jam" done={Boolean(date && time)}>
+            <DateStrip>
               {days.map((day) => {
                 const value = localDate(day);
                 const closed = day.getDay() === closedDay;
@@ -183,7 +292,10 @@ export function ReservationPage() {
                         setTime('');
                       }
                     }}
-                    className={cn(choice(date === value), 'w-17 shrink-0 py-2.5 text-center')}
+                    className={cn(
+                      choice(date === value),
+                      'w-17 shrink-0 snap-start py-2.5 text-center',
+                    )}
                   >
                     <span className="block text-[13px] font-medium">
                       {day.toLocaleDateString('id-ID', { weekday: 'short' })}
@@ -194,7 +306,7 @@ export function ReservationPage() {
                   </button>
                 );
               })}
-            </div>
+            </DateStrip>
             <div
               role="group"
               aria-label="Jam"
@@ -222,7 +334,7 @@ export function ReservationPage() {
             </p>
           </Step>
 
-          <Step number={2} title="Jumlah tamu">
+          <Step number={2} title="Jumlah tamu" done>
             <div className="inline-flex overflow-hidden rounded-control border border-field bg-white">
               <button
                 type="button"
@@ -237,7 +349,9 @@ export function ReservationPage() {
                 aria-live="polite"
                 className="grid w-28 place-items-center border-x border-line font-semibold tabular-nums"
               >
-                {guests} orang
+                <span key={guests} className="animate-fade">
+                  {guests} orang
+                </span>
               </output>
               <button
                 type="button"
@@ -252,7 +366,7 @@ export function ReservationPage() {
             <p className="mt-3 text-sm text-mute">Maksimal {MAX_GUESTS} orang per reservasi.</p>
           </Step>
 
-          <Step number={3} title="Area duduk">
+          <Step number={3} title="Area duduk" done>
             <div role="group" aria-label="Area duduk" className="grid gap-3 sm:grid-cols-2">
               {areas.map((item) => {
                 const selected = area === item.value;
@@ -263,10 +377,18 @@ export function ReservationPage() {
                     aria-pressed={selected}
                     onClick={() => setArea(item.value)}
                     className={cn(
-                      'flex items-center gap-3 rounded-card border bg-white px-4 py-3.5 text-left',
+                      'flex items-center gap-3 rounded-card border bg-white px-4 py-3.5 text-left transition-colors',
                       selected ? 'border-green ring-1 ring-green' : 'border-field hover:bg-track',
                     )}
                   >
+                    <span
+                      className={cn(
+                        'grid size-10 shrink-0 place-items-center rounded-full transition-colors',
+                        selected ? 'bg-mint text-green' : 'bg-track text-body',
+                      )}
+                    >
+                      <item.Icon size={22} aria-hidden />
+                    </span>
                     <span className="flex-1">
                       <span className="block font-semibold">{item.value}</span>
                       <span className="block text-[13px] text-mute">{item.note}</span>
@@ -287,6 +409,7 @@ export function ReservationPage() {
               <Input
                 label="Nama lengkap"
                 required
+                icon={<UserIcon size={18} />}
                 autoComplete="name"
                 error={errors.customer_name?.message}
                 {...register('customer_name')}
@@ -294,6 +417,8 @@ export function ReservationPage() {
               <Input
                 label="Nomor WhatsApp"
                 required
+                icon={<WhatsappLogoIcon size={18} />}
+                placeholder="08xx atau +62"
                 inputMode="tel"
                 autoComplete="tel"
                 hint="Admin menghubungi ke nomor ini kalau jadwalnya berubah."
@@ -303,6 +428,7 @@ export function ReservationPage() {
               <Input
                 label="Email (opsional)"
                 type="email"
+                icon={<EnvelopeSimpleIcon size={18} />}
                 autoComplete="email"
                 error={errors.customer_email?.message}
                 {...register('customer_email')}

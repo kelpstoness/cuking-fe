@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { XIcon } from '@phosphor-icons/react';
 import { useCats } from '@/features/cats/useCats';
 import { CatCard } from '@/features/cats/CatCard';
 import { Button } from '@/components/ui/Button';
@@ -173,10 +174,16 @@ export function CatalogPage() {
 
       <div className="mt-6 mb-5 flex min-h-11 items-center justify-between gap-4">
         <p className="text-[15px] text-body" aria-live="polite">
-          {cats.data ? `${cats.data.total} kucing` : null}
+          {cats.data ? (
+            <>
+              <span className="font-semibold text-ink tabular-nums">{cats.data.total}</span>{' '}
+              {filtered ? 'kucing cocok dengan saringanmu' : 'kucing di galeri'}
+            </>
+          ) : null}
         </p>
         {filtered ? (
-          <Button variant="ghost" className="px-0!" onClick={reset}>
+          <Button variant="ghost" className="animate-fade gap-1.5 px-0!" onClick={reset}>
+            <XIcon size={16} weight="bold" aria-hidden />
             Hapus saringan
           </Button>
         ) : null}
@@ -202,7 +209,15 @@ export function CatalogPage() {
       ) : null}
       {cats.data && cats.data.items.length > 0 ? (
         <>
-          <div className={`grid gap-5 ${grid}`}>
+          {/* Saat saringan berganti, daftar lama meredup sampai hasil baru datang. */}
+          <div
+            aria-busy={cats.isPlaceholderData}
+            className={cn(
+              'grid gap-5 transition-opacity duration-200',
+              grid,
+              cats.isPlaceholderData && 'opacity-55',
+            )}
+          >
             {cats.data.items.map((cat) => (
               <CatCard key={cat.id} cat={cat} headingLevel="h2" />
             ))}
