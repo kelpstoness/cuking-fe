@@ -1,3 +1,4 @@
+import { looksLikeHtml } from '@/lib/format';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -125,7 +126,11 @@ export function AdminArticleEditorPage() {
             required
             value={draft.content}
             onChange={(event) => set('content', event.target.value)}
-            hint="Tulis dengan bahasa sehari-hari. Hindari klaim angka tanpa sumber."
+            hint={
+              looksLikeHtml(draft.content)
+                ? 'Isi ini berformat HTML. Tag seperti <p>, <h2>, <strong>, dan <ul> ikut tampil di halaman artikel.'
+                : 'Pisahkan paragraf dengan satu baris kosong. Hindari klaim angka tanpa sumber.'
+            }
           />
         </Panel>
 

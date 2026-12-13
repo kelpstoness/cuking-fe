@@ -6,10 +6,10 @@ import { ConfirmDelete, PageHeader, Panel } from '@/features/admin/AdminUI';
 import { ImageField } from '@/components/ui/ImageField';
 import { useToast } from '@/components/ui/Toast';
 import { Button, IconButton } from '@/components/ui/Button';
-import { Checkbox, Input, Switch } from '@/components/ui/Field';
+import { Checkbox, Input, Switch, Textarea } from '@/components/ui/Field';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { TrashIcon } from '@phosphor-icons/react';
-import { tanggal } from '@/lib/format';
+import { localDate, tanggal } from '@/lib/format';
 import type { Promo } from '@/types/domain';
 
 export function AdminPromoPage() {
@@ -17,8 +17,9 @@ export function AdminPromoPage() {
   const toast = useToast();
   const [title, setTitle] = useState('');
   const [imageUrl, setImageUrl] = useState('/media/menu/drink-1.webp');
-  const [start, setStart] = useState('2026-11-01');
-  const [end, setEnd] = useState('2026-12-31');
+  const [start, setStart] = useState(() => localDate(new Date()));
+  const [end, setEnd] = useState(() => localDate(new Date(Date.now() + 30 * 86_400_000)));
+  const [description, setDescription] = useState('');
   const [active, setActive] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [target, setTarget] = useState<Promo | null>(null);
@@ -34,12 +35,14 @@ export function AdminPromoPage() {
           start_date: start,
           end_date: end,
           is_active: active,
+          description: description.trim() || null,
         },
         file,
       ),
     onSuccess: () => {
       toast.show('Promo disimpan.');
       setTitle('');
+      setDescription('');
       setFile(null);
       void queryClient.invalidateQueries({ queryKey: ['promos'] });
     },
@@ -83,6 +86,10 @@ export function AdminPromoPage() {
               toast.show('Judul promo minimal 4 karakter.', 'gagal');
               return;
             }
+            if (end < start) {
+              toast.show('Tanggal berakhir tidak boleh sebelum tanggal mulai.', 'gagal');
+              return;
+            }
             create.mutate();
           }}
           className="grid gap-5 sm:grid-cols-2"
@@ -92,6 +99,14 @@ export function AdminPromoPage() {
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             required
+          />
+          <Textarea
+            className="sm:col-span-2"
+            label="Keterangan"
+            rows={2}
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            hint="Opsional. Syarat singkat, misalnya berlaku untuk dine in."
           />
           <div className="sm:col-span-2 sm:max-w-md">
             <ImageField

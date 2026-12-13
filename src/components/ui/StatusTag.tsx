@@ -2,6 +2,7 @@ import type {
   ApplicationStatus,
   CatStatus,
   ReservationStatus,
+  RiskLevel,
   SentimentLabel,
 } from '@/types/domain';
 import { cn } from '@/lib/cn';
@@ -11,6 +12,7 @@ type Status =
   | CatStatus
   | ApplicationStatus
   | ReservationStatus
+  | RiskLevel
   | SentimentLabel
   | 'warn'
   | 'error'
@@ -48,6 +50,9 @@ const toneOf: Record<Status, Tone> = {
   Positif: 'leaf',
   Netral: 'quiet',
   Negatif: 'brick',
+  Aman: 'leaf',
+  'Perlu Konfirmasi': 'tang',
+  'Red Flag': 'brick',
   warn: 'tang',
   error: 'brick',
   Terbit: 'leaf',
