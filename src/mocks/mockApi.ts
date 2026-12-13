@@ -2,6 +2,7 @@ import type {
   AdoptionApplication,
   ApplicationStatus,
   Article,
+  DashboardSummary,
   Cat,
   CatQuery,
   CatDraft,
@@ -450,6 +451,11 @@ export const mockApi = {
       if (age_category !== 'semua') rows = rows.filter((cat) => cat.age_category === age_category);
       if (personality !== 'semua')
         rows = rows.filter((cat) => cat.personality_tags.includes(personality));
+      if (query.shelter_id) rows = rows.filter((cat) => cat.shelter_id === query.shelter_id);
+      if (query.is_in_cafe)
+        rows = rows.filter((cat) =>
+          cat.is_in_cafe ? cat.is_in_cafe === query.is_in_cafe : cat.status === 'Hanya di Kafe',
+        );
 
       if (sort === 'nama') rows = [...rows].sort((a, b) => a.name.localeCompare(b.name));
       else rows = [...rows].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
@@ -1090,6 +1096,34 @@ export const mockApi = {
       await wait(220);
       state.knowledge = state.knowledge.filter((row) => row.id !== id);
       save();
+    },
+  },
+
+  dashboard: {
+    async summary(): Promise<DashboardSummary> {
+      await wait(200);
+      const open = (status: string) => state.applications.filter((row) => row.status === status);
+      const ratings = state.feedback.map((row) => row.rating);
+      return {
+        cats: {
+          total: state.cats.length,
+          available: state.cats.filter((cat) => cat.status === 'Tersedia').length,
+          in_process: state.cats.filter((cat) => cat.status === 'Dalam proses').length,
+          adopted: state.cats.filter((cat) => cat.status === 'Diadopsi').length,
+        },
+        adoptions: {
+          pending_wa: open('Baru').length + open('Menunggu Konfirmasi WA').length,
+          scheduled: open('Ditinjau').length + open('Jadwal Wawancara Disepakati').length,
+          interview_done: open('Wawancara Selesai').length,
+          red_flag_active: 0,
+        },
+        feedbacks: {
+          total: ratings.length,
+          average_rating: ratings.length
+            ? ratings.reduce((sum, value) => sum + value, 0) / ratings.length
+            : 0,
+        },
+      };
     },
   },
 

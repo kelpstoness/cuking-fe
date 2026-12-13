@@ -106,7 +106,17 @@ export interface Cat {
   requires_cat_companion?: YesNo | null;
   needs_regular_play?: YesNo | null;
   req_experience?: 'Pemula' | 'Berpengalaman' | null;
+  req_housing?: CatHousing[];
+  req_care_area?: CatCareArea[];
+  scratching_score?: number | null;
+  biting_score?: number | null;
+  deceased_date?: string | null;
 }
+
+export const CAT_HOUSINGS = ['Rumah tapak', 'Apartemen'] as const;
+export type CatHousing = (typeof CAT_HOUSINGS)[number];
+export const CAT_CARE_AREAS = ['Indoor', 'Semi-Outdoor', 'Outdoor'] as const;
+export type CatCareArea = (typeof CAT_CARE_AREAS)[number];
 
 export interface Menu {
   id: string;
@@ -114,6 +124,7 @@ export interface Menu {
   category: string;
   price: number;
   is_available: boolean;
+  description?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -125,6 +136,7 @@ export interface Promo {
   start_date: string;
   end_date: string;
   is_active: boolean;
+  description?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -165,6 +177,10 @@ export interface SiteSettings {
   opening_hours: string;
   whatsapp_number: string;
   instagram_handle: string | null;
+  google_maps_url?: string | null;
+  email_contact?: string | null;
+  /** Ringkasan untuk chatbot. Dokumen lengkap ada di basis pengetahuan. */
+  chatbot_knowledge_base?: string | null;
   default_meta_title: string | null;
   default_meta_description: string | null;
   updated_at: string;
@@ -265,7 +281,18 @@ export interface AdoptionApplication {
   proposed_interview_time?: string | null;
   scheduled_interview_date?: string | null;
   scheduled_interview_time?: string | null;
+  /** Penilaian otomatis cuking-be saat tiket dibuat. */
+  risk_level?: RiskLevel | null;
+  red_flag_reasons?: RiskReason[];
   source?: 'mock' | 'live';
+}
+
+export type RiskLevel = 'Aman' | 'Perlu Konfirmasi' | 'Red Flag';
+
+export interface RiskReason {
+  level: 'red' | 'yellow';
+  field: string;
+  message: string;
 }
 
 export interface ChatMessage {
@@ -289,6 +316,8 @@ export interface CatQuery {
   age_category?: AgeCategory | 'semua';
   personality?: string;
   sort?: 'terbaru' | 'nama' | 'cocok';
+  is_in_cafe?: YesNo;
+  shelter_id?: string;
   page?: number;
   per_page?: number;
 }
@@ -299,11 +328,11 @@ export type CatDraft = Omit<Cat, 'id' | 'created_at' | 'updated_at' | 'photos' |
   photo_file?: File | null;
 };
 
-export type MenuDraft = Pick<Menu, 'name' | 'category' | 'price' | 'is_available'>;
+export type MenuDraft = Pick<Menu, 'name' | 'category' | 'price' | 'is_available' | 'description'>;
 
 export type PromoDraft = Pick<
   Promo,
-  'title' | 'image_url' | 'start_date' | 'end_date' | 'is_active'
+  'title' | 'image_url' | 'start_date' | 'end_date' | 'is_active' | 'description'
 >;
 
 export const RESERVATION_STATUSES = [
@@ -404,6 +433,18 @@ export interface SecurityLog {
   status: number;
   strikes_15m: number;
   message: string;
+}
+
+/** GET /dashboard/summary: hitungan dari database, tidak terbatas satu halaman. */
+export interface DashboardSummary {
+  cats: { total: number; available: number; in_process: number; adopted: number };
+  adoptions: {
+    pending_wa: number;
+    scheduled: number;
+    interview_done: number;
+    red_flag_active: number;
+  };
+  feedbacks: { total: number; average_rating: number };
 }
 
 export interface SecuritySummary {

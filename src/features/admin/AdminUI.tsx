@@ -68,18 +68,29 @@ export function StatTiles({
   );
 }
 
-/** Tabel digeser di dalam bingkainya sendiri, halaman tidak ikut melebar. */
+/**
+ * Tabel digeser di dalam bingkainya sendiri, halaman tidak ikut melebar.
+ * Bingkainya bisa difokus supaya pengguna keyboard juga bisa menggesernya
+ * dengan tombol panah.
+ */
 export function Table({
   head,
   minWidth = '44rem',
+  label = 'Tabel data',
   children,
 }: {
   head: ReactNode[];
   minWidth?: string;
+  label?: string;
   children: ReactNode;
 }) {
   return (
-    <div className="overflow-x-auto rounded-card border border-line bg-white">
+    <div
+      role="region"
+      aria-label={label}
+      tabIndex={0}
+      className="overflow-x-auto rounded-card border border-line bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green"
+    >
       <table className="w-full border-collapse text-sm" style={{ minWidth }}>
         <thead className="bg-bone">
           <tr>

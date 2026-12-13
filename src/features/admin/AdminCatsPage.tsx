@@ -19,6 +19,7 @@ import { FilterChips } from '@/components/ui/FilterChips';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { catPhotoThumb, primaryPhoto } from '@/lib/catPhoto';
 import { tanggalSingkat, usia } from '@/lib/format';
+import { ApiError } from '@/types/api';
 import type { Cat, CatStatus } from '@/types/domain';
 
 export function AdminCatsPage() {
@@ -40,7 +41,17 @@ export function AdminCatsPage() {
       setTarget(null);
       void queryClient.invalidateQueries({ queryKey: ['cats'] });
     },
-    onError: () => toast.show('Gagal menghapus data kucing.', 'gagal'),
+    onError: (error) => {
+      setTarget(null);
+      // Kucing yang punya riwayat pengajuan dikunci database supaya riwayatnya
+      // tidak hilang. Backend saat ini membalas 500 untuk kasus ini (nanti 409).
+      toast.show(
+        error instanceof ApiError && (error.status === 409 || error.status === 500)
+          ? 'Kucing ini punya riwayat pengajuan adopsi, jadi tidak bisa dihapus. Ubah statusnya saja.'
+          : 'Gagal menghapus data kucing.',
+        'gagal',
+      );
+    },
   });
 
   return (
@@ -57,6 +68,7 @@ export function AdminCatsPage() {
           options={[
             { value: 'semua', label: 'Semua' },
             { value: 'Tersedia', label: 'Tersedia' },
+            { value: 'Dalam proses', label: 'Dalam proses' },
             { value: 'Hanya di Kafe', label: 'Hanya di kafe' },
             { value: 'Diadopsi', label: 'Diadopsi' },
           ]}
@@ -82,7 +94,7 @@ export function AdminCatsPage() {
       ) : null}
 
       {cats.data && cats.data.items.length > 0 ? (
-        <Table head={['Nama', 'Status', 'Usia', 'Energi', 'Diperbarui', '']}>
+        <Table label="Daftar kucing" head={['Nama', 'Status', 'Usia', 'Energi', 'Diperbarui', '']}>
           {cats.data.items.map((cat) => {
             const photo = primaryPhoto(cat);
             return (
@@ -109,7 +121,11 @@ export function AdminCatsPage() {
                 <Td>
                   <StatusTag status={cat.status} />
                 </Td>
-                <Td className="whitespace-nowrap">{usia(cat.age_months)}</Td>
+                <Td className="whitespace-nowrap">
+                  {usia(cat.age_months)
+                    ? `${cat.age_category}, ${usia(cat.age_months)}`
+                    : cat.age_display}
+                </Td>
                 <Td className="whitespace-nowrap tabular-nums">
                   {cat.energy_level ??
                     (cat.energy_score != null ? `${cat.energy_score} dari 5` : '-')}

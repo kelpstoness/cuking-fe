@@ -50,7 +50,7 @@ export function AdminArticlesPage() {
       ) : null}
 
       {articles.data && articles.data.length > 0 ? (
-        <Table head={['Judul', 'Status', 'Diperbarui', '']} minWidth="38rem">
+        <Table label="Daftar artikel" head={['Judul', 'Status', 'Diperbarui', '']} minWidth="38rem">
           {articles.data.map((row) => (
             <Tr key={row.id}>
               <Td>
