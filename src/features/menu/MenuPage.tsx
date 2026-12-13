@@ -1,5 +1,16 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import {
+  BowlFoodIcon,
+  CalendarBlankIcon,
+  CoffeeBeanIcon,
+  CoffeeIcon,
+  CookieIcon,
+  ForkKnifeIcon,
+  LeafIcon,
+  SealPercentIcon,
+} from '@phosphor-icons/react';
+import type { Icon } from '@phosphor-icons/react';
 import { useMenus } from '@/features/menu/useMenus';
 import { api } from '@/lib/api';
 import { ButtonLink } from '@/components/ui/Button';
@@ -9,6 +20,21 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { rupiah, tanggal } from '@/lib/format';
 import { usePageMeta } from '@/lib/usePageMeta';
 import { cn } from '@/lib/cn';
+import { fadeIn, sizedPhoto } from '@/lib/catPhoto';
+
+/**
+ * Kategori menu diisi bebas oleh admin, jadi ikonnya dipilih dari kata di
+ * namanya. Kategori yang tidak dikenali memakai ikon garpu dan pisau.
+ */
+function categoryIcon(category: string): Icon {
+  const name = category.toLowerCase();
+  if (/espresso|kopi|coffee|latte/.test(name))
+    return name.includes('espresso') ? CoffeeBeanIcon : CoffeeIcon;
+  if (/tea|teh|fruit|jus|juice|minum/.test(name)) return LeafIcon;
+  if (/snack|dessert|waffle|kue|cookie/.test(name)) return CookieIcon;
+  if (/makan|food|nasi|pasta/.test(name)) return BowlFoodIcon;
+  return ForkKnifeIcon;
+}
 
 export function MenuPage() {
   usePageMeta(
@@ -19,6 +45,7 @@ export function MenuPage() {
   const menus = useMenus();
   const promos = useQuery({ queryKey: ['promos', 'public'], queryFn: () => api.promos.list(true) });
   const [category, setCategory] = useState('Semua');
+  const listRef = useRef<HTMLDivElement>(null);
 
   const rows = menus.data ?? [];
   const categories = [...new Set(rows.map((row) => row.category))];
@@ -41,10 +68,20 @@ export function MenuPage() {
                 key={promo.id}
                 className="grid grid-cols-[8rem_1fr] overflow-hidden rounded-card bg-tang sm:grid-cols-[12rem_1fr]"
               >
-                <img src={promo.image_url} alt="" className="size-full object-cover" />
+                <img
+                  src={sizedPhoto(promo.image_url, 480)}
+                  alt=""
+                  onLoad={fadeIn.onLoad}
+                  className={cn(fadeIn.className, 'size-full object-cover')}
+                />
                 <div className="self-center p-5">
-                  <h2 className="text-xl leading-snug text-ink sm:text-2xl">{promo.title}</h2>
-                  <p className="mt-2 text-sm text-ink">
+                  <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink">
+                    <SealPercentIcon size={18} weight="fill" aria-hidden />
+                    Promo
+                  </p>
+                  <h2 className="mt-1 text-xl leading-snug text-ink sm:text-2xl">{promo.title}</h2>
+                  <p className="mt-2 inline-flex items-center gap-1.5 text-sm text-ink">
+                    <CalendarBlankIcon size={16} aria-hidden />
                     {tanggal(promo.start_date)} sampai {tanggal(promo.end_date)}
                   </p>
                   {promo.description ? (
@@ -76,41 +113,75 @@ export function MenuPage() {
 
           {rows.length > 0 ? (
             <>
-              <FilterChips
-                label="Kategori menu"
-                options={['Semua', ...categories].map((item) => ({ value: item, label: item }))}
-                value={category}
-                onChange={setCategory}
-              />
-              <div className="mt-8 grid gap-10">
-                {groups.map((group) => (
-                  <section key={group.title}>
-                    <h2 className="text-2xl text-ink sm:text-3xl">{group.title}</h2>
-                    <ul className="mt-3">
-                      {group.items.map((row) => (
-                        <li
-                          key={row.id}
-                          className={cn(
-                            'flex items-baseline justify-between gap-6 border-t border-line py-3.5',
-                            !row.is_available && 'text-mute',
-                          )}
-                        >
-                          <span>
-                            <span className="font-medium">{row.name}</span>
-                            {row.description ? (
-                              <span className="mt-0.5 block text-sm text-mute">
-                                {row.description}
+              {/* Chip kategori ikut menempel di bawah header saat daftar panjang di-scroll. */}
+              <div className="sticky top-18 z-20 -mx-5 bg-bone/95 px-5 py-2 backdrop-blur-sm sm:mx-0 sm:px-0">
+                <FilterChips
+                  label="Kategori menu"
+                  options={['Semua', ...categories].map((item) => {
+                    const CategoryIcon = categoryIcon(item);
+                    return {
+                      value: item,
+                      label: item,
+                      icon: item === 'Semua' ? undefined : <CategoryIcon size={16} />,
+                    };
+                  })}
+                  value={category}
+                  onChange={(value) => {
+                    setCategory(value);
+                    // Kembali ke awal daftar hanya kalau pengguna sudah menggulir melewatinya.
+                    const top = listRef.current?.getBoundingClientRect().top ?? 0;
+                    if (top < 0)
+                      listRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                  }}
+                />
+              </div>
+              <div
+                ref={listRef}
+                key={category}
+                className="mt-6 grid scroll-mt-36 animate-fade gap-10"
+              >
+                {groups.map((group) => {
+                  const GroupIcon = categoryIcon(group.title);
+                  return (
+                    <section key={group.title}>
+                      <h2 className="flex items-center gap-3 text-2xl text-ink sm:text-3xl">
+                        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-mint text-green">
+                          <GroupIcon size={22} aria-hidden />
+                        </span>
+                        {group.title}
+                      </h2>
+                      <ul className="mt-3">
+                        {group.items.map((row) => (
+                          <li
+                            key={row.id}
+                            className={cn(
+                              'flex items-baseline justify-between gap-6 border-t border-line py-3.5',
+                              !row.is_available && 'text-mute',
+                            )}
+                          >
+                            <span>
+                              <span className="font-medium">{row.name}</span>
+                              {row.description ? (
+                                <span className="mt-0.5 block text-sm text-mute">
+                                  {row.description}
+                                </span>
+                              ) : null}
+                            </span>
+                            {row.is_available ? (
+                              <span className="shrink-0 font-semibold tabular-nums">
+                                {rupiah(row.price)}
                               </span>
-                            ) : null}
-                          </span>
-                          <span className="shrink-0 font-semibold tabular-nums">
-                            {row.is_available ? rupiah(row.price) : 'Habis'}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                ))}
+                            ) : (
+                              <span className="shrink-0 rounded-full bg-track px-2.5 py-0.5 text-sm font-semibold text-body">
+                                Habis
+                              </span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  );
+                })}
               </div>
             </>
           ) : null}

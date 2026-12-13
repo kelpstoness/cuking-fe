@@ -1,9 +1,11 @@
+import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
 export interface ChipOption<T extends string> {
   value: T;
   label: string;
   count?: number;
+  icon?: ReactNode;
 }
 
 /** Saringan satu pilihan. Di ponsel jadi satu baris yang bisa digeser. */
@@ -39,6 +41,11 @@ export function FilterChips<T extends string>({
                 : 'border-line bg-white text-body hover:border-field',
             )}
           >
+            {option.icon ? (
+              <span aria-hidden className={active ? 'text-mint' : 'text-mute'}>
+                {option.icon}
+              </span>
+            ) : null}
             {option.label}
             {option.count !== undefined ? (
               <span className={cn('tabular-nums', active ? 'text-mint' : 'text-mute')}>

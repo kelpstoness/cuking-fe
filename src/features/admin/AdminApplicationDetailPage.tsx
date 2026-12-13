@@ -1,6 +1,18 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  BabyIcon,
+  CatIcon,
+  ClockIcon,
+  HouseLineIcon,
+  PawPrintIcon,
+  ShieldCheckIcon,
+  TreeIcon,
+  WarningCircleIcon,
+  WarningIcon,
+} from '@phosphor-icons/react';
+import type { Icon } from '@phosphor-icons/react';
 import { api, isMockMode } from '@/lib/api';
 import { PageHeader, Panel } from '@/features/admin/AdminUI';
 import { useToast } from '@/components/ui/Toast';
@@ -10,7 +22,6 @@ import { FormError, Input, Select, Textarea } from '@/components/ui/Field';
 import { ApiError } from '@/types/api';
 import { ErrorState, LoadingState } from '@/components/ui/States';
 import { hariTanggal, jamSingkat, nomorLokal, tanggal, waLink } from '@/lib/format';
-import { cn } from '@/lib/cn';
 import { TICKET_TRANSITIONS } from '@/types/domain';
 import type { AdoptionApplication, ApplicationStatus, ScreeningSummary } from '@/types/domain';
 
@@ -150,28 +161,33 @@ function ScreeningAnswers({ screening }: { screening: ScreeningSummary | null })
       <p className="mt-5 text-[15px] text-body">Pemohon mengajukan tanpa mengisi screening.</p>
     );
   }
-  const answers: [string, string][] = [
-    ['Tempat tinggal', screening.housing_type ?? '-'],
-    ['Area perawatan', screening.care_location.join(', ') || '-'],
-    ['Kucing di rumah', screening.existing_cat_count ?? '-'],
-    ['Anak kecil di rumah', yaTidak(screening.has_children, 'Ada', 'Tidak ada')],
+  const answers: [string, string, Icon][] = [
+    ['Tempat tinggal', screening.housing_type ?? '-', HouseLineIcon],
+    ['Area perawatan', screening.care_location.join(', ') || '-', TreeIcon],
+    ['Kucing di rumah', screening.existing_cat_count ?? '-', CatIcon],
+    ['Anak kecil di rumah', yaTidak(screening.has_children, 'Ada', 'Tidak ada'), BabyIcon],
     [
       'Pengalaman merawat kucing',
       yaTidak(screening.cat_experience, 'Sudah pernah', 'Belum pernah'),
+      PawPrintIcon,
     ],
     [
       'Rumah kosong per hari',
       screening.daily_alone_hours ? `${screening.daily_alone_hours} jam` : '-',
+      ClockIcon,
     ],
   ];
   return (
     <section className="mt-5">
       <h2 className="text-base font-semibold">Jawaban screening</h2>
       <dl className="mt-3 grid gap-x-8 gap-y-3 text-[15px] sm:grid-cols-2">
-        {answers.map(([label, value]) => (
+        {answers.map(([label, value, AnswerIcon]) => (
           <div key={label}>
-            <dt className="text-sm text-mute">{label}</dt>
-            <dd className="mt-0.5 font-semibold">{value}</dd>
+            <dt className="flex items-center gap-1.5 text-sm text-mute">
+              <AnswerIcon size={16} aria-hidden />
+              {label}
+            </dt>
+            <dd className="mt-0.5 pl-5.5 font-semibold">{value}</dd>
           </div>
         ))}
       </dl>
@@ -194,13 +210,21 @@ function RiskPanel({ row }: { row: AdoptionApplication }) {
         <ul className="mt-3 grid gap-2 text-[15px] leading-relaxed text-body">
           {reasons.map((reason, index) => (
             <li key={`${reason.field}-${index}`} className="flex gap-2.5">
-              <span
-                aria-hidden
-                className={cn(
-                  'mt-2 size-2 shrink-0 rounded-full',
-                  reason.level === 'red' ? 'bg-brick' : 'bg-tang',
-                )}
-              />
+              {reason.level === 'red' ? (
+                <WarningCircleIcon
+                  size={20}
+                  weight="fill"
+                  className="mt-0.5 shrink-0 text-brick"
+                  aria-hidden
+                />
+              ) : (
+                <WarningIcon
+                  size={20}
+                  weight="fill"
+                  className="mt-0.5 shrink-0 text-tang"
+                  aria-hidden
+                />
+              )}
               <span>
                 <span className="sr-only">{reason.level === 'red' ? 'Merah: ' : 'Kuning: '}</span>
                 {reason.message}
@@ -209,7 +233,10 @@ function RiskPanel({ row }: { row: AdoptionApplication }) {
           ))}
         </ul>
       ) : (
-        <p className="mt-2 text-[15px] text-body">Tidak ada catatan dari jawaban pemohon.</p>
+        <p className="mt-2 flex items-center gap-2 text-[15px] text-body">
+          <ShieldCheckIcon size={20} weight="fill" className="shrink-0 text-green" aria-hidden />
+          Tidak ada catatan dari jawaban pemohon.
+        </p>
       )}
       <p className="mt-3 text-sm text-mute">
         Dipakai sebagai bahan wawancara. Keputusan tetap di tangan pengelola.

@@ -41,6 +41,87 @@
       transform: translateY(0.35em);
     }
   }
+
+  /* Gerak dipakai hanya saat sesuatu berubah: halaman, langkah kuis, panel, hasil. */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-rise: rise 420ms var(--ease-out-soft) both;
+  --animate-fade: fade 240ms ease-out both;
+  --animate-pop: pop 260ms var(--ease-out-soft) both;
+  --animate-slide-left: slide-left 320ms var(--ease-out-soft) both;
+  --animate-slide-right: slide-right 320ms var(--ease-out-soft) both;
+  --animate-drawer: drawer 280ms var(--ease-out-soft) both;
+  --animate-ticket: ticket 620ms var(--ease-out-soft) both;
+  --animate-draw: draw 520ms 160ms ease-out both;
+  --animate-shimmer: shimmer 1.4s linear infinite;
+  --animate-bump: bump 360ms var(--ease-out-soft);
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: translateY(6px) scale(0.97);
+    }
+  }
+  @keyframes slide-left {
+    from {
+      opacity: 0;
+      transform: translateX(24px);
+    }
+  }
+  @keyframes slide-right {
+    from {
+      opacity: 0;
+      transform: translateX(-24px);
+    }
+  }
+  @keyframes drawer {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+  @keyframes ticket {
+    from {
+      opacity: 0;
+      clip-path: inset(0 0 100% 0);
+      transform: translateY(-10px);
+    }
+    to {
+      opacity: 1;
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: 150% 0;
+    }
+    to {
+      background-position: -50% 0;
+    }
+  }
+  @keyframes bump {
+    40% {
+      transform: scale(1.25);
+    }
+  }
 }
 
 @layer base {
@@ -110,6 +191,61 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+
+  .photo-fade,
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Foto memudar masuk setelah termuat, supaya tidak muncul sepotong-sepotong. */
+@utility photo-fade {
+  opacity: 0;
+  transition-property: opacity, scale;
+  transition-duration: 420ms;
+  transition-timing-function: var(--ease-out-soft);
+  &[data-loaded] {
+    opacity: 1;
+  }
+}
+
+/* Skeleton: kilau tipis yang bergerak, bukan kedip. */
+@utility shimmer {
+  background-color: var(--color-track);
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(255 255 255 / 0.65) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+}
+
+/* Seksi muncul sekali saat masuk layar. Kelas in-view dipasang oleh useReveal. */
+@utility reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 520ms var(--ease-out-soft),
+    transform 520ms var(--ease-out-soft);
+  &.in-view {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Foto kartu menjadi foto profil saat pindah halaman (View Transitions). */
+::view-transition-group(*) {
+  animation-duration: 380ms;
+  animation-timing-function: var(--ease-out-soft);
 }
 
 /* Satu kolom konten untuk semua seksi, supaya tepi kiri dan kanan selalu sama. */

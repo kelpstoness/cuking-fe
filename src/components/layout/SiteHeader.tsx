@@ -106,7 +106,7 @@ export function SiteHeader() {
       {open ? (
         <div
           id="menu-ponsel"
-          className="absolute inset-x-0 top-full max-h-[calc(100dvh-4.5rem)] overflow-y-auto border-b border-line bg-bone px-5 pb-6 shadow-raised md:px-8 lg:hidden"
+          className="absolute inset-x-0 top-full max-h-[calc(100dvh-4.5rem)] animate-drawer overflow-y-auto border-b border-line bg-bone px-5 pb-6 shadow-raised md:px-8 lg:hidden"
         >
           <nav className="flex flex-col" aria-label="Navigasi utama ponsel">
             {links.map((link) => (

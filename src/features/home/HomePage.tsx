@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { RevealSection } from '@/components/ui/Reveal';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCats } from '@/features/cats/useCats';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
@@ -10,7 +11,7 @@ import { QuestionCard } from '@/features/quiz/QuestionCard';
 import { quizSteps } from '@/features/quiz/steps';
 import { ButtonAnchor, ButtonLink } from '@/components/ui/Button';
 import { usePageMeta } from '@/lib/usePageMeta';
-import { catPhotoThumb, onPhotoError, primaryPhoto } from '@/lib/catPhoto';
+import { catPhotoThumb, onPhotoError, primaryPhoto, sizedPhoto } from '@/lib/catPhoto';
 import { mapsLink, rupiah, waLink } from '@/lib/format';
 import { cn } from '@/lib/cn';
 
@@ -117,7 +118,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="wrap pt-24 lg:pt-36">
+      <RevealSection className="wrap pt-24 lg:pt-36">
         <h2 className="max-w-4xl text-3xl leading-[1.1] text-ink sm:text-4xl lg:text-[3.25rem]">
           Kopi, kucing, dan kalau cocok, adopsi.
         </h2>
@@ -177,7 +178,8 @@ export function HomePage() {
                     >
                       <img
                         src={
-                          localCatPhoto(cat.name, true) ?? catPhotoThumb(primaryPhoto(cat) ?? '')
+                          localCatPhoto(cat.name, true) ??
+                          sizedPhoto(catPhotoThumb(primaryPhoto(cat) ?? ''), 120)
                         }
                         onError={onPhotoError}
                         alt=""
@@ -201,9 +203,9 @@ export function HomePage() {
             </Link>
           </FeatureCard>
         </div>
-      </section>
+      </RevealSection>
 
-      <section className="wrap pt-24 lg:pt-36">
+      <RevealSection className="wrap pt-24 lg:pt-36">
         <div className="flex flex-col justify-between gap-x-12 gap-y-4 lg:flex-row lg:items-end">
           <h2 className="max-w-2xl text-3xl leading-[1.1] text-ink sm:text-4xl lg:text-[3.25rem]">
             Belum tahu kucing mana yang cocok?
@@ -227,9 +229,9 @@ export function HomePage() {
             onSelect={(option) => navigate('/kuis', { state: { housing_type: option } })}
           />
         </div>
-      </section>
+      </RevealSection>
 
-      <section className="wrap grid items-center gap-x-16 gap-y-28 pt-24 pb-20 lg:grid-cols-2 lg:pt-36 lg:pb-32">
+      <RevealSection className="wrap grid items-center gap-x-16 gap-y-28 pt-24 pb-20 lg:grid-cols-2 lg:pt-36 lg:pb-32">
         <div>
           <h2 className="text-3xl leading-[1.12] text-ink sm:text-4xl lg:text-[2.75rem]">
             {settings?.opening_hours ?? 'Selasa sampai Minggu, 12.00 sampai 21.00'}
@@ -285,7 +287,7 @@ export function HomePage() {
             className="aspect-3/2 w-full rounded-photo object-cover object-[50%_30%] shadow-raised"
           />
         </div>
-      </section>
+      </RevealSection>
     </>
   );
 }

@@ -3,7 +3,16 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
-import { StarIcon } from '@phosphor-icons/react';
+import {
+  ArrowRightIcon,
+  ChatsCircleIcon,
+  ClockIcon,
+  EyeSlashIcon,
+  HouseLineIcon,
+  MapPinIcon,
+  StarIcon,
+  WalletIcon,
+} from '@phosphor-icons/react';
 import { Button, ButtonAnchor, ButtonLink } from '@/components/ui/Button';
 import { FormError, Input, Textarea } from '@/components/ui/Field';
 import { PageHead } from '@/components/ui/PageHead';
@@ -11,6 +20,25 @@ import { mapsLink, waLink } from '@/lib/format';
 import { usePageMeta } from '@/lib/usePageMeta';
 import { adoptionSteps } from '@/lib/adoptionSteps';
 import { cn } from '@/lib/cn';
+import { useReveal } from '@/lib/useReveal';
+
+const limits = [
+  {
+    Icon: WalletIcon,
+    title: 'Tidak ada pembayaran di situs',
+    text: 'Reservasi dan adopsi tidak dipungut biaya di sini. Pesanan dibayar langsung di kasir.',
+  },
+  {
+    Icon: EyeSlashIcon,
+    title: 'Tidak memantau setelah adopsi',
+    text: 'Setelah kucing pulang, situs ini tidak melacak kucing maupun pemiliknya.',
+  },
+  {
+    Icon: ChatsCircleIcon,
+    title: 'Semua lewat pengelola',
+    text: 'Jadwal bertemu dan keputusan adopsi dibicarakan langsung dengan pengelola kafe.',
+  },
+];
 
 export function AboutPage() {
   usePageMeta(
@@ -26,6 +54,8 @@ export function AboutPage() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const flowRef = useReveal<HTMLDivElement>();
+  const contactRef = useReveal<HTMLDivElement>();
   const shelters = useQuery({ queryKey: ['shelters'], queryFn: () => api.shelters.list() });
   const activeShelters = (shelters.data ?? []).filter((row) => row.is_active);
 
@@ -92,31 +122,56 @@ export function AboutPage() {
           {activeShelters.length > 0 ? (
             <ul className="mt-5 grid max-w-lg gap-5">
               {activeShelters.map((row) => (
-                <li key={row.id} className="border-l-2 border-green pl-4">
-                  <h3 className="text-lg font-semibold text-ink">{row.name}</h3>
-                  <p className="mt-1 leading-[1.75] text-body">{row.story}</p>
-                  <Link
-                    to={`/kucing?shelter=${row.id}`}
-                    className="mt-1 inline-flex min-h-11 items-center font-semibold text-green underline underline-offset-4"
-                  >
-                    Kucing dari {row.name}
-                  </Link>
+                <li key={row.id} className="flex gap-4">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-mint text-green">
+                    <HouseLineIcon size={20} aria-hidden />
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="text-lg font-semibold text-ink">{row.name}</h3>
+                    <p className="mt-1 leading-[1.75] text-body">{row.story}</p>
+                    <Link
+                      to={`/kucing?shelter=${row.id}`}
+                      className="group mt-1 inline-flex min-h-11 items-center gap-1.5 font-semibold text-green underline underline-offset-4"
+                    >
+                      Kucing dari {row.name}
+                      <ArrowRightIcon
+                        size={16}
+                        weight="bold"
+                        aria-hidden
+                        className="transition-transform group-hover:translate-x-0.5"
+                      />
+                    </Link>
+                  </div>
                 </li>
               ))}
             </ul>
           ) : null}
         </div>
-        <div>
-          <h2 className="text-3xl text-ink">Yang tidak kami lakukan</h2>
-          <p className="mt-3 max-w-lg leading-[1.75] text-body">
-            Tidak ada pembayaran di situs ini, dan kami tidak memantau kucing setelah diadopsi.
-            Semua komunikasi lewat pengelola.
-          </p>
-        </div>
+        <aside className="self-start rounded-card border border-line bg-white p-5 sm:p-7 md:sticky md:top-28">
+          <h2 className="text-2xl text-ink sm:text-3xl">Yang tidak kami lakukan</h2>
+          <ul className="mt-5 grid gap-5">
+            {limits.map(({ Icon, title, text }) => (
+              <li key={title} className="flex gap-3.5">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-track text-body">
+                  <Icon size={20} aria-hidden />
+                </span>
+                <div>
+                  <h3 className="font-sans text-base font-semibold tracking-normal text-ink">
+                    {title}
+                  </h3>
+                  <p className="mt-0.5 text-[15px] leading-relaxed text-body">{text}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </aside>
       </section>
 
       <section id="alur" className="wrap scroll-mt-20 pt-20 lg:pt-28">
-        <div className="grid gap-x-16 gap-y-8 rounded-card bg-green p-5 sm:p-10 lg:grid-cols-[1fr_1.5fr] lg:p-14">
+        <div
+          ref={flowRef}
+          className="reveal grid gap-x-16 gap-y-8 rounded-card bg-green p-5 sm:p-10 lg:grid-cols-[1fr_1.5fr] lg:p-14"
+        >
           <div className="flex flex-col items-start">
             <h2 className="text-3xl leading-[1.1] text-cream sm:text-4xl">Alur adopsi</h2>
             <p className="mt-3 max-w-sm leading-relaxed text-mint">
@@ -136,13 +191,18 @@ export function AboutPage() {
             {adoptionSteps.map((step, index) => (
               <li
                 key={step.judul}
-                className="grid grid-cols-[2rem_1fr] gap-x-3 border-t border-white/25 py-4 first:border-0 first:pt-0 last:pb-0"
+                className="grid grid-cols-[2.75rem_1fr] gap-x-4 border-t border-white/25 py-4 first:border-0 first:pt-0 last:pb-0"
               >
-                <span className="font-display text-xl font-extrabold text-tang tabular-nums">
-                  {index + 1}
+                <span className="grid size-11 place-items-center rounded-full bg-white/10 text-tang">
+                  <step.Icon size={22} aria-hidden />
                 </span>
                 <div>
-                  <h3 className="text-xl text-cream">{step.judul}</h3>
+                  <h3 className="text-xl text-cream">
+                    <span className="mr-2 font-sans text-sm font-semibold tracking-normal text-mint tabular-nums">
+                      {index + 1}.
+                    </span>
+                    {step.judul}
+                  </h3>
                   <p className="mt-1 leading-relaxed text-mint">{step.isi}</p>
                 </div>
               </li>
@@ -151,17 +211,26 @@ export function AboutPage() {
         </div>
       </section>
 
-      <div className="wrap grid gap-x-16 gap-y-14 pt-20 pb-20 lg:grid-cols-2 lg:pt-28 lg:pb-32">
+      <div
+        ref={contactRef}
+        className="reveal wrap grid gap-x-16 gap-y-14 pt-20 pb-20 lg:grid-cols-2 lg:pt-28 lg:pb-32"
+      >
         <section>
           <h2 className="text-3xl text-ink">Mampir atau tanya</h2>
           <dl className="mt-5 border-b border-line text-[15px]">
             <div className="border-t border-line py-3.5">
-              <dt className="text-mute">Alamat</dt>
-              <dd className="mt-0.5 font-semibold">{settings.data?.address}</dd>
+              <dt className="flex items-center gap-2 text-mute">
+                <MapPinIcon size={18} className="text-green" aria-hidden />
+                Alamat
+              </dt>
+              <dd className="mt-0.5 pl-6.5 font-semibold">{settings.data?.address}</dd>
             </div>
             <div className="border-t border-line py-3.5">
-              <dt className="text-mute">Jam buka</dt>
-              <dd className="mt-0.5 font-semibold">{settings.data?.opening_hours}</dd>
+              <dt className="flex items-center gap-2 text-mute">
+                <ClockIcon size={18} className="text-green" aria-hidden />
+                Jam buka
+              </dt>
+              <dd className="mt-0.5 pl-6.5 font-semibold">{settings.data?.opening_hours}</dd>
             </div>
           </dl>
           {settings.data ? (
