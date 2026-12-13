@@ -7,6 +7,7 @@ import type {
   CatDraft,
   CatQuery,
   ChatMessage,
+  DashboardSummary,
   KnowledgeDraft,
   LatestScreening,
   Menu,
@@ -79,6 +80,26 @@ function withFiles(body: Be, field: string, files: (File | null | undefined)[]):
 }
 
 const listOf = (payload: ApiEnvelope<Be[]>): Be[] => payload.data ?? [];
+
+/**
+ * Ambil semua halaman sebuah daftar. cuking-be membatasi 100 baris per
+ * permintaan, jadi daftar admin dan hitungan dashboard tidak boleh berhenti
+ * di halaman pertama.
+ */
+async function listAll(
+  path: string,
+  query: Record<string, string | number | undefined> = {},
+): Promise<Be[]> {
+  const rows: Be[] = [];
+  for (let page = 1; page <= 50; page += 1) {
+    const payload = await request<Be[]>(path, { query: { ...query, page, limit: 100 } });
+    const batch = listOf(payload);
+    rows.push(...batch);
+    const total = Number(payload.meta?.total ?? rows.length);
+    if (batch.length < 100 || rows.length >= total) break;
+  }
+  return rows;
+}
 
 const paginated = <T>(payload: ApiEnvelope<Be[]>, map: (row: Be) => T): Paginated<T> => ({
   items: listOf(payload).map(map),
@@ -182,29 +203,35 @@ export const liveApi = {
   },
 
   cats: {
-    async list(query: CatQuery = {}) {
-      const sort = query.sort === 'nama' ? 'name' : undefined;
-      const payload = await request<Be[]>('/cats', {
-        query: {
-          search: query.q,
-          status:
-            query.status && query.status !== 'semua' ? catStatusToBe(query.status) : undefined,
-          gender: query.gender,
-          age_category: query.age_category,
-          sort,
-          page: query.page,
-          limit: query.per_page,
-        },
-      });
-      const result = paginated<Cat>(payload, catFromBe);
-      // cuking-be belum mendukung parameter sort, jadi urutan diatur di sini.
-      // Aman karena katalog memuat satu halaman sekaligus.
-      if (query.sort === 'nama') {
-        result.items.sort((a, b) => a.name.localeCompare(b.name, 'id'));
-      } else if (query.sort === 'terbaru') {
-        result.items.sort((a, b) => b.created_at.localeCompare(a.created_at));
+    async list(query: CatQuery = {}): Promise<Paginated<Cat>> {
+      const filters = {
+        search: query.q,
+        status: query.status && query.status !== 'semua' ? catStatusToBe(query.status) : undefined,
+        gender: query.gender,
+        age_category: query.age_category,
+        is_in_cafe: query.is_in_cafe,
+        shelter_id: query.shelter_id,
+      };
+      if (query.sort !== 'nama' && query.sort !== 'terbaru') {
+        const payload = await request<Be[]>('/cats', {
+          query: { ...filters, page: query.page, limit: query.per_page },
+        });
+        return paginated<Cat>(payload, catFromBe);
       }
-      return result;
+      // cuking-be selalu mengurutkan berdasarkan kode kucing. Mengurutkan satu
+      // halaman saja akan salah, jadi semua hasil filter diambil, diurutkan,
+      // lalu dipotong per halaman di sini.
+      const items = (await listAll('/cats', filters)).map(catFromBe);
+      if (query.sort === 'nama') items.sort((a, b) => a.name.localeCompare(b.name, 'id'));
+      else items.sort((a, b) => b.created_at.localeCompare(a.created_at));
+      const perPage = query.per_page ?? 12;
+      const page = query.page ?? 1;
+      return {
+        items: items.slice((page - 1) * perPage, page * perPage),
+        total: items.length,
+        page,
+        per_page: perPage,
+      };
     },
     async get(id: string) {
       const payload = await request<Be>(`/cats/${id}`);
@@ -234,8 +261,7 @@ export const liveApi = {
 
   menus: {
     async list() {
-      const payload = await request<Be[]>('/menus', { query: { limit: 100 } });
-      return listOf(payload).map(menuFromBe);
+      return (await listAll('/menus')).map(menuFromBe);
     },
     async create(body: MenuDraft) {
       const payload = await request<Be>('/menus', { method: 'POST', body });
@@ -258,11 +284,10 @@ export const liveApi = {
   },
 
   promos: {
+    /** Publik hanya melihat promo yang aktif dan sedang dalam rentang tanggal. */
     async list(onlyActive = true) {
-      const payload = await request<Be[]>('/promos', {
-        query: { is_active: onlyActive ? 'true' : undefined, limit: 100 },
-      });
-      return listOf(payload).map(promoFromBe);
+      const rows = await listAll('/promos', { active_now: onlyActive ? 'true' : undefined });
+      return rows.map(promoFromBe);
     },
     async create(body: PromoDraft, file?: File | null) {
       const payload = await request<Be>('/promos', {
@@ -304,12 +329,10 @@ export const liveApi = {
 
   articles: {
     async list() {
-      const payload = await request<Be[]>('/articles', { query: { limit: 100 } });
-      return listOf(payload).map(articleFromBe);
+      return (await listAll('/articles')).map(articleFromBe);
     },
     async listAll() {
-      const payload = await request<Be[]>('/articles', { query: { limit: 100 } });
-      return listOf(payload).map(articleFromBe);
+      return (await listAll('/articles')).map(articleFromBe);
     },
     async get(slug: string) {
       const payload = await request<Be>(`/articles/${slug}`);
@@ -414,14 +437,13 @@ export const liveApi = {
       return ticketFromBe(payload.data as Be);
     },
     async list(status?: ApplicationStatus | 'semua'): Promise<AdoptionApplication[]> {
-      const payload = await request<Be[]>('/adoptions/tickets', {
-        query: { status: status && status !== 'semua' ? status : undefined, limit: 100 },
+      const rows = await listAll('/adoptions/tickets', {
+        status: status && status !== 'semua' ? status : undefined,
       });
-      return listOf(payload).map(ticketFromBe);
+      return rows.map(ticketFromBe);
     },
     async mine(): Promise<AdoptionApplication[]> {
-      const payload = await request<Be[]>('/adoptions/tickets/me', { query: { limit: 50 } });
-      return listOf(payload).map(ticketFromBe);
+      return (await listAll('/adoptions/tickets/me')).map(ticketFromBe);
     },
     async get(id: string): Promise<AdoptionApplication> {
       const payload = await request<Be>(`/adoptions/tickets/${id}`);
@@ -453,8 +475,7 @@ export const liveApi = {
       return { id: String((payload.data as Be).id ?? '') };
     },
     async list() {
-      const payload = await request<Be[]>('/feedbacks', { query: { limit: 100 } });
-      return listOf(payload).map(feedbackFromBe);
+      return (await listAll('/feedbacks')).map(feedbackFromBe);
     },
     async setSentiment(id: string, label: SentimentLabel) {
       await request<Be>(`/feedbacks/${id}/sentiment`, {
@@ -487,8 +508,7 @@ export const liveApi = {
       return reservationFromBe(payload.data as Be);
     },
     async mine() {
-      const payload = await request<Be[]>('/reservations/me', { query: { limit: 50 } });
-      return listOf(payload).map(reservationFromBe);
+      return (await listAll('/reservations/me')).map(reservationFromBe);
     },
     async cancel(id: string) {
       const payload = await request<Be>(`/reservations/${id}/cancel`, { method: 'PATCH' });
@@ -517,8 +537,7 @@ export const liveApi = {
 
   shelters: {
     async list() {
-      const payload = await request<Be[]>('/shelters', { query: { limit: 100 } });
-      return listOf(payload).map(shelterFromBe);
+      return (await listAll('/shelters')).map(shelterFromBe);
     },
     async create(body: ShelterDraft, file?: File | null) {
       const payload = await request<Be>('/shelters', {
@@ -573,8 +592,7 @@ export const liveApi = {
 
   knowledge: {
     async list() {
-      const payload = await request<Be[]>('/rag/knowledge', { query: { limit: 100 } });
-      return listOf(payload).map(knowledgeFromBe);
+      return (await listAll('/rag/knowledge')).map(knowledgeFromBe);
     },
     async create(body: KnowledgeDraft, file?: File | null) {
       const payload = await request<Be>('/rag/knowledge', {
@@ -592,6 +610,13 @@ export const liveApi = {
     },
     async remove(id: string) {
       await request<null>(`/rag/knowledge/${id}`, { method: 'DELETE' });
+    },
+  },
+
+  dashboard: {
+    async summary(): Promise<DashboardSummary> {
+      const payload = await request<DashboardSummary>('/dashboard/summary');
+      return payload.data;
     },
   },
 
@@ -619,8 +644,9 @@ const catStatusToBe = (status: Cat['status']) => {
   return status;
 };
 
+/** Tanpa tag (update sebagian) hasilnya undefined, jadi kolomnya tidak ikut terkirim. */
 const tagged = (draft: CatDraft, tag: string) =>
-  draft.personality_tags.includes(tag) ? 'Ya' : 'Tidak';
+  draft.personality_tags ? (draft.personality_tags.includes(tag) ? 'Ya' : 'Tidak') : undefined;
 
 /**
  * Form admin memakai umur dalam bulan dan catatan kesehatan. Backend memakai
@@ -629,29 +655,49 @@ const tagged = (draft: CatDraft, tag: string) =>
 function catDraftToBe(draft: CatDraft, partial = false): Be {
   const body: Be = {
     name: draft.name,
-    shelter_id: draft.shelter_id || null,
+    shelter_id: partial && draft.shelter_id === undefined ? undefined : draft.shelter_id || null,
     gender: draft.gender,
-    status: catStatusToBe(draft.status),
+    status: draft.status ? catStatusToBe(draft.status) : undefined,
     story: draft.story ?? undefined,
     care_needs: draft.health_notes ?? draft.care_needs ?? undefined,
     is_simulated: draft.is_simulated,
     energy_level:
       draft.energy_level ??
-      (draft.energy_score != null && draft.energy_score >= 4 ? 'Tinggi' : 'Rendah'),
+      (draft.energy_score != null
+        ? draft.energy_score >= 4
+          ? 'Tinggi'
+          : 'Rendah'
+        : partial
+          ? undefined
+          : 'Rendah'),
     friendliness_score:
       draft.friendliness_score ??
-      (draft.sociability_score != null ? Math.round(draft.sociability_score) : 3),
+      (draft.sociability_score != null
+        ? Math.round(draft.sociability_score)
+        : partial
+          ? undefined
+          : 3),
     compatible_with_kids: draft.compatible_with_kids ?? tagged(draft, 'Ramah anak'),
     compatible_with_cats: draft.compatible_with_cats ?? tagged(draft, 'Bisa dengan kucing lain'),
     requires_cat_companion: draft.requires_cat_companion ?? tagged(draft, 'Butuh teman kucing'),
     needs_regular_play: draft.needs_regular_play ?? tagged(draft, 'Suka bermain'),
     req_experience:
       draft.req_experience ??
-      (draft.personality_tags.includes('Cocok pemula') ? 'Pemula' : 'Berpengalaman'),
+      (draft.personality_tags
+        ? draft.personality_tags.includes('Cocok pemula')
+          ? 'Pemula'
+          : 'Berpengalaman'
+        : undefined),
     is_in_cafe: draft.is_in_cafe ?? undefined,
     age_category: draft.age_category,
     weight_kg: draft.weight_kg ?? undefined,
     photo_url: draft.photo_file ? undefined : absoluteUrl(draft.photo_url),
+    req_housing: draft.req_housing?.length ? draft.req_housing : undefined,
+    req_care_area: draft.req_care_area?.length ? draft.req_care_area : undefined,
+    scratching_score: draft.scratching_score ?? undefined,
+    biting_score: draft.biting_score ?? undefined,
+    // String kosong dibaca backend sebagai null, jadi tanggal wafat bisa dihapus lagi.
+    deceased_date: draft.deceased_date === undefined ? undefined : (draft.deceased_date ?? ''),
   };
 
   if (draft.birth_year !== undefined) {

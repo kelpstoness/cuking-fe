@@ -276,7 +276,10 @@ export function AdminReservationsPage() {
           ) : null}
           {list.data && list.data.items.length > 0 ? (
             <>
-              <Table head={['Pemesan', 'Jadwal', 'Tamu', 'Area', 'Status']}>
+              <Table
+                label="Daftar reservasi"
+                head={['Pemesan', 'Jadwal', 'Tamu', 'Area', 'Status']}
+              >
                 {list.data.items.map((row) => (
                   <Tr key={row.id} selected={row.id === selectedId}>
                     <Td>

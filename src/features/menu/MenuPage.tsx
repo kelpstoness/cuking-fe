@@ -47,6 +47,9 @@ export function MenuPage() {
                   <p className="mt-2 text-sm text-ink">
                     {tanggal(promo.start_date)} sampai {tanggal(promo.end_date)}
                   </p>
+                  {promo.description ? (
+                    <p className="mt-2 text-[15px] leading-relaxed text-ink">{promo.description}</p>
+                  ) : null}
                 </div>
               </li>
             ))}
@@ -92,7 +95,14 @@ export function MenuPage() {
                             !row.is_available && 'text-mute',
                           )}
                         >
-                          <span className="font-medium">{row.name}</span>
+                          <span>
+                            <span className="font-medium">{row.name}</span>
+                            {row.description ? (
+                              <span className="mt-0.5 block text-sm text-mute">
+                                {row.description}
+                              </span>
+                            ) : null}
+                          </span>
                           <span className="shrink-0 font-semibold tabular-nums">
                             {row.is_available ? rupiah(row.price) : 'Habis'}
                           </span>

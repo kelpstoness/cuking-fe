@@ -13,31 +13,43 @@ import {
 } from '@/features/admin/AdminUI';
 import { useToast } from '@/components/ui/Toast';
 import { Button, IconButton } from '@/components/ui/Button';
-import { Input, Select, Switch } from '@/components/ui/Field';
+import { Input, Switch } from '@/components/ui/Field';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { TrashIcon } from '@phosphor-icons/react';
 import { rupiah } from '@/lib/format';
 import type { Menu } from '@/types/domain';
 
-const categories = ['Kopi Signature', 'Espresso', 'Tea & Fruity', 'Makanan', 'Snack & Dessert'];
+// Dipakai hanya kalau menu masih kosong. Selebihnya kategori diambil dari data.
+const starterCategories = ['Minuman', 'Makanan', 'Paket Catroom'];
 
 export function AdminMenuPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const [name, setName] = useState('');
-  const [category, setCategory] = useState(categories[0]);
+  const [category, setCategory] = useState('');
   const [price, setPrice] = useState('');
+  const [description, setDescription] = useState('');
   const [target, setTarget] = useState<Menu | null>(null);
 
   const menus = useQuery({ queryKey: ['menus'], queryFn: () => api.menus.list() });
+  const categories = [
+    ...new Set([...(menus.data ?? []).map((row) => row.category), ...starterCategories]),
+  ].filter(Boolean);
 
   const create = useMutation({
     mutationFn: () =>
-      api.menus.create({ name, category, price: Number(price), is_available: true }),
+      api.menus.create({
+        name: name.trim(),
+        category: category.trim(),
+        price: Number(price),
+        is_available: true,
+        description: description.trim() || null,
+      }),
     onSuccess: () => {
       toast.show('Menu ditambahkan.');
       setName('');
       setPrice('');
+      setDescription('');
       void queryClient.invalidateQueries({ queryKey: ['menus'] });
     },
     onError: () => toast.show('Gagal menambah menu.', 'gagal'),
@@ -76,13 +88,13 @@ export function AdminMenuPage() {
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            if (!name.trim() || Number(price) <= 0) {
-              toast.show('Nama dan harga wajib diisi.', 'gagal');
+            if (!name.trim() || !category.trim() || Number(price) <= 0) {
+              toast.show('Nama, kategori, dan harga wajib diisi.', 'gagal');
               return;
             }
             create.mutate();
           }}
-          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_0.8fr_auto] lg:items-end"
+          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_0.8fr] lg:items-end"
         >
           <Input
             label="Nama menu"
@@ -90,17 +102,19 @@ export function AdminMenuPage() {
             onChange={(event) => setName(event.target.value)}
             required
           />
-          <Select
+          <Input
             label="Kategori"
             value={category}
             onChange={(event) => setCategory(event.target.value)}
-          >
+            list="kategori-menu"
+            hint="Pilih yang ada atau ketik kategori baru."
+            required
+          />
+          <datalist id="kategori-menu">
             {categories.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
+              <option key={item} value={item} />
             ))}
-          </Select>
+          </datalist>
           <Input
             label="Harga (Rp)"
             type="number"
@@ -109,6 +123,13 @@ export function AdminMenuPage() {
             value={price}
             onChange={(event) => setPrice(event.target.value)}
             required
+          />
+          <Input
+            className="sm:col-span-2"
+            label="Keterangan singkat"
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            hint="Opsional. Contoh: espresso, susu, gula aren."
           />
           <Button type="submit" busy={create.isPending} className="min-h-12">
             Tambah menu
@@ -128,10 +149,19 @@ export function AdminMenuPage() {
       ) : null}
 
       {menus.data && menus.data.length > 0 ? (
-        <Table head={['Nama', 'Kategori', 'Harga', 'Tersedia', '']} minWidth="38rem">
+        <Table
+          label="Daftar menu"
+          head={['Nama', 'Kategori', 'Harga', 'Tersedia', '']}
+          minWidth="38rem"
+        >
           {menus.data.map((row) => (
             <Tr key={row.id}>
-              <Td className="font-semibold">{row.name}</Td>
+              <Td>
+                <p className="font-semibold">{row.name}</p>
+                {row.description ? (
+                  <p className="text-[13px] text-mute">{row.description}</p>
+                ) : null}
+              </Td>
               <Td>{row.category}</Td>
               <Td className="whitespace-nowrap tabular-nums">{rupiah(row.price)}</Td>
               <Td>
