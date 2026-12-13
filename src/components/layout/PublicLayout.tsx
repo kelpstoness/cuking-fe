@@ -1,23 +1,31 @@
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { ChatWidget } from '@/features/chat/ChatWidget';
 
+const FORM_PATHS =
+  /^\/(kuis|reservasi|adopsi|masuk|daftar|verifikasi-email|lupa-password|reset-password)/;
+
 export function PublicLayout() {
+  // Di ponsel tombol chat menutupi tombol kirim, jadi halaman formulir tidak memakainya.
+  const onForm = FORM_PATHS.test(useLocation().pathname);
+
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col overflow-x-clip">
       <a
         href="#konten"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-cream"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-control focus:bg-green focus:px-4 focus:py-3 focus:font-semibold focus:text-white"
       >
         Lewati ke konten
       </a>
       <SiteHeader />
-      <main id="konten" className="flex-1 pb-16">
+      <main id="konten" className="flex-1">
         <Outlet />
       </main>
       <SiteFooter />
-      <ChatWidget />
+      <div className={onForm ? 'max-md:hidden' : undefined}>
+        <ChatWidget />
+      </div>
     </div>
   );
 }

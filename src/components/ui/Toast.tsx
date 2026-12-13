@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertIcon, CheckIcon } from '@/components/ui/icons';
+import { CheckCircleIcon, WarningIcon } from '@phosphor-icons/react';
+import { cn } from '@/lib/cn';
 
 type ToastTone = 'sukses' | 'gagal';
 
@@ -43,13 +44,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           {items.map((item) => (
             <div
               key={item.id}
-              className={
-                item.tone === 'sukses'
-                  ? 'pointer-events-auto flex max-w-md items-center gap-2 rounded-[var(--radius-card)] bg-ink px-4 py-3 text-sm font-semibold text-cream shadow-[0_10px_30px_-12px_rgba(21,13,13,0.6)]'
-                  : 'pointer-events-auto flex max-w-md items-center gap-2 rounded-[var(--radius-card)] bg-clay-deep px-4 py-3 text-sm font-semibold text-cream shadow-[0_10px_30px_-12px_rgba(21,13,13,0.6)]'
-              }
+              className={cn(
+                'pointer-events-auto flex max-w-md items-center gap-2.5 rounded-control px-4 py-3 text-[15px] font-medium text-white shadow-raised',
+                item.tone === 'sukses' ? 'bg-green' : 'bg-brick',
+              )}
             >
-              {item.tone === 'sukses' ? <CheckIcon size={16} /> : <AlertIcon size={16} />}
+              {item.tone === 'sukses' ? <CheckCircleIcon size={20} /> : <WarningIcon size={20} />}
               {item.message}
             </div>
           ))}

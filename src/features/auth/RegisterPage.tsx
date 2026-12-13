@@ -3,11 +3,14 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useAuth } from '@/features/auth/AuthContext';
+import { api } from '@/lib/api';
+import { GoogleButton } from '@/features/auth/GoogleButton';
+import { AuthCard } from '@/features/auth/AuthCard';
+import { authLink } from '@/features/auth/styles';
+import { ApiError } from '@/types/api';
 import { usePageMeta } from '@/lib/usePageMeta';
-import { safeNextPath } from '@/lib/safeNextPath';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Field';
+import { FormError, Input } from '@/components/ui/Field';
 
 const schema = z
   .object({
@@ -24,7 +27,6 @@ const schema = z
 type FormValues = z.infer<typeof schema>;
 
 export function RegisterPage() {
-  const { register: registerUser } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [error, setError] = useState<string | null>(null);
@@ -44,93 +46,74 @@ export function RegisterPage() {
   const onSubmit = async (values: FormValues) => {
     setError(null);
     try {
-      await registerUser({
+      await api.auth.register({
         full_name: values.full_name,
         email: values.email,
         password: values.password,
       });
-      navigate(safeNextPath(params.get('lanjut'), '/akun'), { replace: true });
-    } catch {
-      setError('Pendaftaran gagal. Email mungkin sudah dipakai.');
+      const next = new URLSearchParams(params);
+      next.set('email', values.email);
+      navigate(`/verifikasi-email?${next.toString()}`);
+    } catch (cause) {
+      setError(
+        cause instanceof ApiError && cause.status === 409
+          ? 'Email ini sudah terdaftar. Coba masuk.'
+          : 'Pendaftaran gagal. Coba lagi sebentar lagi.',
+      );
     }
   };
 
   return (
-    <div className="wrap py-10 sm:py-16">
-      <div className="mx-auto grid max-w-5xl overflow-hidden rounded-[var(--radius-card)] border border-ink/12 bg-paper md:max-w-xl lg:max-w-5xl lg:grid-cols-2">
-        <div className="relative hidden min-h-[36rem] lg:block">
-          <img
-            src="/media/cafe/hero-people.webp"
-            alt="Pengunjung memangku kucing di Bilik Kucing"
-            className="absolute inset-0 size-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/20 to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 p-8">
-            <p className="font-display text-3xl leading-tight text-cream">
-              Catat pengajuanmu, lalu ikuti kabarnya.
-            </p>
-            <p className="mt-3 max-w-sm text-sm leading-relaxed text-cream/80">
-              Akun dipakai untuk mengirim pengajuan adopsi dan melihat statusnya.
-            </p>
-          </div>
-        </div>
-
-        <div className="p-6 sm:p-10">
-          <p className="text-xs font-semibold text-ink-muted">Akun baru</p>
-          <h1 className="display-lg mt-2 text-ink">Buat akun</h1>
-          <p className="mt-2 text-ink-muted">Cukup nama, email, dan kata sandi.</p>
-
-          <form onSubmit={handleSubmit(onSubmit)} className="mt-7 flex flex-col gap-5" noValidate>
-            <Input
-              label="Nama lengkap"
-              required
-              autoComplete="name"
-              error={errors.full_name?.message}
-              {...register('full_name')}
-            />
-            <Input
-              label="Email"
-              type="email"
-              required
-              autoComplete="email"
-              error={errors.email?.message}
-              {...register('email')}
-            />
-            <Input
-              label="Kata sandi"
-              type="password"
-              required
-              autoComplete="new-password"
-              hint="Minimal 6 karakter."
-              error={errors.password?.message}
-              {...register('password')}
-            />
-            <Input
-              label="Ulangi kata sandi"
-              type="password"
-              required
-              autoComplete="new-password"
-              error={errors.confirm?.message}
-              {...register('confirm')}
-            />
-            {error ? (
-              <p role="alert" className="text-sm font-semibold text-clay-deep">
-                {error}
-              </p>
-            ) : null}
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'Membuat akun' : 'Buat akun'}
-            </Button>
-          </form>
-
-          <p className="mt-5 text-sm text-ink-muted">
-            Sudah punya akun?{' '}
-            <Link to="/masuk" className="font-semibold text-ink underline underline-offset-4">
-              Masuk
-            </Link>
-          </p>
-        </div>
-      </div>
-    </div>
+    <AuthCard
+      cat="dusty"
+      title="Buat akun"
+      description="Setelah mendaftar, kami kirim kode verifikasi ke emailmu."
+    >
+      <form
+        onSubmit={(event) => void handleSubmit(onSubmit)(event)}
+        className="mt-6 grid gap-5"
+        noValidate
+      >
+        <Input
+          label="Nama lengkap"
+          autoComplete="name"
+          error={errors.full_name?.message}
+          {...register('full_name')}
+        />
+        <Input
+          label="Email"
+          type="email"
+          autoComplete="email"
+          error={errors.email?.message}
+          {...register('email')}
+        />
+        <Input
+          label="Kata sandi"
+          type="password"
+          autoComplete="new-password"
+          hint="Minimal 6 karakter."
+          error={errors.password?.message}
+          {...register('password')}
+        />
+        <Input
+          label="Ulangi kata sandi"
+          type="password"
+          autoComplete="new-password"
+          error={errors.confirm?.message}
+          {...register('confirm')}
+        />
+        <FormError>{error}</FormError>
+        <Button type="submit" size="lg" busy={isSubmitting}>
+          Buat akun
+        </Button>
+      </form>
+      <GoogleButton />
+      <p className="mt-5 text-[15px] text-body">
+        Sudah punya akun?{' '}
+        <Link to={{ pathname: '/masuk', search: params.toString() }} className={authLink}>
+          Masuk
+        </Link>
+      </p>
+    </AuthCard>
   );
 }

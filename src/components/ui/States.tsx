@@ -1,108 +1,96 @@
 import type { ReactNode } from 'react';
-import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/Button';
+import { cn } from '@/lib/cn';
 
-export function SectionHeading({
-  title,
-  description,
-  action,
-  className,
+export function LoadingState({
+  label = 'Memuat data',
+  rows = 3,
 }: {
-  title: string;
-  description?: string;
-  action?: ReactNode;
-  className?: string;
+  label?: string;
+  rows?: number;
 }) {
   return (
-    <div className={cn('flex flex-wrap items-end justify-between gap-4', className)}>
-      <div className="max-w-2xl">
-        <h2 className="text-3xl text-ink sm:text-4xl">{title}</h2>
-        {description ? <p className="mt-2 text-ink-muted">{description}</p> : null}
-      </div>
-      {action}
-    </div>
-  );
-}
-
-export function LoadingState({ label = 'Memuat data', rows = 3 }: { label?: string; rows?: number }) {
-  return (
-    <div role="status" aria-live="polite" aria-busy="true" className="flex flex-col gap-3">
+    <div role="status" aria-busy="true" className="flex flex-col gap-3">
       <span className="sr-only">{label}</span>
       {Array.from({ length: rows }).map((_, index) => (
-        <div
-          key={index}
-          className="h-16 animate-pulse rounded-[var(--radius-card)] bg-tosca-soft"
-          aria-hidden="true"
-        />
+        <div key={index} className="h-16 animate-pulse rounded-card bg-line/70" aria-hidden />
       ))}
     </div>
   );
 }
 
-export function CardSkeletonGrid({ count = 3 }: { count?: number }) {
+export function CatGridSkeleton({ count = 6, className }: { count?: number; className?: string }) {
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      aria-busy="true"
-      className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
-    >
+    <div role="status" aria-busy="true" className={cn('grid gap-x-5 gap-y-8', className)}>
       <span className="sr-only">Memuat daftar kucing</span>
       {Array.from({ length: count }).map((_, index) => (
-        <div key={index} className="card-flat overflow-hidden" aria-hidden="true">
-          <div className="aspect-4/3 animate-pulse bg-tosca-soft" />
-          <div className="flex flex-col gap-2 p-5">
-            <div className="h-5 w-1/2 animate-pulse rounded bg-sand" />
-            <div className="h-4 w-3/4 animate-pulse rounded bg-sand" />
-          </div>
+        <div key={index} aria-hidden>
+          <div className="aspect-4/5 animate-pulse rounded-photo bg-line/70" />
+          <div className="mt-3 h-5 w-1/2 animate-pulse rounded bg-line/70" />
+          <div className="mt-2 h-4 w-3/4 animate-pulse rounded bg-line/70" />
         </div>
       ))}
     </div>
   );
 }
 
-export function EmptyState({
+function StatePanel({
+  image,
   title,
   description,
   action,
-  icon,
+  alert,
+  headingLevel = 'h2',
 }: {
+  image: string;
   title: string;
   description: string;
   action?: ReactNode;
-  icon?: ReactNode;
+  alert?: boolean;
+  headingLevel?: 'h1' | 'h2';
 }) {
+  const Heading = headingLevel;
   return (
-    <div className="card-flat flex flex-col items-center gap-3 px-6 py-14 text-center">
-      {icon ? <div className="text-tosca-deep">{icon}</div> : null}
-      <h3 className="text-2xl text-ink">{title}</h3>
-      <p className="max-w-md text-sm leading-relaxed text-ink-muted">{description}</p>
-      {action ? <div className="mt-2">{action}</div> : null}
+    <div
+      role={alert ? 'alert' : undefined}
+      className="flex flex-col items-center rounded-card border border-line bg-white px-6 py-10 text-center"
+    >
+      <img src={image} alt="" className="h-24 w-auto" />
+      <Heading className="mt-5 text-2xl text-ink">{title}</Heading>
+      <p className="mt-2 max-w-md text-[15px] leading-relaxed text-body">{description}</p>
+      {action ? <div className="mt-5">{action}</div> : null}
     </div>
   );
+}
+
+export function EmptyState(props: {
+  title: string;
+  description: string;
+  action?: ReactNode;
+  headingLevel?: 'h1' | 'h2';
+}) {
+  return <StatePanel image="/illustrations/dusty.webp" {...props} />;
 }
 
 export function ErrorState({
   title = 'Data gagal dimuat',
   description,
   onRetry,
+  headingLevel,
 }: {
   title?: string;
   description: string;
   onRetry?: () => void;
+  headingLevel?: 'h1' | 'h2';
 }) {
   return (
-    <div
-      role="alert"
-      className="rounded-[var(--radius-card)] border border-clay/40 bg-paper px-6 py-10 text-center"
-    >
-      <h3 className="text-2xl text-clay-deep">{title}</h3>
-      <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink">{description}</p>
-      {onRetry ? (
-        <Button variant="link" className="mt-4" onClick={onRetry}>
-          Coba muat ulang
-        </Button>
-      ) : null}
-    </div>
+    <StatePanel
+      alert
+      image="/illustrations/cat-face.webp"
+      title={title}
+      description={description}
+      headingLevel={headingLevel}
+      action={onRetry ? <Button onClick={onRetry}>Coba lagi</Button> : undefined}
+    />
   );
 }

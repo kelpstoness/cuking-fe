@@ -1,112 +1,99 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { api } from '@/lib/api';
-import { PageHeader, Th, Td } from '@/features/admin/AdminUI';
-import { ApplicationStatusLabel } from '@/components/ui/StatusPill';
+import { api, isMockMode } from '@/lib/api';
+import { PageHeader, Table, Td, Toolbar, Tr } from '@/features/admin/AdminUI';
+import { StatusTag } from '@/components/ui/StatusTag';
+import { FilterChips } from '@/components/ui/FilterChips';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
-import { tanggalSingkat } from '@/lib/format';
-import { TicketIcon } from '@/components/ui/icons';
+import { nomorLokal, tanggalSingkat } from '@/lib/format';
 import type { ApplicationStatus } from '@/types/domain';
 
-const filters: (ApplicationStatus | 'semua')[] = ['semua', 'Baru', 'Ditinjau', 'Diterima', 'Ditolak', 'Dikembalikan'];
+// Status tiket mengikuti alur cuking-be saat live, dan status ringkas saat mode contoh.
+const statuses: ApplicationStatus[] = isMockMode
+  ? ['Baru', 'Ditinjau', 'Diterima', 'Ditolak', 'Dikembalikan']
+  : [
+      'Menunggu Konfirmasi WA',
+      'Jadwal Wawancara Disepakati',
+      'Wawancara Selesai',
+      'Disetujui (Diadopsi)',
+      'Ditolak',
+      'Dibatalkan',
+      'Dikembalikan',
+    ];
 
 export function AdminApplicationsPage() {
   const [status, setStatus] = useState<ApplicationStatus | 'semua'>('semua');
   const applications = useQuery({
-    queryKey: ['applications', status],
-    queryFn: () => api.applications.list(status),
+    queryKey: ['applications', 'semua'],
+    queryFn: () => api.applications.list('semua'),
   });
+
+  const all = applications.data ?? [];
+  const rows = status === 'semua' ? all : all.filter((row) => row.status === status);
 
   return (
     <div>
       <PageHeader
         title="Pengajuan adopsi"
-        description="Tinjau calon adopter, lalu ubah status. Pemohon dihubungi lewat WhatsApp."
+        description="Baca cerita pemohon, hubungi lewat WhatsApp, lalu ubah statusnya."
       />
+      <Toolbar>
+        <FilterChips<ApplicationStatus | 'semua'>
+          label="Status pengajuan"
+          options={[
+            { value: 'semua', label: 'Semua', count: all.length },
+            ...statuses.map((value) => ({
+              value,
+              label: value,
+              count: all.filter((row) => row.status === value).length,
+            })),
+          ]}
+          value={status}
+          onChange={setStatus}
+        />
+      </Toolbar>
 
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter status pengajuan">
-        {filters.map((item) => (
-          <button
-            key={item}
-            type="button"
-            role="tab"
-            aria-selected={status === item}
-            onClick={() => setStatus(item)}
-            className={
-              status === item
-                ? 'min-h-11 rounded-[2px] bg-ink px-4 text-sm font-bold text-cream'
-                : 'min-h-11 rounded-[2px] border border-ink/25 px-4 text-sm font-semibold text-ink hover:border-ink/50'
-            }
-          >
-            {item === 'semua' ? 'Semua' : item}
-          </button>
-        ))}
-      </div>
+      {applications.isPending ? <LoadingState label="Memuat pengajuan" rows={4} /> : null}
+      {applications.isError ? (
+        <ErrorState
+          description="Pengajuan gagal dimuat."
+          onRetry={() => void applications.refetch()}
+        />
+      ) : null}
+      {applications.data && rows.length === 0 ? (
+        <EmptyState
+          title="Tidak ada pengajuan di sini"
+          description="Pengajuan baru muncul setelah ada yang mengirim formulir dari profil kucing."
+        />
+      ) : null}
 
-      <div className="mt-5">
-        {applications.isPending ? <LoadingState label="Memuat pengajuan" rows={4} /> : null}
-        {applications.isError ? (
-          <ErrorState description="Pengajuan gagal dimuat." onRetry={() => void applications.refetch()} />
-        ) : null}
-        {applications.data && applications.data.length === 0 ? (
-          <EmptyState
-            icon={<TicketIcon size={36} />}
-            title="Belum ada pengajuan di status ini"
-            description="Pengajuan baru muncul di sini setelah ada yang mengirim form adopsi dari halaman profil kucing."
-          />
-        ) : null}
-
-        {applications.data && applications.data.length > 0 ? (
-          <div className="card-flat overflow-x-auto">
-            <table className="w-full min-w-[44rem] border-collapse">
-              <thead>
-                <tr>
-                  <Th>Pemohon</Th>
-                  <Th>Kucing</Th>
-                  <Th>Masuk</Th>
-                  <Th>Status</Th>
-                  <Th className="text-right">Aksi</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {applications.data.map((row) => (
-                  <tr key={row.id}>
-                    <Td>
-                      <p className="font-semibold">{row.applicant_name}</p>
-                      <p className="text-xs text-ink-muted">
-                        {row.whatsapp_number} · {row.city_or_address}
-                      </p>
-                    </Td>
-                    <Td>{row.cat_name}</Td>
-                    <Td>{tanggalSingkat(row.created_at)}</Td>
-                    <Td>
-                      <div className="flex items-center gap-2">
-                        <ApplicationStatusLabel status={row.status} />
-                        {row.is_simulated ? (
-                          <span className="rounded-[2px] bg-ink/10 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-ink-muted">
-                            Simulasi
-                          </span>
-                        ) : null}
-                      </div>
-                    </Td>
-                    <Td>
-                      <div className="text-right">
-                        <Link
-                          to={`/admin/pengajuan/${row.id}`}
-                          className="text-sm font-semibold text-ink underline underline-offset-4"
-                        >
-                          Tinjau
-                        </Link>
-                      </div>
-                    </Td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : null}
-      </div>
+      {rows.length > 0 ? (
+        <Table head={['Pemohon', 'Kucing', 'Tempat tinggal', 'Masuk', 'Status']}>
+          {rows.map((row) => (
+            <Tr key={row.id}>
+              <Td>
+                <Link
+                  to={`/admin/pengajuan/${row.id}`}
+                  className="font-semibold underline-offset-4 hover:underline"
+                >
+                  {row.applicant_name}
+                </Link>
+                <p className="text-[13px] text-mute">
+                  {nomorLokal(row.whatsapp_number)}
+                  {row.is_simulated ? ', data simulasi' : ''}
+                </p>
+              </Td>
+              <Td className="font-medium">{row.cat_name}</Td>
+              <Td>{row.city_or_address}</Td>
+              <Td className="whitespace-nowrap">{tanggalSingkat(row.created_at)}</Td>
+              <Td>
+                <StatusTag status={row.status} />
+              </Td>
+            </Tr>
+          ))}
+        </Table>
+      ) : null}
     </div>
   );
 }

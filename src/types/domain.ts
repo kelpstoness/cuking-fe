@@ -1,10 +1,32 @@
-export type Role = 'adopter' | 'admin' | 'owner';
+export type Role = 'user' | 'admin';
 
-export type CatStatus = 'Tersedia' | 'Hanya di Kafe' | 'Diadopsi';
+/**
+ * 'Hanya di Kafe' adalah 'Tidak Tersedia' di cuking-be: tidak dibuka untuk adopsi.
+ * 'Dalam proses' berarti kucing sedang punya tiket adopsi yang berjalan.
+ */
+export type CatStatus = 'Tersedia' | 'Dalam proses' | 'Hanya di Kafe' | 'Diadopsi';
 
-export type AgeCategory = 'Kitten' | 'Dewasa' | 'Senior';
+export type YesNo = 'Ya' | 'Tidak';
 
-export type ApplicationStatus = 'Baru' | 'Ditinjau' | 'Diterima' | 'Ditolak' | 'Dikembalikan';
+export type AgeCategory = 'Kitten' | 'Remaja' | 'Dewasa' | 'Senior';
+
+/**
+ * Status pengajuan adopsi.
+ *
+ * Lima status pertama dipakai mode contoh. Tujuh status alur di bawahnya datang
+ * dari cuking-be, yang menyimpan tiket wawancara dengan status lebih rinci.
+ */
+export type ApplicationStatus =
+  | 'Baru'
+  | 'Ditinjau'
+  | 'Diterima'
+  | 'Ditolak'
+  | 'Dikembalikan'
+  | 'Menunggu Konfirmasi WA'
+  | 'Jadwal Wawancara Disepakati'
+  | 'Wawancara Selesai'
+  | 'Disetujui (Diadopsi)'
+  | 'Dibatalkan';
 
 export type SentimentLabel = 'Positif' | 'Netral' | 'Negatif';
 
@@ -16,9 +38,16 @@ export interface User {
   city_or_address: string | null;
   avatar_url: string | null;
   role: Role;
+  is_email_verified: boolean;
   is_simulated: boolean;
   created_at: string;
 }
+
+export type UserDraft = Pick<User, 'full_name' | 'email' | 'role'> & {
+  whatsapp_number?: string;
+  city_or_address?: string;
+  password?: string;
+};
 
 export interface Shelter {
   id: string;
@@ -28,6 +57,8 @@ export interface Shelter {
   contact_info: string | null;
   is_active: boolean;
 }
+
+export type ShelterDraft = Omit<Shelter, 'id' | 'photo_url'> & { photo_url?: string | null };
 
 export interface CatPhoto {
   id: string;
@@ -42,23 +73,39 @@ export interface Cat {
   shelter_id: string | null;
   name: string;
   age_display: string;
-  age_months: number;
+  /** Null kalau sumbernya hanya tahun lahir, bukan tanggal lahir. */
+  age_months: number | null;
   age_category: AgeCategory;
   gender: 'Jantan' | 'Betina';
   story: string | null;
   personality_tags: string[];
   health_notes: string | null;
   status: CatStatus;
-  is_vaccinated: boolean;
-  is_sterilized: boolean;
-  is_hypoallergenic: boolean;
-  energy_score: number;
-  sociability_score: number;
+  /** Null kalau backend tidak menyimpan kolomnya. */
+  is_vaccinated: boolean | null;
+  is_sterilized: boolean | null;
+  is_hypoallergenic: boolean | null;
+  energy_score: number | null;
+  sociability_score: number | null;
   is_simulated: boolean;
   created_at: string;
   updated_at: string;
   photos: CatPhoto[];
   shelter?: Shelter | null;
+  /** Kolom asli cuking-be. Dipakai kalau build memakai API live. */
+  cat_code?: string;
+  birth_year?: number;
+  weight_kg?: number | null;
+  care_needs?: string | null;
+  energy_level?: 'Rendah' | 'Tinggi' | null;
+  friendliness_score?: number | null;
+  is_in_cafe?: YesNo | null;
+  shelter_name?: string | null;
+  compatible_with_kids?: YesNo | null;
+  compatible_with_cats?: YesNo | null;
+  requires_cat_companion?: YesNo | null;
+  needs_regular_play?: YesNo | null;
+  req_experience?: 'Pemula' | 'Berpengalaman' | null;
 }
 
 export interface Menu {
@@ -123,17 +170,40 @@ export interface SiteSettings {
   updated_at: string;
 }
 
+/**
+ * Jawaban screening dalam bentuk yang diterima cuking-be
+ * (POST /adoptions/preferences). Nama field mengikuti schema BE apa adanya.
+ */
 export interface UserPreferencePayload {
-  living_condition: string;
-  allergy_status: string;
-  family_permission: string;
-  daily_free_time: string;
-  cat_experience: string;
-  preferred_traits: string[];
+  housing_type: 'Rumah tapak' | 'Apartemen' | 'Kontrakan' | 'Kost';
+  care_location: ('Indoor' | 'Semi-Outdoor' | 'Outdoor')[];
+  existing_cat_count: '0' | '1-2' | '3-5' | '>5';
+  has_children: 0 | 1;
+  cat_experience: 0 | 1;
+  daily_alone_hours: '0-4' | '5-8' | '>8';
+  pref_friendly: 1 | 2 | 3 | 4 | 5;
+  pref_energy: 1 | 2;
+  pref_gender: 'Jantan' | 'Betina' | 'Tidak Ada';
+  pref_age: 'Kitten' | 'Remaja' | 'Dewasa' | 'Tidak Ada';
+}
+
+/** Ringkasan kucing di balasan rekomendasi BE. */
+export interface RecommendedCat {
+  id: string;
+  name: string;
+  photo_url: string | null;
+  age_category: AgeCategory;
+  gender: 'Jantan' | 'Betina';
+  status: CatStatus;
+  weight_kg?: number | null;
+  friendliness_score?: number | null;
+  energy_level?: 'Rendah' | 'Tinggi' | null;
+  is_in_cafe?: 'Ya' | 'Tidak' | null;
 }
 
 export interface Recommendation {
-  cat: Cat;
+  id?: string;
+  cat: RecommendedCat;
   rank_order: number;
   match_score: number;
   match_reason: string;
@@ -144,15 +214,24 @@ export interface PreferenceResult {
   recommendations: Recommendation[];
 }
 
+/**
+ * Payload tiket adopsi untuk cuking-be (POST /adoptions/tickets).
+ * Wajib memilih cat_id atau recommendation_id.
+ */
 export interface AdoptionApplicationPayload {
-  cat_id: string;
+  cat_id?: string;
+  recommendation_id?: string;
   applicant_name: string;
   whatsapp_number: string;
   city_or_address: string;
-  question_3_answer: string;
-  question_4_answer?: string;
-  is_consent_agreed: boolean;
-  preference_id?: string | null;
+  financial_readiness: 'Ya' | 'Tidak';
+  existing_cats_sterilized: 'Sudah' | 'Belum' | 'Tidak punya';
+  occupation: string;
+  adoption_reason: string;
+  readiness_level: 'Sangat siap' | 'Jangka dekat' | 'Masih jauh' | 'Tidak Siap';
+  is_commitment_agreed: true;
+  proposed_interview_date: string;
+  proposed_interview_time: string;
 }
 
 export interface AdoptionApplication {
@@ -175,6 +254,18 @@ export interface AdoptionApplication {
   is_simulated: boolean;
   created_at: string;
   updated_at: string;
+  /** Kolom tiket cuking-be. */
+  ticket_code?: string;
+  occupation?: string | null;
+  adoption_reason?: string | null;
+  financial_readiness?: 'Ya' | 'Tidak' | null;
+  existing_cats_sterilized?: 'Sudah' | 'Belum' | 'Tidak punya' | null;
+  readiness_level?: string | null;
+  proposed_interview_date?: string | null;
+  proposed_interview_time?: string | null;
+  scheduled_interview_date?: string | null;
+  scheduled_interview_time?: string | null;
+  source?: 'mock' | 'live';
 }
 
 export interface ChatMessage {
@@ -204,8 +295,156 @@ export interface CatQuery {
 
 export type CatDraft = Omit<Cat, 'id' | 'created_at' | 'updated_at' | 'photos' | 'shelter'> & {
   photo_url?: string;
+  /** Berkas foto baru dari form admin. Dikirim sebagai multipart ke cuking-be. */
+  photo_file?: File | null;
 };
 
 export type MenuDraft = Pick<Menu, 'name' | 'category' | 'price' | 'is_available'>;
 
-export type PromoDraft = Pick<Promo, 'title' | 'image_url' | 'start_date' | 'end_date' | 'is_active'>;
+export type PromoDraft = Pick<
+  Promo,
+  'title' | 'image_url' | 'start_date' | 'end_date' | 'is_active'
+>;
+
+export const RESERVATION_STATUSES = [
+  'Menunggu Konfirmasi',
+  'Dikonfirmasi',
+  'Selesai',
+  'Dibatalkan',
+  'Tidak Hadir',
+] as const;
+
+export type ReservationStatus = (typeof RESERVATION_STATUSES)[number];
+
+export interface Reservation {
+  id: string;
+  reservation_code: string;
+  user_id: string | null;
+  customer_name: string;
+  whatsapp_number: string;
+  customer_email: string | null;
+  reservation_date: string;
+  reservation_time: string;
+  guest_count: number;
+  table_area: string | null;
+  special_requests: string | null;
+  status: ReservationStatus;
+  table_number: string | null;
+  admin_notes: string | null;
+  created_at: string;
+  updated_at: string;
+  /** Hanya ada di balasan saat reservasi dibuat. */
+  whatsapp_confirmation_url?: string;
+}
+
+export interface ReservationDraft {
+  customer_name: string;
+  whatsapp_number: string;
+  customer_email?: string;
+  reservation_date: string;
+  reservation_time: string;
+  guest_count: number;
+  table_area?: string;
+  special_requests?: string;
+}
+
+export interface ReservationQuery {
+  status?: ReservationStatus | 'semua';
+  reservation_date?: string;
+  search?: string;
+  page?: number;
+  limit?: number;
+}
+
+export type ReservationUpdate = Partial<
+  Pick<Reservation, 'status' | 'table_number' | 'admin_notes'>
+>;
+
+export const KNOWLEDGE_CATEGORIES = [
+  'FAQ & Umum',
+  'Aturan Kafe',
+  'Panduan Adopsi',
+  'Event',
+  'Operasional',
+] as const;
+
+export type KnowledgeCategory = (typeof KNOWLEDGE_CATEGORIES)[number];
+
+export interface Knowledge {
+  id: string;
+  title: string;
+  category: KnowledgeCategory;
+  content: string;
+  tags: string[];
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export type KnowledgeDraft = Pick<
+  Knowledge,
+  'title' | 'category' | 'content' | 'tags' | 'is_active'
+>;
+
+export const SECURITY_EVENTS = [
+  'SUSPICIOUS_PROBE',
+  'AUTH_FAILED',
+  'RATE_LIMIT_EXCEEDED',
+  'ACCESS_FORBIDDEN',
+  'REFRESH_TOKEN_REUSE',
+] as const;
+
+export interface SecurityLog {
+  timestamp: string;
+  level: 'warn' | 'error';
+  event: string;
+  ip: string;
+  method: string;
+  url: string;
+  status: number;
+  strikes_15m: number;
+  message: string;
+}
+
+export interface SecuritySummary {
+  total_events: number;
+  alert_count: number;
+  event_counts: Record<string, number>;
+  top_ips: { ip: string; count: number; last_seen: string; last_event: string }[];
+}
+
+/** Isian admin untuk PATCH /adoptions/tickets/:id. */
+export interface TicketUpdate {
+  status: ApplicationStatus;
+  admin_notes?: string;
+  return_reason?: string;
+  scheduled_interview_date?: string;
+  scheduled_interview_time?: string;
+}
+
+/**
+ * Urutan status tiket yang diterima cuking-be. Status di luar daftar ini
+ * ditolak backend dengan 400, jadi pilihan di panel admin dibatasi di sini.
+ */
+export const TICKET_TRANSITIONS: Partial<Record<ApplicationStatus, ApplicationStatus[]>> = {
+  'Menunggu Konfirmasi WA': ['Jadwal Wawancara Disepakati', 'Ditolak', 'Dibatalkan'],
+  'Jadwal Wawancara Disepakati': ['Wawancara Selesai', 'Ditolak', 'Dibatalkan'],
+  'Wawancara Selesai': ['Disetujui (Diadopsi)', 'Ditolak'],
+  'Disetujui (Diadopsi)': ['Dikembalikan'],
+  Ditolak: [],
+  Dibatalkan: [],
+  Dikembalikan: [],
+};
+
+/** Status yang masih boleh dibatalkan sendiri oleh pemohon. */
+export const CANCELLABLE_TICKET: ApplicationStatus[] = [
+  'Menunggu Konfirmasi WA',
+  'Jadwal Wawancara Disepakati',
+  'Baru',
+  'Ditinjau',
+];
+
+export interface LatestScreening {
+  preferences: UserPreferencePayload | null;
+  result: PreferenceResult;
+}

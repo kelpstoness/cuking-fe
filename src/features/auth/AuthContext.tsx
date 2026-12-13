@@ -8,12 +8,12 @@ interface AuthState {
   user: User | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<User>;
-  register: (payload: { full_name: string; email: string; password: string }) => Promise<User>;
   googleLogin: (idToken: string) => Promise<User>;
   logout: () => Promise<void>;
   updateProfile: (
     payload: Partial<Pick<User, 'full_name' | 'whatsapp_number' | 'city_or_address'>>,
   ) => Promise<User>;
+  uploadAvatar: (file: File) => Promise<User>;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -68,15 +68,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return result.user;
   }, []);
 
-  const register = useCallback(
-    async (payload: { full_name: string; email: string; password: string }) => {
-      const result = await api.auth.register(payload);
-      setUser(result.user);
-      return result.user;
-    },
-    [],
-  );
-
   const googleLogin = useCallback(async (idToken: string) => {
     const result = await api.auth.googleLogin(idToken);
     setUser(result.user);
@@ -101,9 +92,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const uploadAvatar = useCallback(async (file: File) => {
+    const updated = await api.auth.uploadAvatar(file);
+    setUser(updated);
+    return updated;
+  }, []);
+
   const value = useMemo(
-    () => ({ user, loading, login, register, googleLogin, logout, updateProfile }),
-    [user, loading, login, register, googleLogin, logout, updateProfile],
+    () => ({ user, loading, login, googleLogin, logout, updateProfile, uploadAvatar }),
+    [user, loading, login, googleLogin, logout, updateProfile, uploadAvatar],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

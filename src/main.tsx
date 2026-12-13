@@ -2,6 +2,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { RouterProvider } from 'react-router-dom';
+import { GoogleOAuthProvider } from '@react-oauth/google';
+import { googleClientId } from '@/features/auth/google';
 import { AuthProvider } from '@/features/auth/AuthContext';
 import { ToastProvider } from '@/components/ui/Toast';
 import { router } from '@/app/router';
@@ -38,14 +40,23 @@ if (import.meta.env.DEV) {
   (window as unknown as { __queryClient?: QueryClient }).__queryClient = queryClient;
 }
 
+// Skrip Google hanya dimuat kalau client ID diisi.
+const app = (
+  <AuthProvider>
+    <ToastProvider>
+      <RouterProvider router={router} />
+    </ToastProvider>
+  </AuthProvider>
+);
+
 createRoot(document.getElementById('root') as HTMLElement).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <ToastProvider>
-          <RouterProvider router={router} />
-        </ToastProvider>
-      </AuthProvider>
+      {googleClientId ? (
+        <GoogleOAuthProvider clientId={googleClientId}>{app}</GoogleOAuthProvider>
+      ) : (
+        app
+      )}
     </QueryClientProvider>
   </StrictMode>,
 );
