@@ -133,6 +133,13 @@ export function SiteFooter() {
                     </a>
                   </li>
                 ) : null}
+                {settings.email_contact ? (
+                  <li>
+                    <a href={`mailto:${settings.email_contact}`} className={linkClass}>
+                      Email
+                    </a>
+                  </li>
+                ) : null}
               </Column>
             ) : null}
           </nav>

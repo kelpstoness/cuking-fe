@@ -9,6 +9,7 @@ import { Button, ButtonLink } from '@/components/ui/Button';
 import { Checkbox, FormError, Input, Select, Textarea } from '@/components/ui/Field';
 import { ImageField } from '@/components/ui/ImageField';
 import { ErrorState, LoadingState } from '@/components/ui/States';
+import { CAT_CARE_AREAS, CAT_HOUSINGS } from '@/types/domain';
 import type { AgeCategory, CatDraft, CatStatus, YesNo } from '@/types/domain';
 
 const thisYear = new Date().getFullYear();
@@ -39,6 +40,13 @@ const empty: CatDraft = {
   needs_regular_play: 'Ya',
   req_experience: 'Pemula',
   is_in_cafe: 'Ya',
+  // Default backend hanya Indoor, padahal sebagian besar kucing kafe bisa di
+  // semua area. Admin mencentang ulang kalau kucingnya memang terbatas.
+  req_housing: [...CAT_HOUSINGS],
+  req_care_area: [...CAT_CARE_AREAS],
+  scratching_score: 0,
+  biting_score: 0,
+  deceased_date: null,
   is_simulated: false,
   photo_url: '',
   photo_file: null,
@@ -62,6 +70,64 @@ const tagsFrom = (draft: CatDraft) =>
     draft.energy_level === 'Tinggi' ? 'Aktif' : 'Kalem',
     draft.req_experience === 'Pemula' && 'Cocok pemula',
   ].filter((tag): tag is string => Boolean(tag));
+
+function ChoiceGroup<T extends string>({
+  legend,
+  hint,
+  options,
+  value,
+  onChange,
+}: {
+  legend: string;
+  hint: string;
+  options: readonly T[];
+  value: T[];
+  onChange: (value: T[]) => void;
+}) {
+  return (
+    <fieldset className="grid gap-2">
+      <legend className="text-sm font-semibold text-ink">{legend}</legend>
+      <p className="text-[13px] text-mute">{hint}</p>
+      <div className="flex flex-wrap gap-x-6 gap-y-1">
+        {options.map((option) => (
+          <Checkbox
+            key={option}
+            label={option}
+            checked={value.includes(option)}
+            onChange={(event) =>
+              onChange(
+                event.target.checked
+                  ? options.filter((item) => item === option || value.includes(item))
+                  : value.filter((item) => item !== option),
+              )
+            }
+          />
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function ScoreSelect({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: number | null | undefined;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <Select label={label} value={value ?? 0} onChange={(e) => onChange(Number(e.target.value))}>
+      <option value={0}>0, tidak pernah</option>
+      {[1, 2, 3, 4, 5].map((score) => (
+        <option key={score} value={score}>
+          {score} dari 5
+        </option>
+      ))}
+    </Select>
+  );
+}
 
 function YesNoSelect({
   label,
@@ -125,6 +191,12 @@ export function AdminCatFormPage() {
       draft.name.trim().length < 1 && 'Nama kucing wajib diisi.',
       (draft.story ?? '').trim().length < 10 && 'Cerita minimal 10 karakter.',
       (draft.care_needs ?? '').trim().length < 3 && 'Catatan perawatan minimal 3 karakter.',
+      !draft.req_housing?.length && 'Pilih minimal satu jenis hunian.',
+      !draft.req_care_area?.length && 'Pilih minimal satu area perawatan.',
+      draft.deceased_date &&
+        draft.birth_year &&
+        Number(draft.deceased_date.slice(0, 4)) < draft.birth_year &&
+        'Tanggal wafat tidak boleh sebelum tahun lahir.',
     ].filter(Boolean);
     if (problems.length > 0) {
       setError(problems.join(' '));
@@ -248,6 +320,14 @@ export function AdminCatFormPage() {
                 value={draft.weight_kg ?? ''}
                 onChange={(e) => set('weight_kg', e.target.value ? Number(e.target.value) : null)}
               />
+              <Input
+                className="sm:col-span-2"
+                label="Tanggal wafat"
+                type="date"
+                hint="Kosongkan kalau kucing masih hidup. Kalau diisi, kucing tidak bisa diajukan untuk adopsi."
+                value={draft.deceased_date ?? ''}
+                onChange={(e) => set('deceased_date', e.target.value || null)}
+              />
             </div>
             <Textarea
               label="Cerita"
@@ -323,7 +403,31 @@ export function AdminCatFormPage() {
                 <option value="Pemula">Cocok untuk pemula</option>
                 <option value="Berpengalaman">Butuh yang berpengalaman</option>
               </Select>
+              <ScoreSelect
+                label="Kebiasaan mencakar"
+                value={draft.scratching_score}
+                onChange={(value) => set('scratching_score', value)}
+              />
+              <ScoreSelect
+                label="Kebiasaan menggigit"
+                value={draft.biting_score}
+                onChange={(value) => set('biting_score', value)}
+              />
             </div>
+            <ChoiceGroup
+              legend="Hunian yang cocok"
+              hint="Adopter dengan hunian lain mendapat skor lebih rendah."
+              options={CAT_HOUSINGS}
+              value={draft.req_housing ?? []}
+              onChange={(value) => set('req_housing', value)}
+            />
+            <ChoiceGroup
+              legend="Area perawatan yang cocok"
+              hint="Centang semua area yang aman untuk kucing ini."
+              options={CAT_CARE_AREAS}
+              value={draft.req_care_area ?? []}
+              onChange={(value) => set('req_care_area', value)}
+            />
             <Checkbox
               label="Tandai sebagai data simulasi"
               description="Dipakai tim data untuk membedakan data latihan."

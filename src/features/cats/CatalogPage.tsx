@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { useCats } from '@/features/cats/useCats';
 import { CatCard } from '@/features/cats/CatCard';
 import { Button } from '@/components/ui/Button';
@@ -8,7 +9,7 @@ import { FilterChips } from '@/components/ui/FilterChips';
 import { CatGridSkeleton, EmptyState, ErrorState } from '@/components/ui/States';
 import { Pagination } from '@/components/ui/Pagination';
 import { PageHead } from '@/components/ui/PageHead';
-import { isMockMode } from '@/lib/api';
+import { api, isMockMode } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { usePageMeta } from '@/lib/usePageMeta';
 import type { AgeCategory, CatQuery, CatStatus } from '@/types/domain';
@@ -56,6 +57,7 @@ export function CatalogPage() {
       age_category: (params.get('usia') as AgeCategory | 'semua') ?? 'semua',
       personality: params.get('sifat') ?? 'semua',
       sort: (params.get('urut') as CatQuery['sort']) ?? 'terbaru',
+      shelter_id: params.get('shelter') ?? undefined,
       page: Number(params.get('hal') ?? 1),
       per_page: 9,
     }),
@@ -63,6 +65,12 @@ export function CatalogPage() {
   );
 
   const cats = useCats(query);
+  const shelters = useQuery({
+    queryKey: ['shelters'],
+    queryFn: () => api.shelters.list(),
+    enabled: !isMockMode,
+  });
+  const shelterOptions = (shelters.data ?? []).filter((row) => row.is_active);
 
   const update = (key: string, value: string) => {
     const next = new URLSearchParams(params);
@@ -74,7 +82,9 @@ export function CatalogPage() {
 
   const reset = () => setParams(new URLSearchParams(), { replace: true });
 
-  const filtered = ['q', 'status', 'usia', 'gender', 'sifat'].some((key) => params.has(key));
+  const filtered = ['q', 'status', 'usia', 'gender', 'sifat', 'shelter'].some((key) =>
+    params.has(key),
+  );
 
   return (
     <div className="wrap pt-10 pb-20 sm:pt-14 lg:pb-28">
@@ -100,7 +110,7 @@ export function CatalogPage() {
       <div
         className={cn(
           'mt-5 grid grid-cols-2 gap-4 border-t border-line pt-5',
-          isMockMode ? 'lg:grid-cols-4' : 'lg:grid-cols-3',
+          isMockMode || shelterOptions.length > 1 ? 'lg:grid-cols-4' : 'lg:grid-cols-3',
         )}
       >
         <Select
@@ -133,6 +143,20 @@ export function CatalogPage() {
             {traits.map((trait) => (
               <option key={trait} value={trait}>
                 {trait}
+              </option>
+            ))}
+          </Select>
+        ) : null}
+        {!isMockMode && shelterOptions.length > 1 ? (
+          <Select
+            label="Asal shelter"
+            value={query.shelter_id ?? 'semua'}
+            onChange={(event) => update('shelter', event.target.value)}
+          >
+            <option value="semua">Semua shelter</option>
+            {shelterOptions.map((row) => (
+              <option key={row.id} value={row.id}>
+                {row.name}
               </option>
             ))}
           </Select>

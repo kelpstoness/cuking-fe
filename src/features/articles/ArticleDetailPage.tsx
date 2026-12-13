@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useArticle, useArticles } from '@/features/articles/useArticles';
 import { usePageMeta } from '@/lib/usePageMeta';
-import { tanggal, toParagraphs } from '@/lib/format';
+import { tanggal } from '@/lib/format';
+import { ArticleBody } from './ArticleBody';
 import { BackLink } from '@/components/ui/BackLink';
 import { Button, ButtonAnchor } from '@/components/ui/Button';
 import { ErrorState, LoadingState } from '@/components/ui/States';
@@ -77,9 +78,7 @@ export function ArticleDetailPage() {
           {data.excerpt ? (
             <p className="text-xl leading-relaxed font-medium text-ink">{data.excerpt}</p>
           ) : null}
-          {toParagraphs(data.content).map((paragraph, index) => (
-            <p key={index}>{paragraph}</p>
-          ))}
+          <ArticleBody content={data.content} />
         </div>
 
         <div className="mt-10 flex flex-wrap gap-3 border-t border-line pt-6">
