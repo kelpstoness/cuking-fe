@@ -284,7 +284,18 @@ export interface AdoptionApplication {
   /** Penilaian otomatis cuking-be saat tiket dibuat. */
   risk_level?: RiskLevel | null;
   red_flag_reasons?: RiskReason[];
+  /** Jawaban screening yang dipakai saat tiket dibuat (preference_summary di cuking-be). */
+  screening?: ScreeningSummary | null;
   source?: 'mock' | 'live';
+}
+
+export interface ScreeningSummary {
+  housing_type: string | null;
+  care_location: string[];
+  existing_cat_count: string | null;
+  has_children: boolean | null;
+  cat_experience: boolean | null;
+  daily_alone_hours: string | null;
 }
 
 export type RiskLevel = 'Aman' | 'Perlu Konfirmasi' | 'Red Flag';
