@@ -12,6 +12,7 @@ import type {
   Reservation,
   RiskLevel,
   RiskReason,
+  ScreeningSummary,
   Shelter,
   SiteSettings,
   User,
@@ -366,6 +367,24 @@ function riskReasons(value: unknown): RiskReason[] {
     .filter((item) => item.message);
 }
 
+const flag = (value: unknown): boolean | null =>
+  value === null || value === undefined || value === ''
+    ? null
+    : Number(value) === 1 || value === true;
+
+function screeningFromBe(value: unknown): ScreeningSummary | null {
+  if (!value || typeof value !== 'object') return null;
+  const row = value as Be;
+  return {
+    housing_type: strOrNull(row.housing_type),
+    care_location: labels(row.care_location, ['Indoor', 'Semi-Outdoor', 'Outdoor'] as const),
+    existing_cat_count: strOrNull(String(row.existing_cat_count ?? '')),
+    has_children: flag(row.has_children),
+    cat_experience: flag(row.cat_experience),
+    daily_alone_hours: strOrNull(String(row.daily_alone_hours ?? '')),
+  };
+}
+
 export function ticketFromBe(row: Be): AdoptionApplication {
   const created = str(row.created_at);
   const cat = (row.cat ?? {}) as Be;
@@ -409,6 +428,7 @@ export function ticketFromBe(row: Be): AdoptionApplication {
     scheduled_interview_time: strOrNull(row.scheduled_interview_time),
     risk_level: riskLevel(row.risk_level),
     red_flag_reasons: riskReasons(row.red_flag_reasons),
+    screening: screeningFromBe(row.preference_summary),
     source: 'live',
   };
 }
