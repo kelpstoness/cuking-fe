@@ -1,21 +1,13 @@
 export type Role = 'user' | 'admin';
 
-/**
- * 'Hanya di Kafe' adalah 'Tidak Tersedia' di cuking-be: tidak dibuka untuk adopsi.
- * 'Dalam proses' berarti kucing sedang punya tiket adopsi yang berjalan.
- */
+/** 'Hanya di Kafe' sama dengan 'Tidak Tersedia' di cuking-be. 'Dalam proses' berarti ada tiket adopsi berjalan. */
 export type CatStatus = 'Tersedia' | 'Dalam proses' | 'Hanya di Kafe' | 'Diadopsi';
 
 export type YesNo = 'Ya' | 'Tidak';
 
 export type AgeCategory = 'Kitten' | 'Remaja' | 'Dewasa' | 'Senior';
 
-/**
- * Status pengajuan adopsi.
- *
- * Lima status pertama dipakai mode contoh. Tujuh status alur di bawahnya datang
- * dari cuking-be, yang menyimpan tiket wawancara dengan status lebih rinci.
- */
+/** Status pengajuan adopsi: lima status mode contoh, tujuh status alur cuking-be. */
 export type ApplicationStatus =
   | 'Baru'
   | 'Ditinjau'
@@ -186,10 +178,7 @@ export interface SiteSettings {
   updated_at: string;
 }
 
-/**
- * Jawaban screening dalam bentuk yang diterima cuking-be
- * (POST /adoptions/preferences). Nama field mengikuti schema BE apa adanya.
- */
+/** Jawaban screening untuk POST /adoptions/preferences. Nama field ikut schema BE. */
 export interface UserPreferencePayload {
   housing_type: 'Rumah tapak' | 'Apartemen' | 'Kontrakan' | 'Kost';
   care_location: ('Indoor' | 'Semi-Outdoor' | 'Outdoor')[];
@@ -230,10 +219,7 @@ export interface PreferenceResult {
   recommendations: Recommendation[];
 }
 
-/**
- * Payload tiket adopsi untuk cuking-be (POST /adoptions/tickets).
- * Wajib memilih cat_id atau recommendation_id.
- */
+/** Payload POST /adoptions/tickets. Pilih cat_id atau recommendation_id. */
 export interface AdoptionApplicationPayload {
   cat_id?: string;
   recommendation_id?: string;
@@ -474,10 +460,7 @@ export interface TicketUpdate {
   scheduled_interview_time?: string;
 }
 
-/**
- * Urutan status tiket yang diterima cuking-be. Status di luar daftar ini
- * ditolak backend dengan 400, jadi pilihan di panel admin dibatasi di sini.
- */
+/** Urutan status tiket yang diterima cuking-be. Di luar daftar ini ditolak 400. */
 export const TICKET_TRANSITIONS: Partial<Record<ApplicationStatus, ApplicationStatus[]>> = {
   'Menunggu Konfirmasi WA': ['Jadwal Wawancara Disepakati', 'Ditolak', 'Dibatalkan'],
   'Jadwal Wawancara Disepakati': ['Wawancara Selesai', 'Ditolak', 'Dibatalkan'],

@@ -29,13 +29,7 @@ function upsertLink(rel: string, href: string) {
   tag.setAttribute('href', href);
 }
 
-/**
- * Judul, deskripsi, dan tag berbagi. Tanpa ini, tautan yang dikirim lewat
- * WhatsApp tampil sebagai teks polos tanpa gambar dan tanpa judul.
- *
- * `index: false` dipakai halaman akun, formulir, dan halaman 404. Halaman itu
- * tidak perlu muncul di mesin pencari.
- */
+/** Judul, deskripsi, dan tag berbagi. `index: false` untuk akun, formulir, dan 404. */
 export function usePageMeta(
   title: string,
   description?: string,

@@ -15,7 +15,7 @@ Informasi menu, profil kucing, dan reservasi Bilik Kucing tersebar di Instagram 
 ## alur utama
 
 1. pengunjung membuka beranda, melihat kucing yang sedang dibuka untuk adopsi.
-2. calon adopter mengisi kuis 6 langkah, mendapat 3 kucing dengan skor dan alasan.
+2. calon adopter mengisi screening 10 pertanyaan, mendapat 3 kucing dengan skor dan alasan.
 3. dari hasil atau profil kucing, calon adopter masuk lalu mengirim pengajuan adopsi.
 4. pengajuan masuk ke panel admin dengan status Baru, pengelola meninjau dan mengubah status.
 5. status terlihat di halaman akun pemohon.
@@ -29,8 +29,7 @@ publik:
 | `/` | hero, kucing terbaru, ringkasan kuis, cuplikan menu, artikel, kontak |
 | `/kucing` | katalog dengan pencarian, filter status, usia, sifat, urutan, pagination |
 | `/kucing/:id` | profil kucing: foto, sifat, vaksin dan steril, cerita rescue, catatan kesehatan |
-| `/kuis` | 6 langkah, satu pertanyaan per layar |
-| `/hasil` | 3 rekomendasi dengan skor dan alasan, ringkasan jawaban |
+| `/kuis` | 10 pertanyaan, satu per layar, hasil dan riwayat screening |
 | `/adopsi/:id` | form pengajuan, wajib masuk |
 | `/menu` | menu per kategori, promo aktif, info reservasi |
 | `/artikel`, `/artikel/:slug` | daftar dan isi artikel |

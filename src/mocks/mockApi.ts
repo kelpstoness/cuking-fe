@@ -50,10 +50,6 @@ import {
 } from '@/mocks/seed';
 import { hariTanggal, jamSingkat, waLink } from '@/lib/format';
 
-/* ------------------------------------------------------------------ */
-/* Penyimpanan                                                         */
-/* ------------------------------------------------------------------ */
-
 interface MockState {
   cats: Cat[];
   menus: Menu[];
@@ -122,10 +118,6 @@ export function resetMockData() {
   save();
 }
 
-/* ------------------------------------------------------------------ */
-/* Utilitas                                                            */
-/* ------------------------------------------------------------------ */
-
 /** Mode contoh tidak mengunggah berkas. Gambar hanya tampil selama tab terbuka. */
 const fileUrl = (file?: File | null) => (file ? URL.createObjectURL(file) : undefined);
 
@@ -167,10 +159,6 @@ const publicUser = (user: User & { password: string }): User => {
   const { password: _password, ...rest } = user;
   return rest;
 };
-
-/* ------------------------------------------------------------------ */
-/* Kuis kecocokan (contoh aturan skor)                                 */
-/* ------------------------------------------------------------------ */
 
 function scoreCat(cat: Cat, prefs: UserPreferencePayload) {
   let score = 58;
@@ -237,10 +225,6 @@ function scoreCat(cat: Cat, prefs: UserPreferencePayload) {
   return { score: finalScore, reason };
 }
 
-/* ------------------------------------------------------------------ */
-/* Chatbot informasi                                                   */
-/* ------------------------------------------------------------------ */
-
 const chatKnowledge = () => {
   const hours = state.settings.opening_hours;
   const menuSample = state.menus
@@ -287,10 +271,6 @@ function answerChat(message: string) {
   if (hit) return hit.answer;
   return `Aku belum punya jawaban untuk itu. Coba tanya soal menu, jam buka, alamat, reservasi, atau cara adopsi. Kalau tetap tidak ketemu, WhatsApp ${state.settings.whatsapp_number}.`;
 }
-
-/* ------------------------------------------------------------------ */
-/* API                                                                 */
-/* ------------------------------------------------------------------ */
 
 export const mockApi = {
   auth: {
