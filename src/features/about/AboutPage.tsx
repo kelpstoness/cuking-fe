@@ -18,6 +18,7 @@ import { FormError, Input, Textarea } from '@/components/ui/Field';
 import { PageHead } from '@/components/ui/PageHead';
 import { mapsLink, waLink } from '@/lib/format';
 import { usePageMeta } from '@/lib/usePageMeta';
+import pageMeta from '@/seo/pages.json';
 import { adoptionSteps } from '@/lib/adoptionSteps';
 import { cn } from '@/lib/cn';
 import { useReveal } from '@/lib/useReveal';
@@ -41,10 +42,7 @@ const limits = [
 ];
 
 export function AboutPage() {
-  usePageMeta(
-    'Tentang Bilik Kucing, cat cafe di Beji, Depok',
-    'Cerita Bilik Kucing, asal kucing rescue di sini, batasan layanan, dan cara menghubungi pengelola.',
-  );
+  usePageMeta(pageMeta['/tentang'].title, pageMeta['/tentang'].description);
 
   const settings = useSiteSettings();
   const [name, setName] = useState('');

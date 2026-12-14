@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && node scripts/sitemap.mjs",
+    "build": "tsc -b && vite build && node scripts/sitemap.mjs && node scripts/seo-pages.mjs",
+    "seo:pages": "node scripts/sitemap.mjs && node scripts/seo-pages.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -b --pretty",
     "lint": "eslint .",

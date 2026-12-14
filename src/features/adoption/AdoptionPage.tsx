@@ -9,7 +9,7 @@ import { useCat } from '@/features/cats/useCats';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
 import { api } from '@/lib/api';
-import { quizStore } from '@/features/quiz/quizStore';
+import { useScreening } from '@/features/quiz/useScreening';
 import { BackLink } from '@/components/ui/BackLink';
 import { Button, ButtonAnchor, ButtonLink } from '@/components/ui/Button';
 import { Checkbox, FormError, Input, Select, Textarea } from '@/components/ui/Field';
@@ -88,8 +88,10 @@ export function AdoptionPage() {
     enabled: Boolean(user),
   });
   const existing = mine.data?.find((row) => row.cat_id === catId && !CLOSED.includes(row.status));
-  const quiz = quizStore.read();
-  const recommendation = quiz?.result?.recommendations.find((item) => item.cat.id === catId);
+  const screening = useScreening();
+  const recommendation = screening.data?.result.recommendations.find(
+    (item) => item.cat.id === catId,
+  );
 
   const {
     register,
