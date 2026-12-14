@@ -9,8 +9,13 @@ import { CatGallery } from '@/features/home/CatGallery';
 import { RotatingWord } from '@/features/home/RotatingWord';
 import { QuestionCard } from '@/features/quiz/QuestionCard';
 import { quizSteps } from '@/features/quiz/steps';
+import { useScreening } from '@/features/quiz/useScreening';
+import { CafeStory, Faq, LatestArticles, MeetTheCats } from '@/features/home/HomeSections';
+import { useJsonLd } from '@/lib/useJsonLd';
+import { cafeSchema } from '@/lib/structuredData';
 import { ButtonAnchor, ButtonLink } from '@/components/ui/Button';
 import { usePageMeta } from '@/lib/usePageMeta';
+import pageMeta from '@/seo/pages.json';
 import { catPhotoThumb, onPhotoError, primaryPhoto, sizedPhoto } from '@/lib/catPhoto';
 import { mapsLink, rupiah, waLink } from '@/lib/format';
 import { cn } from '@/lib/cn';
@@ -49,14 +54,13 @@ const cardLink =
   'mt-4 inline-flex min-h-11 items-center font-semibold text-white underline underline-offset-4 hover:decoration-2';
 
 export function HomePage() {
-  usePageMeta(
-    'Bilik Kucing, cat cafe dan program adopsi di Depok',
-    'Cat cafe dan program adopsi kucing di Kukusan, Beji, Depok. Lihat galeri kucing, pesan meja, atau isi screening untuk tahu kucing yang cocok.',
-    { path: '/' },
-  );
+  usePageMeta(pageMeta['/'].title, pageMeta['/'].description, { path: '/' });
 
   const navigate = useNavigate();
   const { data: settings } = useSiteSettings();
+  useJsonLd('kafe', settings ? cafeSchema(settings) : null);
+  const screening = useScreening().data;
+  const topPick = screening?.result.recommendations.find((item) => item.cat.status === 'Tersedia');
   // Hanya untuk menautkan foto galeri ke profil. Fotonya sendiri dari repo.
   const cats = useCats({ per_page: 50 });
   const menus = useMenus();
@@ -205,31 +209,63 @@ export function HomePage() {
         </div>
       </RevealSection>
 
-      <RevealSection className="wrap pt-24 lg:pt-36">
-        <div className="flex flex-col justify-between gap-x-12 gap-y-4 lg:flex-row lg:items-end">
-          <h2 className="max-w-2xl text-3xl leading-[1.1] text-ink sm:text-4xl lg:text-[3.25rem]">
-            Belum tahu kucing mana yang cocok?
-          </h2>
-          <p className="max-w-md leading-relaxed text-body lg:text-lg">
-            Jawab {quizSteps.length} pertanyaan tentang rumah dan kebiasaanmu. Hasilnya tiga kucing
-            beserta alasannya.
-          </p>
-        </div>
-        <div className="relative mt-28 lg:mt-30">
-          <img
-            src="/illustrations/dusty.webp"
-            alt=""
-            loading="lazy"
-            className="absolute right-6 bottom-full z-10 w-30 translate-y-[18%] sm:w-36 lg:right-1/4 lg:w-42"
-          />
-          <QuestionCard
-            index={0}
-            selected={[]}
-            headingLevel="h3"
-            onSelect={(option) => navigate('/kuis', { state: { housing_type: option } })}
-          />
-        </div>
-      </RevealSection>
+      <MeetTheCats cats={items} />
+      <CafeStory />
+
+      {screening && topPick ? (
+        <RevealSection className="wrap pt-24 lg:pt-36">
+          <div className="flex flex-col justify-between gap-x-12 gap-y-6 rounded-card bg-green p-6 text-mint sm:p-10 lg:flex-row lg:items-center">
+            <div className="max-w-2xl">
+              <h2 className="text-3xl leading-[1.1] text-cream sm:text-4xl">
+                {topPick.cat.name} paling cocok dengan rumahmu
+              </h2>
+              <p className="mt-3 leading-relaxed lg:text-lg">
+                Dari screening terakhirmu. Lihat tiga teratas beserta alasannya, atau urutkan galeri
+                dari yang paling cocok.
+              </p>
+            </div>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <ButtonLink to="/kuis" variant="light" size="lg">
+                Lihat rekomendasiku
+              </ButtonLink>
+              <Link
+                to="/kucing?urut=cocok"
+                className="inline-flex min-h-11 items-center justify-center font-semibold text-white underline underline-offset-4"
+              >
+                Urutkan galeri
+              </Link>
+            </div>
+          </div>
+        </RevealSection>
+      ) : (
+        <RevealSection className="wrap pt-24 lg:pt-36">
+          <div className="flex flex-col justify-between gap-x-12 gap-y-4 lg:flex-row lg:items-end">
+            <h2 className="max-w-2xl text-3xl leading-[1.1] text-ink sm:text-4xl lg:text-[3.25rem]">
+              Belum tahu kucing mana yang cocok?
+            </h2>
+            <p className="max-w-md leading-relaxed text-body lg:text-lg">
+              Jawab {quizSteps.length} pertanyaan tentang rumah dan kebiasaanmu. Hasilnya tiga
+              kucing beserta alasannya.
+            </p>
+          </div>
+          <div className="relative mt-28 lg:mt-30">
+            <img
+              src="/illustrations/dusty.webp"
+              alt=""
+              loading="lazy"
+              className="absolute right-6 bottom-full z-10 w-30 translate-y-[18%] sm:w-36 lg:right-1/4 lg:w-42"
+            />
+            <QuestionCard
+              index={0}
+              selected={[]}
+              headingLevel="h3"
+              onSelect={(option) => navigate('/kuis', { state: { housing_type: option } })}
+            />
+          </div>
+        </RevealSection>
+      )}
+
+      <LatestArticles />
 
       <RevealSection className="wrap grid items-center gap-x-16 gap-y-28 pt-24 pb-20 lg:grid-cols-2 lg:pt-36 lg:pb-32">
         <div>
@@ -288,6 +324,8 @@ export function HomePage() {
           />
         </div>
       </RevealSection>
+
+      <Faq settings={settings} />
     </>
   );
 }

@@ -39,18 +39,30 @@ function upsertLink(rel: string, href: string) {
 export function usePageMeta(
   title: string,
   description?: string,
-  options: { image?: string; path?: string; index?: boolean } = {},
+  options: {
+    image?: string | null;
+    path?: string;
+    index?: boolean;
+    type?: 'website' | 'article';
+  } = {},
 ) {
   // Path diambil dari URL kalau tidak diberikan, supaya canonical halaman lain
   // tidak menunjuk ke beranda.
-  const { image = OG_IMAGE, path = window.location.pathname, index = true } = options;
+  const { path = window.location.pathname, index = true, type = 'website' } = options;
+  // Gambar relatif dijadikan alamat lengkap, karena WhatsApp dan Facebook
+  // tidak membaca gambar dengan alamat relatif.
+  const image = options.image
+    ? options.image.startsWith('http')
+      ? options.image
+      : `${SITE_URL}${options.image}`
+    : OG_IMAGE;
 
   useEffect(() => {
     document.title = title;
 
     const url = `${SITE_URL}${path}`;
     upsertMeta('name', 'robots', index ? 'index, follow' : 'noindex, nofollow');
-    upsertMeta('property', 'og:type', 'website');
+    upsertMeta('property', 'og:type', type);
     upsertMeta('property', 'og:site_name', 'Bilik Kucing');
     upsertMeta('property', 'og:title', title);
     upsertMeta('property', 'og:url', url);
@@ -71,7 +83,7 @@ export function usePageMeta(
       removeMeta('property', 'og:description');
       removeMeta('name', 'twitter:description');
     }
-  }, [title, description, image, path, index]);
+  }, [title, description, image, path, index, type]);
 }
 
 /** Panel admin tidak perlu diindeks. */

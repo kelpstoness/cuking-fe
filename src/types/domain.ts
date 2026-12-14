@@ -499,4 +499,6 @@ export const CANCELLABLE_TICKET: ApplicationStatus[] = [
 export interface LatestScreening {
   preferences: UserPreferencePayload | null;
   result: PreferenceResult;
+  /** Waktu screening disimpan. Null kalau server tidak mengirimnya. */
+  screened_at: string | null;
 }

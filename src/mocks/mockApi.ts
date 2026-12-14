@@ -67,6 +67,8 @@ interface MockState {
   knowledge: Knowledge[];
   users: (User & { password: string })[];
   session: string | null;
+  /** Screening aktif per akun. Seperti cuking-be, hanya yang terakhir disimpan. */
+  screenings: Record<string, LatestScreening>;
 }
 
 // Naik ke v2 karena peran 'adopter' berganti nama jadi 'user' seperti di cuking-be.
@@ -93,6 +95,7 @@ const freshState = (): MockState => ({
     })),
   ],
   session: null,
+  screenings: {},
 });
 
 let state: MockState = load();
@@ -684,7 +687,6 @@ export const mockApi = {
         .filter((cat) => cat.status === 'Tersedia')
         .map((cat) => ({ cat: withShelter(cat), ...scoreCat(cat, prefs) }))
         .sort((a, b) => b.score - a.score)
-        .slice(0, 3)
         .map<Recommendation>((row, index) => ({
           id: uid('rec'),
           cat: {
@@ -706,11 +708,20 @@ export const mockApi = {
           match_score: row.score,
           match_reason: row.reason,
         }));
-      return { preference_id: uid('pref'), recommendations: available };
+      const result = { preference_id: uid('pref'), recommendations: available };
+      if (state.session) {
+        state.screenings[state.session] = {
+          preferences: prefs,
+          result,
+          screened_at: new Date().toISOString(),
+        };
+        save();
+      }
+      return result;
     },
     async latest(): Promise<LatestScreening | null> {
       await wait(150);
-      return null;
+      return state.session ? (state.screenings[state.session] ?? null) : null;
     },
   },
 
