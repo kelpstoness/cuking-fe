@@ -15,6 +15,7 @@ import { PageHead } from '@/components/ui/PageHead';
 import { api, isMockMode } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { usePageMeta } from '@/lib/usePageMeta';
+import pageMeta from '@/seo/pages.json';
 import type { AgeCategory, Cat, CatQuery, CatStatus } from '@/types/domain';
 
 // Saringan sifat hanya jalan di mode contoh. cuking-be belum punya parameter ini.
@@ -46,10 +47,7 @@ const grid = 'sm:grid-cols-2 lg:grid-cols-3';
 const PER_PAGE = 9;
 
 export function CatalogPage() {
-  usePageMeta(
-    'Kucing yang bisa diadopsi, Bilik Kucing',
-    'Daftar kucing di Bilik Kucing, Kukusan, Beji, Depok. Saring berdasarkan status, usia, dan sifat, lalu buka profilnya.',
-  );
+  usePageMeta(pageMeta['/kucing'].title, pageMeta['/kucing'].description);
 
   const [params, setParams] = useSearchParams();
   const screening = useScreening();

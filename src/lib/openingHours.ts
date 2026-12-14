@@ -43,3 +43,20 @@ export function openingStatus(openingHours: string | undefined, now = new Date()
   const buka = menit >= rentang.buka && menit < rentang.tutup;
   return { label: buka ? 'Buka sekarang' : 'Tutup sekarang', open: buka, hours: rentang.teks };
 }
+
+const SCHEMA_HARI = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+/** Jam buka dalam format schema.org. Null kalau kalimatnya tidak bisa dibaca. */
+export function openingSpec(openingHours: string | undefined) {
+  const rentang = openingHours ? jam(openingHours) : null;
+  if (!openingHours || !rentang) return null;
+  const { closedDay } = openingRules(openingHours);
+  const pad = (value: number) =>
+    `${String(Math.floor(value)).padStart(2, '0')}:${String(Math.round((value % 1) * 60)).padStart(2, '0')}`;
+  return {
+    '@type': 'OpeningHoursSpecification',
+    dayOfWeek: SCHEMA_HARI.filter((_, index) => index !== closedDay),
+    opens: pad(rentang.buka),
+    closes: pad(rentang.tutup),
+  };
+}

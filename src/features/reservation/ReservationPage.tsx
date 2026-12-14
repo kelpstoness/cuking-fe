@@ -27,6 +27,7 @@ import { PageHead } from '@/components/ui/PageHead';
 import { hariTanggal, localDate } from '@/lib/format';
 import { openingRules } from '@/lib/openingHours';
 import { usePageMeta } from '@/lib/usePageMeta';
+import pageMeta from '@/seo/pages.json';
 import { cn } from '@/lib/cn';
 
 const DAYS_AHEAD = 14;
@@ -174,10 +175,7 @@ function DateStrip({ children }: { children: ReactNode }) {
 }
 
 export function ReservationPage() {
-  usePageMeta(
-    'Reservasi meja, Bilik Kucing',
-    'Pilih tanggal, jam, dan jumlah tamu. Kode reservasi muncul setelah formulir terkirim.',
-  );
+  usePageMeta(pageMeta['/reservasi'].title, pageMeta['/reservasi'].description);
 
   const navigate = useNavigate();
   const { user, loading } = useAuth();
