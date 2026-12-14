@@ -16,9 +16,11 @@ import { ButtonAnchor, ButtonLink } from '@/components/ui/Button';
 import { ErrorState, LoadingState } from '@/components/ui/States';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
-import { catPhotoThumb, fadeIn, onPhotoError, sizedPhoto } from '@/lib/catPhoto';
+import { catPhotoThumb, fadeIn, onPhotoError, primaryPhoto, sizedPhoto } from '@/lib/catPhoto';
 import { usia, waLink } from '@/lib/format';
 import { usePageMeta } from '@/lib/usePageMeta';
+import { useJsonLd } from '@/lib/useJsonLd';
+import { breadcrumbSchema } from '@/lib/structuredData';
 import { cn } from '@/lib/cn';
 
 export function CatDetailPage() {
@@ -29,10 +31,25 @@ export function CatDetailPage() {
   const others = useCats({ status: 'Tersedia', per_page: 4, sort: 'terbaru' });
 
   usePageMeta(
-    cat.data ? `${cat.data.name}, kucing di Bilik Kucing` : 'Profil kucing, Bilik Kucing',
     cat.data
-      ? `${cat.data.name}, ${cat.data.age_display}, status ${cat.data.status.toLowerCase()} di Bilik Kucing, Kukusan, Beji, Depok.`
+      ? cat.data.status === 'Tersedia'
+        ? `${cat.data.name}, kucing ${cat.data.gender.toLowerCase()} siap adopsi di Depok | Bilik Kucing`
+        : `${cat.data.name}, kucing di Bilik Kucing Depok`
+      : 'Profil kucing, Bilik Kucing',
+    cat.data
+      ? `${cat.data.name}, ${cat.data.gender.toLowerCase()} ${cat.data.age_display}, status ${cat.data.status.toLowerCase()} di Bilik Kucing, kafe kucing di Kukusan, Beji, Depok. Baca cerita dan kondisi kesehatannya.`
       : undefined,
+    { image: cat.data ? (primaryPhoto(cat.data) ?? null) : null },
+  );
+  useJsonLd(
+    'remah',
+    cat.data
+      ? breadcrumbSchema([
+          { name: 'Beranda', path: '/' },
+          { name: 'Kucing', path: '/kucing' },
+          { name: cat.data.name, path: `/kucing/${cat.data.id}` },
+        ])
+      : null,
   );
 
   if (cat.isPending) {

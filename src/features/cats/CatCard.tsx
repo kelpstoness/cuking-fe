@@ -9,9 +9,12 @@ import { usia } from '@/lib/format';
 export function CatCard({
   cat,
   headingLevel: Heading = 'h3',
+  match,
 }: {
   cat: Cat;
   headingLevel?: 'h2' | 'h3';
+  /** Skor kecocokan dari screening. Null berarti kucing ini belum ikut dinilai. */
+  match?: number | null;
 }) {
   const photo = primaryPhoto(cat);
 
@@ -37,6 +40,16 @@ export function CatCard({
           </span>
         )}
         <StatusTag status={cat.status} className="absolute top-3 left-3" />
+        {match === undefined ? null : (
+          <span
+            className={cn(
+              'absolute top-3 right-3 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums',
+              match === null ? 'bg-white/90 text-body' : 'bg-green text-white',
+            )}
+          >
+            {match === null ? 'Belum dinilai' : `${Math.round(match)}% cocok`}
+          </span>
+        )}
       </div>
       <div className="p-4 sm:p-5">
         <Heading className="text-2xl leading-tight text-ink">

@@ -19,6 +19,7 @@ import { PageHead } from '@/components/ui/PageHead';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { rupiah, tanggal } from '@/lib/format';
 import { usePageMeta } from '@/lib/usePageMeta';
+import pageMeta from '@/seo/pages.json';
 import { cn } from '@/lib/cn';
 import { fadeIn, sizedPhoto } from '@/lib/catPhoto';
 
@@ -37,10 +38,7 @@ function categoryIcon(category: string): Icon {
 }
 
 export function MenuPage() {
-  usePageMeta(
-    'Menu dan promo, Bilik Kucing',
-    'Menu kopi, teh, makanan, dan dessert Bilik Kucing beserta harganya, plus promo yang sedang berjalan.',
-  );
+  usePageMeta(pageMeta['/menu'].title, pageMeta['/menu'].description);
 
   const menus = useMenus();
   const promos = useQuery({ queryKey: ['promos', 'public'], queryFn: () => api.promos.list(true) });

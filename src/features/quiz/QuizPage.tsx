@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { FormError } from '@/components/ui/Field';
-import { LoadingState } from '@/components/ui/States';
+import { ErrorState, LoadingState } from '@/components/ui/States';
 import { CatIcon, FloppyDiskIcon, ListChecksIcon } from '@phosphor-icons/react';
 import { QuestionCard } from '@/features/quiz/QuestionCard';
 import { quizSteps, toPreferencePayload, type QuizAnswers } from '@/features/quiz/steps';
-import { quizStore } from '@/features/quiz/quizStore';
+import { ScreeningResult } from '@/features/quiz/ScreeningResult';
+import { screeningKey, useScreening } from '@/features/quiz/useScreening';
 import { useAuth } from '@/features/auth/AuthContext';
 import { usePageMeta } from '@/lib/usePageMeta';
 
@@ -30,8 +32,14 @@ export function QuizPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [params] = useSearchParams();
+  // Akun yang sudah screening melihat hasilnya. Form hanya muncul lewat
+  // "Ulangi screening" atau saat datang dari pertanyaan pertama di beranda.
+  const retake = params.has('ulang') || Boolean(prefill);
+  const screening = useScreening();
 
-  if (loading) {
+  if (loading || (user && screening.isPending && screening.fetchStatus !== 'idle')) {
     return (
       <div className="wrap py-16">
         <LoadingState label="Memeriksa sesi" rows={2} />
@@ -93,6 +101,22 @@ export function QuizPage() {
     );
   }
 
+  if (!retake && screening.isError) {
+    return (
+      <div className="wrap py-14">
+        <h1 className="sr-only">Screening</h1>
+        <ErrorState
+          description="Hasil screening-mu belum bisa dimuat. Cek koneksi lalu coba lagi."
+          onRetry={() => void screening.refetch()}
+        />
+      </div>
+    );
+  }
+
+  if (!retake && screening.data && screening.data.result.recommendations.length > 0) {
+    return <ScreeningResult screening={screening.data} />;
+  }
+
   const step = quizSteps[index];
   const last = index === quizSteps.length - 1;
   const selected = answers[step.key] ?? [];
@@ -122,8 +146,17 @@ export function QuizPage() {
     const payload = toPreferencePayload(answers);
     try {
       const result = await api.quiz.submit(payload);
-      quizStore.write({ preferences: payload, result });
-      navigate('/hasil');
+      queryClient.setQueryData(screeningKey(user.id), {
+        preferences: payload,
+        result,
+        screened_at: new Date().toISOString(),
+      });
+      // Ambil ulang dari server supaya tanggal dan status kucing sesuai data tersimpan.
+      void queryClient.invalidateQueries({ queryKey: ['screening'] });
+      setIndex(0);
+      setAnswers(emptyAnswers);
+      navigate('/kuis', { replace: true });
+      window.scrollTo({ top: 0 });
     } catch {
       setError('Hasilnya gagal dihitung. Coba kirim lagi.');
     } finally {
@@ -139,6 +172,14 @@ export function QuizPage() {
           Jawabanmu dipakai untuk mencari kucing yang cocok. Hasilnya bahan obrolan dengan
           pengelola, bukan keputusan otomatis.
         </p>
+        {retake && screening.data ? (
+          <p className="mt-4 max-w-xl text-[15px] text-body">
+            Jawaban baru akan menggantikan screening sebelumnya.{' '}
+            <Link to="/kuis" className="font-semibold text-green underline underline-offset-4">
+              Batal, kembali ke hasilku
+            </Link>
+          </p>
+        ) : null}
 
         <div className="relative mt-24 sm:mt-28">
           <img
