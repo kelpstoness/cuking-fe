@@ -1,16 +1,6 @@
 /**
- * Menulis HTML per halaman publik (beranda, galeri, profil kucing, menu,
- * artikel, tentang, reservasi) dari data API. Isinya judul, deskripsi, gambar
- * berbagi, canonical, JSON-LD, dan teks inti halaman.
- *
- * Tanpa ini semua alamat mendapat index.html yang sama: WhatsApp, Facebook,
- * dan crawler yang tidak menjalankan JavaScript hanya melihat judul beranda.
- *
- * Jalan saat build kalau SITEMAP_API_URL diisi. Bisa juga dijalankan ulang di
- * server tanpa build, supaya artikel dan kucing baru ikut:
- *   SITEMAP_API_URL=https://bilikkucing.com/api/v1 DIST_DIR=/opt/cuking/frontend/dist \
- *     node scripts/seo-pages.mjs
- * Server harus mencoba $uri/index.html sebelum jatuh ke /index.html.
+ * Menulis HTML per rute publik dari data API. Jalan saat build atau dari server
+ * kalau SITEMAP_API_URL diisi; DIST_DIR mengarahkan keluarannya.
  */
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';

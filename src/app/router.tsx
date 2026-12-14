@@ -6,11 +6,7 @@ import { RequireAuth } from '@/app/RequireAuth';
 import { RouteError } from '@/app/RouteError';
 import { DefaultMeta, ScrollToTop } from '@/app/RouteEffects';
 
-/**
- * Beranda ikut bundel awal karena itu halaman pertama yang dicat. Halaman lain
- * dimuat saat dikunjungi, supaya pengunjung beranda tidak mengunduh formulir
- * dan panel admin yang belum tentu dibuka.
- */
+/** Beranda ikut bundel awal, halaman lain dimuat saat dikunjungi. */
 export const router = createBrowserRouter([
   {
     path: '/',

@@ -32,11 +32,7 @@ const tabs = [
 
 const STAGES = ['Dikirim', 'Ditinjau', 'Wawancara', 'Keputusan'];
 
-/**
- * Posisi tiket di alur adopsi: jumlah tahap yang sudah lewat. Tiket yang
- * ditolak, dibatalkan, atau dikembalikan tidak punya posisi dan tidak diberi
- * stepper, karena alurnya sudah berhenti.
- */
+/** Posisi tiket di alur adopsi. Tiket yang berhenti tidak diberi stepper. */
 const stageOf: Partial<Record<ApplicationStatus, number>> = {
   Baru: 1,
   'Menunggu Konfirmasi WA': 1,

@@ -38,11 +38,7 @@ export function GoogleButton() {
   const boxRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState<number | null>(null);
 
-  // GSI menggambar tombol di iframe dengan lebar tetap. Lebar kartu diukur dulu
-  // supaya tombolnya rata dengan tombol Masuk di semua ukuran layar. Tombol versi
-  // "Lanjutkan sebagai ..." mengatur ukuran iframe-nya sendiri dan bisa terpotong
-  // kalau digambar ulang di tengah jalan, jadi gambar ulang hanya saat lebar
-  // kartu benar-benar berubah, misalnya layar diputar.
+  // GSI menggambar iframe dengan lebar tetap; ukur ulang hanya saat lebar kartu benar-benar berubah.
   useEffect(() => {
     const node = boxRef.current;
     if (!node) return;
