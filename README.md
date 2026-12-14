@@ -14,7 +14,7 @@ frontend website Bilik Kucing: galeri kucing rescue, screening kecocokan, pengaj
 
 frontend untuk capstone Asah 2026 tim A26-CS044, UMKM Bilik Kucing (cat cafe & eatery, Kukusan, Beji, Depok). dua sisi dalam satu aplikasi:
 
-- publik: beranda, galeri kucing dengan filter dan status, profil kucing, reservasi meja dan cek status, akun dengan verifikasi email, screening 6 langkah, hasil saran 3 kucing dengan skor, form pengajuan adopsi, menu dan promo, artikel, halaman tentang dan ulasan.
+- publik: beranda, galeri kucing dengan filter dan status, profil kucing, reservasi meja dan cek status, akun dengan verifikasi email, screening 10 pertanyaan, hasil saran 3 kucing dengan skor, form pengajuan adopsi, menu dan promo, artikel, halaman tentang dan ulasan.
 - admin: ringkasan antrean pengajuan, kelola kucing, tinjau pengajuan dan ubah status, reservasi, shelter, pengguna, basis pengetahuan chatbot, log keamanan, kelola menu, promo, artikel, ulasan, pengaturan situs.
 
 backend ada di repo terpisah `cuking-be` dan tidak disentuh dari sini.
@@ -43,6 +43,7 @@ mode default `VITE_API_MODE=mock`, jadi aplikasi jalan tanpa backend. akun conto
 | `npm run preview` | jalankan hasil build |
 | `npm run typecheck` | `tsc -b` |
 | `npm run lint` | eslint |
+| `npm run seo:pages` | tulis ulang HTML per rute dan `sitemap.xml` dari data API |
 | `npm run format` | prettier |
 
 ## struktur
@@ -61,7 +62,7 @@ mode default `VITE_API_MODE=mock`, jadi aplikasi jalan tanpa backend. akun conto
 ## mode data
 
 - `VITE_API_MODE=mock` (default): data dari `src/mocks/`, disimpan di localStorage, reset lewat `localStorage.removeItem('cuking-mock-v1')`.
-- `VITE_API_MODE=live`: memanggil `VITE_API_URL`. Hanya `/auth/*` yang sudah tersedia di `cuking-be` per November 2026. endpoint lain mengikuti usulan kontrak di `docs/kontrak-api.md`.
+- `VITE_API_MODE=live`: memanggil `VITE_API_URL`. Produksi memakai `/api/v1` dan backend `cuking-be` sudah menyediakan seluruh endpoint yang dipakai aplikasi ini.
 
 ## dokumentasi
 
@@ -74,4 +75,4 @@ mode default `VITE_API_MODE=mock`, jadi aplikasi jalan tanpa backend. akun conto
 
 ## status
 
-dev branch aktif. semua alur publik dan admin sudah berjalan di mode mock dan lolos `typecheck`, `lint`, serta `build`. integrasi ke BE menunggu endpoint non-auth.
+semua alur publik dan admin berjalan di mode mock maupun live. produksi memakai mode live di https://bilikkucing.com dengan `cuking-be` di belakang `/api/v1`.

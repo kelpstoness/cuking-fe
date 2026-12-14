@@ -48,13 +48,7 @@ import {
   userFromBe,
 } from '@/lib/api/adapters';
 
-/**
- * Pemanggilan ke cuking-be.
- *
- * Semua bentuk balasan backend diterjemahkan di `adapters.ts`, jadi komponen
- * memakai tipe domain yang sama dengan mode contoh. Nama field di file ini
- * mengikuti schema BE apa adanya.
- */
+/** Pemanggilan ke cuking-be. Nama field ikut schema BE, bentuk balasan diterjemahkan di adapters.ts. */
 
 type Be = Record<string, unknown>;
 
@@ -62,11 +56,7 @@ type Be = Record<string, unknown>;
 const absoluteUrl = (url: string | null | undefined) =>
   url ? new URL(url, window.location.origin).href : undefined;
 
-/**
- * Kalau ada berkas, isian dikirim sebagai multipart. Larik dan objek dikirim
- * sebagai JSON, dan validator cuking-be sudah mengubah teks "true" atau "3"
- * kembali ke boolean dan angka.
- */
+/** Ada berkas: multipart. Larik dan objek: JSON. Validator BE mengubah "true" dan "3" kembali ke boolean dan angka. */
 function withFiles(body: Be, field: string, files: (File | null | undefined)[]): Be | FormData {
   const picked = files.filter((file): file is File => Boolean(file));
   if (picked.length === 0) return body;
@@ -81,11 +71,7 @@ function withFiles(body: Be, field: string, files: (File | null | undefined)[]):
 
 const listOf = (payload: ApiEnvelope<Be[]>): Be[] => payload.data ?? [];
 
-/**
- * Ambil semua halaman sebuah daftar. cuking-be membatasi 100 baris per
- * permintaan, jadi daftar admin dan hitungan dashboard tidak boleh berhenti
- * di halaman pertama.
- */
+/** Ambil semua halaman; cuking-be membatasi 100 baris per permintaan. */
 async function listAll(
   path: string,
   query: Record<string, string | number | undefined> = {},
@@ -218,9 +204,7 @@ export const liveApi = {
         });
         return paginated<Cat>(payload, catFromBe);
       }
-      // cuking-be selalu mengurutkan berdasarkan kode kucing. Mengurutkan satu
-      // halaman saja akan salah, jadi semua hasil filter diambil, diurutkan,
-      // lalu dipotong per halaman di sini.
+      // cuking-be mengurutkan per kode kucing, jadi urutkan semua hasil lalu potong per halaman.
       const items = (await listAll('/cats', filters)).map(catFromBe);
       if (query.sort === 'nama') items.sort((a, b) => a.name.localeCompare(b.name, 'id'));
       else items.sort((a, b) => b.created_at.localeCompare(a.created_at));
@@ -649,10 +633,7 @@ const catStatusToBe = (status: Cat['status']) => {
 const tagged = (draft: CatDraft, tag: string) =>
   draft.personality_tags ? (draft.personality_tags.includes(tag) ? 'Ya' : 'Tidak') : undefined;
 
-/**
- * Form admin memakai umur dalam bulan dan catatan kesehatan. Backend memakai
- * tahun lahir dan care_needs, jadi nilainya diturunkan di sini.
- */
+/** Form admin memakai umur bulan dan catatan kesehatan; BE memakai tahun lahir dan care_needs. */
 function catDraftToBe(draft: CatDraft, partial = false): Be {
   const body: Be = {
     name: draft.name,

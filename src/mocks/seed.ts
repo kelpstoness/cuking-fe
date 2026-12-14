@@ -15,14 +15,7 @@ import type {
 } from '@/types/domain';
 import { localDate } from '@/lib/format';
 
-/**
- * Data awal untuk mode mock.
- *
- * Profil kucing, menu, dan harga diambil dari materi resmi Bilik Kucing
- * (post profil kucing dan menuboard 2024). Status adopsi, jumlah energi,
- * dan skor sosial adalah isian contoh supaya alur kuis bisa diuji, dan bisa
- * diubah lewat panel admin.
- */
+/** Data awal mode mock: profil dan menu dari materi resmi, status dan skor isian contoh. */
 
 const now = new Date('2026-11-20T09:00:00+07:00');
 const iso = (daysAgo = 0) => new Date(now.getTime() - daysAgo * 24 * 60 * 60 * 1000).toISOString();

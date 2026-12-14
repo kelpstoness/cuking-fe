@@ -1,12 +1,7 @@
 import { Fragment, type ReactNode } from 'react';
 import { looksLikeHtml, toParagraphs } from '@/lib/format';
 
-/**
- * Isi artikel di cuking-be bisa berupa HTML (dari editor atau impor) atau teks
- * biasa (ditulis di panel admin). HTML tidak dipasang dengan innerHTML: pohonnya
- * dibaca lalu hanya tag di daftar ini yang dibuat ulang sebagai elemen React,
- * jadi skrip, atribut event, dan style dari sumber luar tidak ikut tampil.
- */
+/** Hanya tag di daftar ini yang dibuat ulang sebagai elemen React; HTML sumber tidak dipasang mentah. */
 const blockTags = {
   P: 'p',
   H2: 'h2',

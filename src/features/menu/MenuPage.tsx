@@ -23,10 +23,7 @@ import pageMeta from '@/seo/pages.json';
 import { cn } from '@/lib/cn';
 import { fadeIn, sizedPhoto } from '@/lib/catPhoto';
 
-/**
- * Kategori menu diisi bebas oleh admin, jadi ikonnya dipilih dari kata di
- * namanya. Kategori yang tidak dikenali memakai ikon garpu dan pisau.
- */
+/** Kategori diisi bebas admin, jadi ikonnya ditebak dari kata di nama kategori. */
 function categoryIcon(category: string): Icon {
   const name = category.toLowerCase();
   if (/espresso|kopi|coffee|latte/.test(name))

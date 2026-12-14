@@ -94,10 +94,7 @@ const choice = (selected: boolean) =>
     'disabled:border-transparent disabled:bg-track disabled:text-mute disabled:line-through',
   );
 
-/**
- * Empat belas hari tidak muat di layar sempit. Tepi yang memudar dan tombol
- * panah memberi tahu bahwa deretan ini bisa digeser.
- */
+/** Empat belas hari tidak muat di layar sempit: tepi memudar dan panah menandakan bisa digeser. */
 function DateStrip({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: false, end: true });

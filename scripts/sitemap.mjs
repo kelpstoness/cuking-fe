@@ -1,8 +1,6 @@
 /**
- * Menulis dist/sitemap.xml dari data API saat build, supaya profil kucing dan
- * artikel ikut terindeks. Jalan hanya kalau SITEMAP_API_URL diisi, misalnya
- * https://bilikkucing.com/api/v1. Kalau API tidak bisa dihubungi, sitemap
- * statis dari public/ tetap dipakai dan build tidak gagal.
+ * Menulis dist/sitemap.xml dari data API kalau SITEMAP_API_URL diisi.
+ * Kalau API gagal, sitemap statis dari public/ tetap dipakai.
  */
 import { writeFile } from 'node:fs/promises';
 

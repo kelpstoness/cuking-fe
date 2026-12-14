@@ -61,11 +61,7 @@ const toneOf: Record<Status, Tone> = {
   Draf: 'quiet',
 };
 
-/**
- * Ikon mengikuti arti warnanya, supaya status tetap terbaca tanpa mengandalkan
- * warna: centang untuk yang beres, jam untuk yang menunggu, silang untuk yang
- * berhenti. Status yang sedang berjalan cukup memakai titik.
- */
+/** Ikon mengikuti arti warna: centang selesai, jam menunggu, silang berhenti, titik berjalan. */
 const glyphOf: Partial<Record<Tone, Icon>> = {
   leaf: CheckIcon,
   tang: ClockIcon,

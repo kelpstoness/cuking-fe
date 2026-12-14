@@ -20,14 +20,7 @@ import type {
 import { CAT_CARE_AREAS, CAT_HOUSINGS } from '@/types/domain';
 import { dateOnly } from '@/lib/format';
 
-/**
- * Penerjemah balasan cuking-be ke bentuk yang dipakai antarmuka.
- *
- * Backend menyimpan kucing dengan kolom yang berbeda dari model tampilan:
- * tahun lahir bukan bulan, energi berupa label bukan angka, dan foto berupa
- * larik. Semua perbedaan itu diselesaikan di sini supaya komponen tidak perlu
- * tahu asal datanya.
- */
+/** Balasan cuking-be diterjemahkan ke bentuk domain di sini, jadi komponen tidak tahu asalnya. */
 
 type Be = Record<string, unknown>;
 
@@ -196,11 +189,7 @@ export function promoFromBe(row: Be): Promo {
   };
 }
 
-/**
- * Artikel disimpan sebagai HTML di cuking-be, sementara halaman artikel
- * menampilkan teks paragraf. Tag diubah jadi baris kosong, bukan dibuang
- * mentah-mentah supaya paragrafnya tetap terpisah.
- */
+/** HTML artikel diubah jadi baris kosong, bukan dibuang, supaya paragraf tetap terpisah. */
 function htmlToText(value: string): string {
   if (!value.includes('<')) return value;
   return value

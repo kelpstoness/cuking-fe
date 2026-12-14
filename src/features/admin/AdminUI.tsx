@@ -110,11 +110,7 @@ export function StatTiles({
   );
 }
 
-/**
- * Tabel digeser di dalam bingkainya sendiri, halaman tidak ikut melebar.
- * Bingkainya bisa difokus supaya pengguna keyboard juga bisa menggesernya
- * dengan tombol panah.
- */
+/** Tabel digeser di bingkainya sendiri; bingkai bisa difokus untuk pengguna keyboard. */
 export function Table({
   head,
   minWidth = '44rem',

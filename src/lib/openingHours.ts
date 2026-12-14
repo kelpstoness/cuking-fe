@@ -1,8 +1,4 @@
-/**
- * Jam buka disimpan sebagai satu kalimat di site_settings. Dua hal yang diambil
- * dari situ: rentang jam, dan hari tutup. Status buka dihitung dari jam asli,
- * bukan dari tebakan.
- */
+/** Jam buka satu kalimat di site_settings: rentang jam dan hari tutup. */
 export type OpeningStatus = { label: string; open: boolean; hours: string } | null;
 
 const NAMA_HARI = ['minggu', 'senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu'];
