@@ -406,6 +406,7 @@ export const liveApi = {
         return {
           preferences: preference ? (preference as unknown as UserPreferencePayload) : null,
           result: { preference_id: String(preference?.id ?? ''), recommendations },
+          screened_at: preference?.created_at ? String(preference.created_at) : null,
         };
       } catch (error) {
         if ((error as { status?: number }).status === 404) return null;

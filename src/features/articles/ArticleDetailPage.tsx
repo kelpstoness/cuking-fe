@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useArticle, useArticles } from '@/features/articles/useArticles';
 import { usePageMeta } from '@/lib/usePageMeta';
+import { useJsonLd } from '@/lib/useJsonLd';
+import { articleSchema, breadcrumbSchema } from '@/lib/structuredData';
 import { tanggal } from '@/lib/format';
 import { ArticleBody } from './ArticleBody';
 import { BackLink } from '@/components/ui/BackLink';
@@ -18,6 +20,18 @@ export function ArticleDetailPage() {
   usePageMeta(
     article.data?.meta_title ?? article.data?.title ?? 'Artikel',
     article.data?.meta_description ?? article.data?.excerpt ?? undefined,
+    { image: article.data?.cover_image_url, type: 'article' },
+  );
+  useJsonLd('artikel', article.data ? articleSchema(article.data) : null);
+  useJsonLd(
+    'remah',
+    article.data
+      ? breadcrumbSchema([
+          { name: 'Beranda', path: '/' },
+          { name: 'Artikel', path: '/artikel' },
+          { name: article.data.title, path: `/artikel/${article.data.slug}` },
+        ])
+      : null,
   );
 
   const share = async () => {

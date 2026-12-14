@@ -4,10 +4,11 @@ import { ListIcon, XIcon } from '@phosphor-icons/react';
 import { ButtonLink } from '@/components/ui/Button';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
+import { useScreening } from '@/features/quiz/useScreening';
 import { openingStatus } from '@/lib/openingHours';
 import { cn } from '@/lib/cn';
 
-const links = [
+const baseLinks = [
   { to: '/kucing', label: 'Kucing' },
   { to: '/kuis', label: 'Screening' },
   { to: '/menu', label: 'Menu' },
@@ -22,6 +23,11 @@ export function SiteHeader() {
   const { user } = useAuth();
   const settings = useSiteSettings();
   const status = openingStatus(settings.data?.opening_hours);
+  // Setelah screening, /kuis berisi rekomendasi, jadi labelnya ikut berubah.
+  const screened = Boolean(useScreening().data);
+  const links = baseLinks.map((link) =>
+    link.to === '/kuis' && screened ? { ...link, label: 'Rekomendasi' } : link,
+  );
 
   const account = user
     ? user.role === 'admin'
