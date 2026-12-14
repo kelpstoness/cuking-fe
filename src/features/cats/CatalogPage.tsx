@@ -1,8 +1,10 @@
 import { useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { XIcon } from '@phosphor-icons/react';
+import { SparkleIcon, XIcon } from '@phosphor-icons/react';
 import { useCats } from '@/features/cats/useCats';
+import { useScreening } from '@/features/quiz/useScreening';
+import { tanggal } from '@/lib/format';
 import { CatCard } from '@/features/cats/CatCard';
 import { Button } from '@/components/ui/Button';
 import { SearchField, Select } from '@/components/ui/Field';
@@ -13,7 +15,7 @@ import { PageHead } from '@/components/ui/PageHead';
 import { api, isMockMode } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { usePageMeta } from '@/lib/usePageMeta';
-import type { AgeCategory, CatQuery, CatStatus } from '@/types/domain';
+import type { AgeCategory, Cat, CatQuery, CatStatus } from '@/types/domain';
 
 // Saringan sifat hanya jalan di mode contoh. cuking-be belum punya parameter ini.
 const traits = [
@@ -41,6 +43,7 @@ const statusOptions: { value: CatStatus | 'semua'; label: string }[] = [
 ];
 
 const grid = 'sm:grid-cols-2 lg:grid-cols-3';
+const PER_PAGE = 9;
 
 export function CatalogPage() {
   usePageMeta(
@@ -49,6 +52,22 @@ export function CatalogPage() {
   );
 
   const [params, setParams] = useSearchParams();
+  const screening = useScreening();
+  const scores = useMemo(
+    () =>
+      new Map(
+        (screening.data?.result.recommendations ?? []).map((item) => [
+          item.cat.id,
+          item.match_score,
+        ]),
+      ),
+    [screening.data],
+  );
+  const canMatch = scores.size > 0;
+  // Akun yang sudah screening langsung melihat galeri dari yang paling cocok.
+  const sortParam = params.get('urut') as CatQuery['sort'] | null;
+  const matching = canMatch && (sortParam ?? 'cocok') === 'cocok';
+  const page = Number(params.get('hal') ?? 1);
 
   const query = useMemo<CatQuery>(
     () => ({
@@ -57,15 +76,42 @@ export function CatalogPage() {
       gender: (params.get('gender') as 'Jantan' | 'Betina' | 'semua') ?? 'semua',
       age_category: (params.get('usia') as AgeCategory | 'semua') ?? 'semua',
       personality: params.get('sifat') ?? 'semua',
-      sort: (params.get('urut') as CatQuery['sort']) ?? 'terbaru',
+      sort: matching || sortParam === 'cocok' ? 'terbaru' : (sortParam ?? 'terbaru'),
       shelter_id: params.get('shelter') ?? undefined,
-      page: Number(params.get('hal') ?? 1),
-      per_page: 9,
+      // Urutan kecocokan dihitung di sini, jadi semua kucing diambil sekaligus
+      // (cuking-be membatasi 100 per halaman) lalu dipotong per halaman di klien.
+      page: matching ? 1 : page,
+      per_page: matching ? 100 : PER_PAGE,
     }),
-    [params],
+    [params, matching, sortParam, page],
   );
 
-  const cats = useCats(query);
+  const raw = useCats(query, { enabled: !screening.isLoading });
+  const cats = useMemo(() => {
+    if (!matching || !raw.data) return raw;
+    // Kucing yang ikut dinilai di atas, urut skor. Yang masuk setelah screening di bawah.
+    const ranked = [...raw.data.items].sort(
+      (a, b) => (scores.get(b.id) ?? -1) - (scores.get(a.id) ?? -1),
+    );
+    const start = (page - 1) * PER_PAGE;
+    return {
+      ...raw,
+      data: {
+        ...raw.data,
+        items: ranked.slice(start, start + PER_PAGE),
+        total: ranked.length,
+        page,
+        per_page: PER_PAGE,
+      },
+    };
+  }, [raw, matching, scores, page]);
+  // Hanya kucing yang bisa diajukan tapi belum ikut dinilai yang diberi label.
+  const matchOf = (cat: Cat) => {
+    if (!matching) return undefined;
+    const score = scores.get(cat.id);
+    if (score !== undefined) return score;
+    return cat.status === 'Tersedia' ? null : undefined;
+  };
   const shelters = useQuery({
     queryKey: ['shelters'],
     queryFn: () => api.shelters.list(),
@@ -164,13 +210,44 @@ export function CatalogPage() {
         ) : null}
         <Select
           label="Urutkan"
-          value={query.sort}
-          onChange={(event) => update('urut', event.target.value)}
+          value={matching ? 'cocok' : query.sort}
+          onChange={(event) => {
+            const next = new URLSearchParams(params);
+            next.set('urut', event.target.value);
+            next.delete('hal');
+            setParams(next, { replace: true });
+          }}
         >
+          {canMatch ? <option value="cocok">Paling cocok untukku</option> : null}
           <option value="terbaru">Terbaru</option>
           <option value="nama">Nama A-Z</option>
         </Select>
       </div>
+
+      {matching ? (
+        <p className="mt-6 flex animate-fade items-start gap-3 rounded-control bg-cream px-4 py-3.5 text-[15px] leading-relaxed text-ink">
+          <SparkleIcon size={20} weight="fill" className="mt-0.5 shrink-0 text-green" aria-hidden />
+          <span>
+            Diurutkan dari screening
+            {screening.data?.screened_at ? ` ${tanggal(screening.data.screened_at)}` : ''}. Kucing
+            yang masuk setelahnya ada di bawah, ditandai belum dinilai.{' '}
+            <Link to="/kuis" className="font-semibold text-green underline underline-offset-4">
+              Lihat rekomendasiku
+            </Link>
+          </span>
+        </p>
+      ) : !screening.data && !screening.isLoading ? (
+        <p className="mt-6 flex items-start gap-3 rounded-control border border-line bg-white px-4 py-3.5 text-[15px] leading-relaxed text-body">
+          <SparkleIcon size={20} className="mt-0.5 shrink-0 text-green" aria-hidden />
+          <span>
+            Isi screening, nanti galeri ini bisa diurutkan dari kucing yang paling cocok dengan
+            rumahmu.{' '}
+            <Link to="/kuis" className="font-semibold text-green underline underline-offset-4">
+              Mulai screening
+            </Link>
+          </span>
+        </p>
+      ) : null}
 
       <div className="mt-6 mb-5 flex min-h-11 items-center justify-between gap-4">
         <p className="text-[15px] text-body" aria-live="polite">
@@ -219,7 +296,7 @@ export function CatalogPage() {
             )}
           >
             {cats.data.items.map((cat) => (
-              <CatCard key={cat.id} cat={cat} headingLevel="h2" />
+              <CatCard key={cat.id} cat={cat} headingLevel="h2" match={matchOf(cat)} />
             ))}
           </div>
           <Pagination

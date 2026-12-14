@@ -7,11 +7,12 @@ export const catKeys = {
   detail: (id: string) => ['cat', id] as const,
 };
 
-export function useCats(query: CatQuery = {}) {
+export function useCats(query: CatQuery = {}, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: catKeys.list(query),
     queryFn: () => api.cats.list(query),
     placeholderData: (previous) => previous,
+    enabled: options.enabled,
   });
 }
 
