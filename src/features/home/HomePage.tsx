@@ -10,8 +10,12 @@ import { RotatingWord } from '@/features/home/RotatingWord';
 import { QuestionCard } from '@/features/quiz/QuestionCard';
 import { quizSteps } from '@/features/quiz/steps';
 import { useScreening } from '@/features/quiz/useScreening';
+import { CafeStory, Faq, LatestArticles, MeetTheCats } from '@/features/home/HomeSections';
+import { useJsonLd } from '@/lib/useJsonLd';
+import { cafeSchema } from '@/lib/structuredData';
 import { ButtonAnchor, ButtonLink } from '@/components/ui/Button';
 import { usePageMeta } from '@/lib/usePageMeta';
+import pageMeta from '@/seo/pages.json';
 import { catPhotoThumb, onPhotoError, primaryPhoto, sizedPhoto } from '@/lib/catPhoto';
 import { mapsLink, rupiah, waLink } from '@/lib/format';
 import { cn } from '@/lib/cn';
@@ -50,14 +54,11 @@ const cardLink =
   'mt-4 inline-flex min-h-11 items-center font-semibold text-white underline underline-offset-4 hover:decoration-2';
 
 export function HomePage() {
-  usePageMeta(
-    'Bilik Kucing, cat cafe dan program adopsi di Depok',
-    'Cat cafe dan program adopsi kucing di Kukusan, Beji, Depok. Lihat galeri kucing, pesan meja, atau isi screening untuk tahu kucing yang cocok.',
-    { path: '/' },
-  );
+  usePageMeta(pageMeta['/'].title, pageMeta['/'].description, { path: '/' });
 
   const navigate = useNavigate();
   const { data: settings } = useSiteSettings();
+  useJsonLd('kafe', settings ? cafeSchema(settings) : null);
   const screening = useScreening().data;
   const topPick = screening?.result.recommendations.find((item) => item.cat.status === 'Tersedia');
   // Hanya untuk menautkan foto galeri ke profil. Fotonya sendiri dari repo.
@@ -208,6 +209,9 @@ export function HomePage() {
         </div>
       </RevealSection>
 
+      <MeetTheCats cats={items} />
+      <CafeStory />
+
       {screening && topPick ? (
         <RevealSection className="wrap pt-24 lg:pt-36">
           <div className="flex flex-col justify-between gap-x-12 gap-y-6 rounded-card bg-green p-6 text-mint sm:p-10 lg:flex-row lg:items-center">
@@ -260,6 +264,8 @@ export function HomePage() {
           </div>
         </RevealSection>
       )}
+
+      <LatestArticles />
 
       <RevealSection className="wrap grid items-center gap-x-16 gap-y-28 pt-24 pb-20 lg:grid-cols-2 lg:pt-36 lg:pb-32">
         <div>
@@ -318,6 +324,8 @@ export function HomePage() {
           />
         </div>
       </RevealSection>
+
+      <Faq settings={settings} />
     </>
   );
 }

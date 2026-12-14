@@ -5,12 +5,10 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { PageHead } from '@/components/ui/PageHead';
 import { tanggal } from '@/lib/format';
 import { usePageMeta } from '@/lib/usePageMeta';
+import pageMeta from '@/seo/pages.json';
 
 export function ArticlesPage() {
-  usePageMeta(
-    'Artikel soal kucing dan adopsi, Bilik Kucing',
-    'Catatan soal kucing rescue, adopsi, dan keseharian di Bilik Kucing.',
-  );
+  usePageMeta(pageMeta['/artikel'].title, pageMeta['/artikel'].description);
 
   const articles = useArticles();
   const [featured, ...rest] = articles.data ?? [];
