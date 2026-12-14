@@ -1,8 +1,4 @@
-/**
- * Nilai di sini harus sama persis dengan konstanta di cuking-be
- * (src/validations/adoption.validation.js). Penilai risiko di sana mencocokkan
- * teksnya apa adanya: satu huruf beda membuat jawaban dianggap "Lainnya".
- */
+/** Nilai harus sama persis dengan cuking-be (adoption.validation.js): satu huruf beda jadi "Lainnya". */
 export const OCCUPATIONS = [
   'Karyawan Swasta',
   'Pegawai Negeri Sipil (PNS / ASN)',

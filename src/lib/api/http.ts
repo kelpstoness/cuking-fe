@@ -21,12 +21,7 @@ interface RequestOptions {
   signal?: AbortSignal;
 }
 
-/**
- * Access token BE hanya berlaku 15 menit. Refresh token disimpan BE di cookie
- * HttpOnly, jadi browser yang mengirimkannya, bukan kode ini. Satu permintaan
- * refresh dipakai bersama supaya lima permintaan yang kena 401 bersamaan tidak
- * memicu lima rotasi token.
- */
+/** Access token 15 menit; refresh lewat cookie HttpOnly dan satu permintaan dipakai bersama. */
 let refreshInFlight: Promise<string | null> | null = null;
 
 function refreshAccessToken(): Promise<string | null> {

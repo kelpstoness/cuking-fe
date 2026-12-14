@@ -1,8 +1,4 @@
-/**
- * Foto katalog disimpan 900 px, terlalu berat untuk daftar berukuran 96 px.
- * Varian `-thumb` dipakai kalau ada; kalau tidak ada, `onError` di pemanggil
- * mengembalikan gambar ke foto asli.
- */
+/** Foto katalog 900 px terlalu berat untuk daftar 96 px; varian -thumb dipakai kalau ada. */
 export function catPhotoThumb(url: string) {
   return url.startsWith('/media/cats/') && url.endsWith('.webp')
     ? url.replace(/\.webp$/, '-thumb.webp')
@@ -12,10 +8,7 @@ export function catPhotoThumb(url: string) {
 export const primaryPhoto = (cat: { photos: { photo_url: string; is_primary: boolean }[] }) =>
   cat.photos.find((item) => item.is_primary)?.photo_url ?? cat.photos[0]?.photo_url;
 
-/**
- * Foto berasal dari penyedia luar dan bisa mati sewaktu-waktu. Sekali gagal,
- * gambar diganti ilustrasi lokal supaya kartu tidak menampilkan ikon rusak.
- */
+/** Foto dari penyedia luar bisa mati; sekali gagal diganti ilustrasi lokal. */
 export const onPhotoError = (event: { currentTarget: HTMLImageElement }) => {
   const image = event.currentTarget;
   if (image.dataset.fallback === '1') return;
@@ -23,11 +16,7 @@ export const onPhotoError = (event: { currentTarget: HTMLImageElement }) => {
   image.src = '/illustrations/maya.webp';
 };
 
-/**
- * Foto dari Unsplash dan Cloudinary dikirim di resolusi asli (sekitar 2 MB).
- * Keduanya menerima parameter ukuran di URL, jadi browser cukup mengunduh
- * versi selebar tempat foto itu tampil.
- */
+/** Unsplash dan Cloudinary menerima parameter lebar, jadi browser cukup mengunduh versi yang tampil. */
 export function sizedPhoto(url: string | undefined, width: number): string {
   if (!url) return '';
   try {

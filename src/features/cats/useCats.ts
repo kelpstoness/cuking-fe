@@ -22,9 +22,7 @@ export function useCat(id: string | undefined) {
     queryKey: catKeys.detail(id ?? 'kosong'),
     queryFn: () => api.cats.get(id as string),
     enabled: Boolean(id),
-    // Kartu di galeri sudah membawa data dasar kucing. Profil langsung tampil
-    // dari situ sambil data lengkapnya dimuat, jadi transisi kartu ke profil
-    // tidak terputus oleh layar memuat.
+    // Profil tampil dari data kartu dulu, jadi transisi tidak terputus layar memuat.
     placeholderData: () => {
       for (const [, list] of queryClient.getQueriesData<Paginated<Cat>>({ queryKey: ['cats'] })) {
         const found = list?.items.find((item) => item.id === id);

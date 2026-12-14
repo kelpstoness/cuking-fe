@@ -13,11 +13,7 @@ const ratios = [
   ['grow-[2]', 'grow-[3]'],
 ];
 
-/**
- * Galeri beranda memakai foto lokal (heroCats). Data API hanya dipakai untuk
- * menautkan kartu ke profil dan mengambil kategori usia terbaru. Kucing yang
- * tidak ada di data tetap tampil, tapi tidak bisa diklik.
- */
+/** Foto dari heroCats (lokal). Data API hanya menautkan kartu ke profil. */
 export function CatGallery({ cats }: { cats: Cat[] }) {
   const live = new Map(cats.map((cat) => [cat.name.trim().toLowerCase(), cat]));
   const columns = ratios.map((ratio, column) => ({
