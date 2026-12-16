@@ -6,6 +6,7 @@ import { PageHeader, Panel, StatTiles } from '@/features/admin/AdminUI';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { ErrorState, LoadingState } from '@/components/ui/States';
 import { hariTanggal, jamSingkat, localDate, tanggalSingkat } from '@/lib/format';
+import { ACTIVE_TICKET } from '@/types/domain';
 
 const waitDays = (iso: string) =>
   Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000));
@@ -31,15 +32,7 @@ export function AdminDashboardPage() {
   });
   const stats = summary.data;
 
-  const waiting = (applications.data ?? []).filter((row) =>
-    [
-      'Baru',
-      'Ditinjau',
-      'Menunggu Konfirmasi WA',
-      'Jadwal Wawancara Disepakati',
-      'Wawancara Selesai',
-    ].includes(row.status),
-  );
+  const waiting = (applications.data ?? []).filter((row) => ACTIVE_TICKET.includes(row.status));
   const todayRows = (reservations.data?.items ?? [])
     .filter((row) => row.status !== 'Dibatalkan')
     .sort((a, b) => a.reservation_time.localeCompare(b.reservation_time));
@@ -101,6 +94,7 @@ export function AdminDashboardPage() {
             <ErrorState
               description="Pengajuan gagal dimuat."
               onRetry={() => void applications.refetch()}
+              error={applications.error}
             />
           ) : null}
           {applications.data && waiting.length === 0 ? (
@@ -135,6 +129,7 @@ export function AdminDashboardPage() {
             <ErrorState
               description="Reservasi gagal dimuat."
               onRetry={() => void reservations.refetch()}
+              error={reservations.error}
             />
           ) : null}
           {reservations.data && todayRows.length === 0 ? (

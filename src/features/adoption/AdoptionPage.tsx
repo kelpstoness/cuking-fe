@@ -19,9 +19,12 @@ import { onPhotoError, primaryPhoto, sizedPhoto } from '@/lib/catPhoto';
 import { localDate, nomorLokal, waLink } from '@/lib/format';
 import { useNoIndex } from '@/lib/usePageMeta';
 import { ApiError } from '@/types/api';
+import { errorCode, withReportCode } from '@/lib/api/errorCodes';
+import { ACTIVE_TICKET } from '@/types/domain';
 import type { AdoptionApplication, ApplicationStatus } from '@/types/domain';
 import { SuccessCheck } from '@/components/ui/SuccessCheck';
 import { ADOPTION_REASONS, OCCUPATIONS, OTHER } from './options';
+import { catPath } from '@/lib/catPath';
 
 const today = localDate(new Date());
 
@@ -88,6 +91,10 @@ export function AdoptionPage() {
     enabled: Boolean(user),
   });
   const existing = mine.data?.find((row) => row.cat_id === catId && !CLOSED.includes(row.status));
+  // cuking-be hanya mengizinkan satu pengajuan aktif per akun (MAX_ACTIVE_ADOPTION_TICKETS).
+  const otherActive = mine.data?.find(
+    (row) => row.cat_id !== catId && ACTIVE_TICKET.includes(row.status),
+  );
   const screening = useScreening();
   const recommendation = screening.data?.result.recommendations.find(
     (item) => item.cat.id === catId,
@@ -142,22 +149,30 @@ export function AdoptionPage() {
       setCreated(result);
       void queryClient.invalidateQueries({ queryKey: ['applications'] });
     } catch (error) {
-      if (error instanceof ApiError && error.status === 409) {
+      const code = errorCode(error);
+      if (code === 'DUPLICATE_TICKET') {
         setServerError(
-          /already have an active/i.test(error.message)
-            ? 'Kamu sudah punya pengajuan aktif untuk kucing ini. Pantau statusnya di halaman akun.'
-            : 'Kucing ini sedang tidak bisa diajukan. Mungkin sudah ada pengajuan lain yang diproses.',
+          'Kamu sudah punya pengajuan aktif untuk kucing ini. Pantau statusnya di halaman akun.',
+        );
+      } else if (code === 'ACTIVE_TICKET_LIMIT') {
+        setServerError(
+          'Kamu masih punya pengajuan aktif untuk kucing lain. Satu akun hanya bisa punya satu pengajuan aktif; tunggu keputusannya atau batalkan dulu di halaman akun.',
         );
       } else if (
-        error instanceof ApiError &&
-        error.status === 400 &&
-        /outdated/i.test(error.message)
+        code === 'CAT_NOT_AVAILABLE' ||
+        (error instanceof ApiError && error.status === 409)
       ) {
+        setServerError(
+          'Kucing ini sedang tidak bisa diajukan. Mungkin sudah ada pengajuan lain yang diproses.',
+        );
+      } else if (code === 'SCREENING_OUTDATED') {
         setServerError(
           'Hasil screening-mu sudah berganti. Buka hasil terbaru, lalu ajukan dari sana.',
         );
       } else {
-        setServerError('Pengajuan gagal dikirim. Periksa koneksi lalu coba lagi.');
+        setServerError(
+          withReportCode('Pengajuan gagal dikirim. Periksa koneksi lalu coba lagi.', error),
+        );
       }
     }
   };
@@ -203,6 +218,7 @@ export function AdoptionPage() {
           title="Kucing tidak ditemukan"
           description="Buka galeri kucing lagi, lalu pilih dari sana."
           onRetry={() => void cat.refetch()}
+          error={cat.error}
         />
       </div>
     );
@@ -210,6 +226,34 @@ export function AdoptionPage() {
 
   const data = cat.data;
   const photo = primaryPhoto(data);
+
+  if (otherActive && !existing && !created) {
+    return (
+      <div className="wrap pt-12 pb-24 sm:pt-20 lg:pb-32">
+        <div className="mx-auto max-w-xl animate-rise">
+          <span className="grid size-14 place-items-center rounded-full bg-cream text-green">
+            <HourglassMediumIcon size={30} aria-hidden />
+          </span>
+          <h1 className="mt-5 text-4xl leading-[1.08] text-ink sm:text-5xl">
+            Pengajuan {otherActive.cat_name} masih berjalan
+          </h1>
+          <p className="mt-4 text-lg leading-relaxed text-body">
+            Satu akun hanya bisa punya satu pengajuan aktif. Kamu bisa mengajukan {data.name}{' '}
+            setelah pengajuan {otherActive.cat_name} selesai, atau setelah kamu membatalkannya di
+            halaman akun.
+          </p>
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+            <ButtonLink to="/akun?tab=pengajuan" size="lg">
+              Pantau pengajuan
+            </ButtonLink>
+            <ButtonLink to={catPath(data)} variant="secondary" size="lg">
+              Profil {data.name}
+            </ButtonLink>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (existing && !created) {
     return (
@@ -301,7 +345,7 @@ export function AdoptionPage() {
 
   return (
     <div className="wrap pt-6 pb-20 sm:pt-8 lg:pb-28">
-      <BackLink to={`/kucing/${data.id}`}>Profil {data.name}</BackLink>
+      <BackLink to={catPath(data)}>Profil {data.name}</BackLink>
 
       <div className="mt-4 grid gap-x-14 gap-y-8 lg:grid-cols-[1fr_22rem]">
         <div>

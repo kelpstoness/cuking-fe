@@ -224,7 +224,11 @@ export function AdminKnowledgePage() {
         <div className="max-xl:order-last">
           {docs.isPending ? <LoadingState label="Memuat dokumen" /> : null}
           {docs.isError ? (
-            <ErrorState description="Dokumen gagal dimuat." onRetry={() => void docs.refetch()} />
+            <ErrorState
+              description="Dokumen gagal dimuat."
+              onRetry={() => void docs.refetch()}
+              error={docs.error}
+            />
           ) : null}
           {docs.data && rows.length === 0 ? (
             <EmptyState

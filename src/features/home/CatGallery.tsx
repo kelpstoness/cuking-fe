@@ -4,6 +4,7 @@ import type { Cat } from '@/types/domain';
 import { cn } from '@/lib/cn';
 import { fadeIn } from '@/lib/catPhoto';
 import { heroCats } from './heroCats';
+import { catPath } from '@/lib/catPath';
 
 /** Perbandingan tinggi dua foto per kolom, supaya ritmenya tidak seragam. */
 const ratios = [
@@ -61,7 +62,7 @@ export function CatGallery({ cats }: { cats: Cat[] }) {
               </>
             );
             return match ? (
-              <Link key={hero.name} to={`/kucing/${match.id}`} className={className}>
+              <Link key={hero.name} to={catPath(match)} className={className}>
                 {body}
               </Link>
             ) : (

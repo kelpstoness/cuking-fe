@@ -237,6 +237,7 @@ export function AdminCatFormPage() {
       <ErrorState
         description="Data kucing tidak bisa dimuat."
         onRetry={() => void existing.refetch()}
+        error={existing.error}
       />
     );
   }

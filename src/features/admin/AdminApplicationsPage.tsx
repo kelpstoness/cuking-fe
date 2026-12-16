@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { api, isMockMode } from '@/lib/api';
+import { api } from '@/lib/api';
 import { PageHeader, Table, Td, Toolbar, Tr } from '@/features/admin/AdminUI';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { FilterChips } from '@/components/ui/FilterChips';
@@ -12,18 +12,16 @@ import type { ApplicationStatus, RiskLevel } from '@/types/domain';
 
 const risks: RiskLevel[] = ['Red Flag', 'Perlu Konfirmasi', 'Aman'];
 
-// Status tiket mengikuti alur cuking-be saat live, dan status ringkas saat mode contoh.
-const statuses: ApplicationStatus[] = isMockMode
-  ? ['Baru', 'Ditinjau', 'Diterima', 'Ditolak', 'Dikembalikan']
-  : [
-      'Menunggu Konfirmasi WA',
-      'Jadwal Wawancara Disepakati',
-      'Wawancara Selesai',
-      'Disetujui (Diadopsi)',
-      'Ditolak',
-      'Dibatalkan',
-      'Dikembalikan',
-    ];
+// Urutan status tiket mengikuti alur cuking-be.
+const statuses: ApplicationStatus[] = [
+  'Menunggu Konfirmasi WA',
+  'Jadwal Wawancara Disepakati',
+  'Wawancara Selesai',
+  'Disetujui (Diadopsi)',
+  'Ditolak',
+  'Dibatalkan',
+  'Dikembalikan',
+];
 
 export function AdminApplicationsPage() {
   const [status, setStatus] = useState<ApplicationStatus | 'semua'>('semua');
@@ -96,6 +94,7 @@ export function AdminApplicationsPage() {
         <ErrorState
           description="Pengajuan gagal dimuat."
           onRetry={() => void applications.refetch()}
+          error={applications.error}
         />
       ) : null}
       {applications.data && rows.length === 0 ? (
