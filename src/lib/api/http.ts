@@ -165,6 +165,89 @@ export async function request<T>(
   return payload;
 }
 
+/**
+ * Alamat chat. VITE_CHAT_PATH dipakai kalau chat dilewatkan proxy situs langsung ke
+ * cuking-ai (mis. /api/chat). Kosong berarti endpoint backend BE-C1.
+ */
+const CHAT_URL =
+  (import.meta.env.VITE_CHAT_PATH as string | undefined) || `${BASE_URL}/chatbot/chat`;
+
+/** cuking-ai sendiri berhenti di 12 detik. Ini batas kalau proxy di depannya tidak menjawab. */
+const CHAT_TIMEOUT_MS = 25_000;
+
+function chatErrorCode(status: number, code: string | null): string {
+  if (status === 429 || code === 'CHATBOT_RATE_LIMITED') return 'CHATBOT_RATE_LIMITED';
+  if (status === 504 || code === 'AI_TIMEOUT' || code === 'CHATBOT_TIMEOUT')
+    return 'CHATBOT_TIMEOUT';
+  return 'CHATBOT_UNAVAILABLE';
+}
+
+/**
+ * Kirim pertanyaan chat. Sengaja tanpa token login dan cookie, karena jalurnya bisa
+ * berakhir di layanan selain backend. Menerima amplop backend ({success, data}) dan
+ * balasan mentah cuking-ai. Error apa pun, termasuk 401 dari proxy, menjadi kode
+ * CHATBOT_* supaya tidak memicu logout.
+ */
+export async function postChat(body: unknown): Promise<unknown> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), CHAT_TIMEOUT_MS);
+  let response: Response;
+  try {
+    response = await fetch(new URL(CHAT_URL, window.location.origin).toString(), {
+      method: 'POST',
+      credentials: 'omit',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+  } catch (error) {
+    const timedOut = error instanceof DOMException && error.name === 'AbortError';
+    throw new ApiError(
+      timedOut ? 'Jawaban terlalu lama.' : 'Chatbot tidak bisa dihubungi.',
+      timedOut ? 504 : 503,
+      null,
+      timedOut ? 'CHATBOT_TIMEOUT' : 'CHATBOT_UNAVAILABLE',
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+
+  const text = await response.text();
+  let payload: Record<string, unknown> | null = null;
+  try {
+    const parsed: unknown = text ? JSON.parse(text) : null;
+    if (parsed && typeof parsed === 'object') payload = parsed as Record<string, unknown>;
+  } catch {
+    // Halaman error HTML dari nginx atau Caddy.
+  }
+
+  const nested = payload?.error as { code?: unknown; message?: unknown } | undefined;
+  const rawCode =
+    (typeof payload?.code === 'string' && payload.code) ||
+    (typeof nested?.code === 'string' && nested.code) ||
+    null;
+
+  if (!response.ok || payload?.success === false) {
+    const requestId =
+      (typeof payload?.request_id === 'string' && payload.request_id) ||
+      response.headers.get('X-Request-Id') ||
+      null;
+    const status = response.ok ? 500 : response.status;
+    throw new ApiError(
+      `Chat gagal (${status}).`,
+      status,
+      null,
+      chatErrorCode(status, rawCode),
+      requestId,
+    );
+  }
+
+  if (payload?.success === true && payload.data && typeof payload.data === 'object') {
+    return payload.data;
+  }
+  return payload;
+}
+
 export async function download(path: string): Promise<Blob> {
   const token = tokenStore.get();
   const response = await fetch(`${BASE_URL}${path}`, {
