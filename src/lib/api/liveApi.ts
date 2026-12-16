@@ -30,7 +30,8 @@ import type {
   UserDraft,
   UserPreferencePayload,
 } from '@/types/domain';
-import { download, request, tokenStore } from '@/lib/api/http';
+import { download, postChat, request, tokenStore } from '@/lib/api/http';
+import { ApiError } from '@/types/api';
 import type { ApiEnvelope } from '@/types/api';
 import {
   articleFromBe,
@@ -516,8 +517,13 @@ export const liveApi = {
 
   chat: {
     async ask(message: string): Promise<ChatReply> {
-      const payload = await request<Be>('/chatbot/chat', { method: 'POST', body: { message } });
-      return chatReplyFromBe(payload.data as Be);
+      const payload = await postChat({ message });
+      const reply = payload && typeof payload === 'object' ? chatReplyFromBe(payload as Be) : null;
+      // Balasan 200 tanpa jawaban (proxy salah arah, halaman HTML) diperlakukan sebagai chatbot mati.
+      if (!reply?.answer) {
+        throw new ApiError('Balasan chat kosong.', 502, null, 'CHATBOT_UNAVAILABLE');
+      }
+      return reply;
     },
   },
 
