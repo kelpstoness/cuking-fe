@@ -1,6 +1,6 @@
 import { sizedPhoto } from '@/lib/catPhoto';
-import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useArticle, useArticles } from '@/features/articles/useArticles';
 import { usePageMeta } from '@/lib/usePageMeta';
 import { useJsonLd } from '@/lib/useJsonLd';
@@ -15,6 +15,19 @@ export function ArticleDetailPage() {
   const { slug } = useParams();
   const article = useArticle(slug);
   const others = useArticles();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  // Tautan sumber dari chatbot memakai id artikel. Ganti ke alamat slug tanpa menambah riwayat.
+  const canonicalSlug = article.data?.slug;
+  useEffect(() => {
+    if (canonicalSlug && slug !== canonicalSlug) {
+      navigate(
+        { pathname: `/artikel/${canonicalSlug}`, search: location.search, hash: location.hash },
+        { replace: true },
+      );
+    }
+  }, [canonicalSlug, slug, location.search, location.hash, navigate]);
   const [copied, setCopied] = useState(false);
 
   usePageMeta(
