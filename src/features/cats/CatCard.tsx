@@ -5,6 +5,7 @@ import { ScoreMeter } from '@/features/cats/ScoreMeter';
 import { fadeIn, onPhotoError, primaryPhoto, sizedPhoto } from '@/lib/catPhoto';
 import { cn } from '@/lib/cn';
 import { usia } from '@/lib/format';
+import { catPath } from '@/lib/catPath';
 
 export function CatCard({
   cat,
@@ -53,7 +54,7 @@ export function CatCard({
       </div>
       <div className="p-4 sm:p-5">
         <Heading className="text-2xl leading-tight text-ink">
-          <Link to={`/kucing/${cat.id}`} viewTransition className="after:absolute after:inset-0">
+          <Link to={catPath(cat)} viewTransition className="after:absolute after:inset-0">
             {cat.name}
           </Link>
         </Heading>

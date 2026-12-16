@@ -3,11 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
 import { ApiError } from '@/types/api';
 
-/**
- * Pengaturan situs dimuat di setiap halaman, jadi kegagalannya jadi tanda paling
- * awal bahwa server tidak bisa dihubungi. Tanpa pemberitahuan ini, pengguna
- * hanya melihat daftar kosong atau tombol masuk yang gagal tanpa alasan.
- */
+/** Site settings dimuat di semua halaman, jadi kegagalannya jadi tanda awal server mati. */
 export function ServerNotice() {
   const { error, isFetching } = useSiteSettings();
   const queryClient = useQueryClient();

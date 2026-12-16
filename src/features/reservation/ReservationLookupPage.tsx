@@ -115,6 +115,7 @@ export function ReservationLookupPage() {
             title="Status gagal dimuat"
             description="Cek koneksi internetmu, lalu coba lagi."
             onRetry={() => void result.refetch()}
+            error={result.error}
           />
         ) : null}
       </div>

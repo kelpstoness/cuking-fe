@@ -4,6 +4,8 @@ import type {
   Cat,
   CatPhoto,
   CatStatus,
+  ChatReply,
+  ChatSource,
   Feedback,
   Knowledge,
   Menu,
@@ -20,14 +22,7 @@ import type {
 import { CAT_CARE_AREAS, CAT_HOUSINGS } from '@/types/domain';
 import { dateOnly } from '@/lib/format';
 
-/**
- * Penerjemah balasan cuking-be ke bentuk yang dipakai antarmuka.
- *
- * Backend menyimpan kucing dengan kolom yang berbeda dari model tampilan:
- * tahun lahir bukan bulan, energi berupa label bukan angka, dan foto berupa
- * larik. Semua perbedaan itu diselesaikan di sini supaya komponen tidak perlu
- * tahu asal datanya.
- */
+/** Balasan cuking-be diterjemahkan ke bentuk domain di sini, jadi komponen tidak tahu asalnya. */
 
 type Be = Record<string, unknown>;
 
@@ -196,11 +191,7 @@ export function promoFromBe(row: Be): Promo {
   };
 }
 
-/**
- * Artikel disimpan sebagai HTML di cuking-be, sementara halaman artikel
- * menampilkan teks paragraf. Tag diubah jadi baris kosong, bukan dibuang
- * mentah-mentah supaya paragrafnya tetap terpisah.
- */
+/** HTML artikel diubah jadi baris kosong, bukan dibuang, supaya paragraf tetap terpisah. */
 function htmlToText(value: string): string {
   if (!value.includes('<')) return value;
   return value
@@ -233,6 +224,9 @@ export function articleFromBe(row: Be): Article {
     status,
     meta_title: strOrNull(row.meta_title),
     meta_description: strOrNull(row.meta_description),
+    focus_keyword: strOrNull(row.focus_keyword),
+    tags: Array.isArray(row.tags) ? row.tags.map(String).filter(Boolean) : [],
+    is_noindex: row.is_noindex === true || row.is_noindex === 'true',
     published_at: strOrNull(row.published_at),
     created_at: str(row.created_at),
     updated_at: str(row.updated_at) || str(row.created_at),
@@ -261,6 +255,7 @@ export function siteFromBe(row: Be): SiteSettings {
     tagline: strOrNull(row.tagline),
     hero_image_url:
       hero.length > 0 ? str(hero[0]) || strOrNull(str(hero[0])) : strOrNull(row.hero_image_url),
+    logo_url: strOrNull(row.logo_url),
     address: str(row.address),
     opening_hours: str(row.opening_hours),
     whatsapp_number: str(row.whatsapp_number),
@@ -303,6 +298,10 @@ export function userFromBe(row: Be): User {
     is_email_verified: row.is_email_verified !== false,
     is_simulated: Boolean(row.is_simulated),
     created_at: str(row.created_at),
+    // Respons lama tanpa field ini dianggap punya kata sandi, seperti perilaku sebelumnya.
+    has_password: row.has_password !== false,
+    is_google_linked: Boolean(row.is_google_linked),
+    google_email: strOrNull(row.google_email),
   };
 }
 
@@ -318,6 +317,29 @@ export function knowledgeFromBe(row: Be): Knowledge {
     created_at: str(row.created_at),
     updated_at: str(row.updated_at) || str(row.created_at),
   };
+}
+
+const CHAT_STATUSES: ChatReply['status'][] = ['answered', 'no_context', 'out_of_scope'];
+
+/** Hanya alamat di situs ini yang dijadikan tautan. Alamat luar atau aneh dibuang. */
+function internalPath(value: unknown): string | null {
+  const path = typeof value === 'string' ? value.trim() : '';
+  return path.startsWith('/') && !path.startsWith('//') ? path : null;
+}
+
+export function chatReplyFromBe(row: Be): ChatReply {
+  const status = CHAT_STATUSES.find((value) => value === row.status) ?? 'no_context';
+  const sources: ChatSource[] =
+    status === 'answered' && Array.isArray(row.sources)
+      ? (row.sources as Be[])
+          .map((source) => ({
+            id: str(source.id),
+            title: str(source.title),
+            url: internalPath(source.url),
+          }))
+          .filter((source) => source.title)
+      : [];
+  return { status, answer: str(row.answer), sources };
 }
 
 export function reservationFromBe(row: Be): Reservation {

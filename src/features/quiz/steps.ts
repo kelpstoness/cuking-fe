@@ -34,11 +34,7 @@ export interface QuizStep {
   multi?: boolean;
 }
 
-/**
- * Sepuluh pertanyaan ini mengikuti schema preferensi cuking-be
- * (POST /adoptions/preferences), bukan kuesioner lama. Urutannya dibuat dari
- * yang paling mudah dijawab.
- */
+/** Sepuluh pertanyaan mengikuti schema preferensi cuking-be (POST /adoptions/preferences). */
 export const quizSteps: QuizStep[] = [
   {
     key: 'housing_type',

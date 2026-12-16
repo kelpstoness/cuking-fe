@@ -1,8 +1,4 @@
-/**
- * Foto galeri beranda sengaja disimpan di repo, bukan diambil dari database.
- * Foto di database bisa berupa foto stok atau mati, sedangkan beranda harus
- * selalu menampilkan kucing yang benar-benar ada di kafe.
- */
+/** Foto galeri disimpan di repo supaya beranda tidak bergantung pada foto stok atau URL mati. */
 export interface HeroCat {
   name: string;
   /** Dipakai kalau kucing dengan nama ini tidak ada di data API. */

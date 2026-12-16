@@ -139,7 +139,11 @@ export function AdminMenuPage() {
 
       {menus.isPending ? <LoadingState label="Memuat menu" rows={6} /> : null}
       {menus.isError ? (
-        <ErrorState description="Menu gagal dimuat." onRetry={() => void menus.refetch()} />
+        <ErrorState
+          description="Menu gagal dimuat."
+          onRetry={() => void menus.refetch()}
+          error={menus.error}
+        />
       ) : null}
       {menus.data && menus.data.length === 0 ? (
         <EmptyState

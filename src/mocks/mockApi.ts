@@ -1,12 +1,15 @@
 import type {
   AdoptionApplication,
   ApplicationStatus,
+  ScreeningSummary,
+  RiskLevel,
+  RiskReason,
   Article,
   DashboardSummary,
   Cat,
   CatQuery,
   CatDraft,
-  ChatMessage,
+  ChatReply,
   Feedback,
   Knowledge,
   KnowledgeDraft,
@@ -34,6 +37,8 @@ import type {
 } from '@/types/domain';
 import type { AdoptionApplicationPayload, UserPreferencePayload } from '@/types/domain';
 import { ApiError } from '@/types/api';
+import { ADOPTION_REASONS, OCCUPATIONS } from '@/features/adoption/options';
+import { ACTIVE_TICKET, CANCELLABLE_TICKET, TICKET_TRANSITIONS } from '@/types/domain';
 import {
   applicationSeed,
   articleSeed,
@@ -50,10 +55,6 @@ import {
 } from '@/mocks/seed';
 import { hariTanggal, jamSingkat, waLink } from '@/lib/format';
 
-/* ------------------------------------------------------------------ */
-/* Penyimpanan                                                         */
-/* ------------------------------------------------------------------ */
-
 interface MockState {
   cats: Cat[];
   menus: Menu[];
@@ -65,6 +66,7 @@ interface MockState {
   shelters: Shelter[];
   reservations: Reservation[];
   knowledge: Knowledge[];
+  /** password kosong berarti akun Google yang belum membuat kata sandi. */
   users: (User & { password: string })[];
   session: string | null;
   /** Screening aktif per akun. Seperti cuking-be, hanya yang terakhir disimpan. */
@@ -105,7 +107,20 @@ function load(): MockState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return freshState();
-    return { ...freshState(), ...(JSON.parse(raw) as MockState) };
+    const saved = { ...freshState(), ...(JSON.parse(raw) as MockState) };
+    // Data contoh yang tersimpan sebelum kolom baru ditambahkan dilengkapi dari seed.
+    const seedCode = new Map(freshState().cats.map((cat) => [cat.id, cat.cat_code]));
+    saved.cats = saved.cats.map((cat) => ({
+      ...cat,
+      cat_code: cat.cat_code ?? seedCode.get(cat.id),
+    }));
+    saved.articles = saved.articles.map((article) => ({
+      ...article,
+      focus_keyword: article.focus_keyword ?? null,
+      tags: article.tags ?? [],
+      is_noindex: article.is_noindex ?? false,
+    }));
+    return saved;
   } catch {
     return freshState();
   }
@@ -122,10 +137,6 @@ export function resetMockData() {
   save();
 }
 
-/* ------------------------------------------------------------------ */
-/* Utilitas                                                            */
-/* ------------------------------------------------------------------ */
-
 /** Mode contoh tidak mengunggah berkas. Gambar hanya tampil selama tab terbuka. */
 const fileUrl = (file?: File | null) => (file ? URL.createObjectURL(file) : undefined);
 
@@ -140,6 +151,11 @@ const uid = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2,
 const nowIso = () => new Date().toISOString();
 
 /** Dipakai untuk menguji state error tanpa mematikan jaringan. */
+/** Error 5xx tiruan membawa request_id, seperti yang akan dikirim backend, supaya kode laporan ikut teruji. */
+function serverError(message: string) {
+  return new ApiError(message, 500, null, null, crypto.randomUUID());
+}
+
 function shouldFail() {
   if (typeof window === 'undefined') return false;
   return new URLSearchParams(window.location.search).get('gagal') === '1';
@@ -163,14 +179,109 @@ const currentUser = () => {
   return state.users.find((u) => u.id === state.session) ?? null;
 };
 
+/** Versi ringkas evaluateAdoptionRisk di cuking-be (utils/adoptionMatcher.js). */
+function evaluateRisk(
+  prefs: UserPreferencePayload | null | undefined,
+  ticket: AdoptionApplicationPayload,
+): { risk_level: RiskLevel; red_flag_reasons: RiskReason[] } {
+  const reasons: RiskReason[] = [];
+  const flag = (level: RiskReason['level'], field: string, message: string) =>
+    reasons.push({ level, field, message });
+  if (prefs?.housing_type === 'Kost')
+    flag('red', 'housing_type', 'Tipe hunian Kost memicu Flag Merah.');
+  else if (prefs?.housing_type === 'Kontrakan') {
+    flag('yellow', 'housing_type', 'Tipe hunian Kontrakan memicu Flag Kuning.');
+  }
+  if (prefs?.existing_cat_count === '>5') {
+    flag('red', 'existing_cat_count', 'Jumlah kucing eksisting >5 ekor memicu Flag Merah.');
+  }
+  if (prefs && prefs.cat_experience === 0) {
+    flag('yellow', 'cat_experience', 'Pengalaman Pemula memicu Flag Kuning.');
+  }
+  if (ticket.financial_readiness === 'Tidak') {
+    flag('red', 'financial_readiness', 'Kesiapan biaya medis bernilai Tidak (Flag Merah).');
+  }
+  if (ticket.existing_cats_sterilized === 'Belum') {
+    flag('red', 'existing_cats_sterilized', 'Kucing eksisting belum disteril (Flag Merah).');
+  }
+  const occupation = ticket.occupation.trim();
+  if (occupation === 'Belum / Tidak Bekerja') {
+    flag('red', 'occupation', `Status pekerjaan "${occupation}" memicu Flag Merah.`);
+  } else if (
+    ['Pelajar / Mahasiswa', 'Pekerja Lepas (Freelancer)', 'Ibu Rumah Tangga (IRT)'].includes(
+      occupation,
+    )
+  ) {
+    flag('yellow', 'occupation', `Pekerjaan "${occupation}" memicu Flag Kuning.`);
+  } else if (!(OCCUPATIONS as readonly string[]).includes(occupation)) {
+    flag('yellow', 'occupation', `Pekerjaan Lainnya ("${occupation}") memicu Flag Kuning.`);
+  }
+  const reason = ticket.adoption_reason.trim();
+  if (reason === 'Menambah koleksi') {
+    flag('red', 'adoption_reason', 'Alasan adopsi "Menambah koleksi" memicu Flag Merah.');
+  } else if (!ADOPTION_REASONS.some((item) => item.value === reason)) {
+    flag('yellow', 'adoption_reason', `Alasan adopsi Free Text ("${reason}") memicu Flag Kuning.`);
+  }
+  if (ticket.readiness_level === 'Tidak Siap') {
+    flag('red', 'readiness_level', 'Tingkat kesiapan "Tidak Siap" memicu Flag Merah.');
+  } else if (ticket.readiness_level === 'Masih jauh') {
+    flag('yellow', 'readiness_level', 'Tingkat kesiapan "Masih jauh" memicu Flag Kuning.');
+  }
+  const risk_level: RiskLevel = reasons.some((r) => r.level === 'red')
+    ? 'Red Flag'
+    : reasons.length
+      ? 'Perlu Konfirmasi'
+      : 'Aman';
+  return { risk_level, red_flag_reasons: reasons };
+}
+
+/** Ringkasan jawaban screening yang ikut di tiket, seperti preference_summary di cuking-be. */
+function screeningSummary(
+  prefs: UserPreferencePayload | null | undefined,
+): ScreeningSummary | null {
+  if (!prefs) return null;
+  return {
+    housing_type: prefs.housing_type,
+    care_location: prefs.care_location,
+    existing_cat_count: prefs.existing_cat_count,
+    has_children: prefs.has_children === 1,
+    cat_experience: prefs.cat_experience === 1,
+    daily_alone_hours: prefs.daily_alone_hours,
+  };
+}
+
+/** Status kucing ikut tiket, mengikuti adoption.service.js di cuking-be. */
+function syncCatStatus(catId: string, next: ApplicationStatus, ticketId: string) {
+  const cat = state.cats.find((row) => row.id === catId);
+  if (!cat) return;
+  if (next === 'Jadwal Wawancara Disepakati') cat.status = 'Dalam proses';
+  else if (next === 'Disetujui (Diadopsi)') {
+    cat.status = 'Diadopsi';
+    cat.is_in_cafe = 'Tidak';
+  } else if (next === 'Dikembalikan') {
+    cat.status = 'Tersedia';
+    cat.is_in_cafe = 'Ya';
+  } else if ((next === 'Ditolak' || next === 'Dibatalkan') && cat.status === 'Dalam proses') {
+    const otherInterview = state.applications.some(
+      (row) =>
+        row.id !== ticketId && row.cat_id === catId && row.status === 'Jadwal Wawancara Disepakati',
+    );
+    if (!otherInterview) cat.status = 'Tersedia';
+  }
+}
+
 const publicUser = (user: User & { password: string }): User => {
-  const { password: _password, ...rest } = user;
-  return rest;
+  const { password, ...rest } = user;
+  return {
+    ...rest,
+    has_password: Boolean(password),
+    is_google_linked: Boolean(user.google_email),
+    google_email: user.google_email ?? null,
+  };
 };
 
-/* ------------------------------------------------------------------ */
-/* Kuis kecocokan (contoh aturan skor)                                 */
-/* ------------------------------------------------------------------ */
+/** Akun Google tiruan. Mode contoh tidak memanggil Google, jadi semua token mewakili akun ini. */
+export const MOCK_GOOGLE_EMAIL = 'google.contoh@gmail.test';
 
 function scoreCat(cat: Cat, prefs: UserPreferencePayload) {
   let score = 58;
@@ -237,67 +348,84 @@ function scoreCat(cat: Cat, prefs: UserPreferencePayload) {
   return { score: finalScore, reason };
 }
 
-/* ------------------------------------------------------------------ */
-/* Chatbot informasi                                                   */
-/* ------------------------------------------------------------------ */
-
 const chatKnowledge = () => {
   const hours = state.settings.opening_hours;
   const menuSample = state.menus
     .slice(0, 4)
     .map((m) => `${m.name} Rp${m.price.toLocaleString('id-ID')}`)
     .join(', ');
+  const about = (id: string, title: string) => ({ id, title, url: '/tentang' });
   return [
     {
       keys: ['jam', 'buka', 'tutup', 'operasional'],
-      answer: `Bilik Kucing buka ${hours}. Kalau mau memastikan sebelum berangkat, chat WhatsApp ${state.settings.whatsapp_number} dulu.`,
+      answer: `Bilik Kucing buka ${hours}.`,
+      source: about('site-hours', 'Jam buka Bilik Kucing'),
     },
     {
       keys: ['alamat', 'lokasi', 'dimana', 'di mana', 'maps'],
-      answer: `Alamatnya ${state.settings.address}. Patokannya dekat Kukusan, Beji.`,
+      answer: `Alamatnya ${state.settings.address}.`,
+      source: about('site-address', 'Alamat Bilik Kucing'),
     },
     {
-      keys: ['menu', 'makan', 'minum', 'harga', 'kopi'],
-      answer: `Contoh yang ada di papan menu: ${menuSample}. Daftar lengkap ada di halaman Menu & Promo.`,
+      keys: ['menu', 'makan', 'minum', 'harga', 'kopi', 'latte', 'waffle'],
+      answer: `Beberapa yang ada di menu: ${menuSample}. Daftar lengkapnya ada di halaman Menu.`,
+      source: { id: 'menus', title: 'Menu Bilik Kucing', url: '/menu' },
     },
     {
       keys: ['adopsi', 'adopt', 'ambil kucing', 'syarat'],
       answer:
-        'Alurnya: isi screening, lihat hasil saran, lalu ajukan adopsi di profil kucing. Pengajuan ditinjau pengelola lewat WhatsApp dan bisa diterima atau ditolak.',
+        'Alurnya: isi screening, lihat kucing yang cocok, lalu ajukan adopsi di profil kucingnya. Pengelola membaca pengajuanmu dan mengajak ngobrol lewat WhatsApp sebelum ada keputusan.',
+      source: { id: 'kb-02', title: 'Alur dan syarat adopsi', url: '/tentang#alur' },
     },
     {
-      keys: ['reservasi', 'booking', 'meja', 'datang'],
+      keys: ['reservasi', 'booking', 'meja', 'pesan tempat'],
       answer:
         'Pesan meja di halaman Reservasi: pilih tanggal, jam, dan jumlah tamu. Setelah terkirim kamu dapat kode, lalu konfirmasi ke admin lewat WhatsApp.',
+      source: { id: 'reservasi', title: 'Reservasi meja', url: '/reservasi' },
     },
     {
-      keys: ['bayar', 'pembayaran', 'cash', 'qris'],
-      answer: 'Pembayaran di kafe langsung di kasir. Website ini tidak memproses pembayaran.',
+      keys: ['catroom', 'aturan', 'peraturan', 'boleh'],
+      answer:
+        'Sebelum masuk catroom, lepas alas kaki dan cuci tangan dulu. Jangan pakai flash, jangan menggendong kucing secara paksa, dan jangan memberi makanan manusia.',
+      source: { id: 'kb-01', title: 'Peraturan masuk catroom', url: null },
     },
     {
       keys: ['kucing', 'profil', 'siapa saja'],
-      answer: `Saat ini ada ${state.cats.length} kucing di data kami, ${state.cats.filter((c) => c.status === 'Tersedia').length} di antaranya sedang dibuka untuk adopsi. Cek halaman Kucing untuk profil lengkap.`,
+      answer: `Saat ini ada ${state.cats.length} kucing di data kami, ${state.cats.filter((c) => c.status === 'Tersedia').length} di antaranya sedang dibuka untuk adopsi.`,
+      source: { id: 'cats', title: 'Galeri kucing', url: '/kucing' },
     },
   ];
 };
 
-function answerChat(message: string) {
+/** Meniru jawaban cuking-ai: answered, no_context (topik kafe tapi belum ada datanya), atau out_of_scope. */
+function answerChat(message: string): ChatReply {
   const text = message.toLowerCase();
   const hit = chatKnowledge().find((entry) => entry.keys.some((key) => text.includes(key)));
-  if (hit) return hit.answer;
-  return `Aku belum punya jawaban untuk itu. Coba tanya soal menu, jam buka, alamat, reservasi, atau cara adopsi. Kalau tetap tidak ketemu, WhatsApp ${state.settings.whatsapp_number}.`;
+  if (hit) return { status: 'answered', answer: hit.answer, sources: [hit.source] };
+  if (/kafe|cafe|bilik|kucing|kunjung|parkir|wifi|promo|harga/.test(text)) {
+    return {
+      status: 'no_context',
+      answer: `Informasinya belum tersedia. Kamu bisa menghubungi pengelola Bilik Kucing lewat WhatsApp di ${state.settings.whatsapp_number}.`,
+      sources: [],
+    };
+  }
+  return {
+    status: 'out_of_scope',
+    answer:
+      'Aku bisa bantu soal Bilik Kucing, seperti adopsi atau reservasi kunjungan. Ada yang ingin kamu tanyakan tentang itu?',
+    sources: [],
+  };
 }
 
-/* ------------------------------------------------------------------ */
-/* API                                                                 */
-/* ------------------------------------------------------------------ */
+/** Batas 10 pesan per menit, sama dengan usulan untuk backend. */
+const chatSentAt: number[] = [];
 
 export const mockApi = {
   auth: {
     async login(email: string, password: string) {
       await wait(360);
       const user = state.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
-      if (!user || user.password !== password) {
+      if (!user || !user.password || user.password !== password) {
         throw new ApiError('Email atau kata sandi salah.', 401);
       }
       if (!user.is_email_verified) throw new ApiError('Email belum diverifikasi.', 403);
@@ -309,7 +437,12 @@ export const mockApi = {
     async register(payload: { full_name: string; email: string; password: string }) {
       await wait(420);
       if (state.users.some((u) => u.email.toLowerCase() === payload.email.toLowerCase())) {
-        throw new ApiError('Email sudah terdaftar.', 409, { email: 'Email sudah terdaftar.' });
+        throw new ApiError(
+          'Email sudah terdaftar.',
+          409,
+          { email: 'Email sudah terdaftar.' },
+          'EMAIL_TAKEN',
+        );
       }
       const user = {
         id: uid('usr'),
@@ -341,8 +474,12 @@ export const mockApi = {
       await wait(300);
     },
 
-    async forgotPassword(_email: string) {
+    async forgotPassword(email: string) {
       await wait(360);
+      const user = state.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
+      // Seperti cuking-be: akun Google tanpa kata sandi tidak bisa reset.
+      if (user && !user.password)
+        throw new ApiError('Akun Google tidak punya kata sandi.', 400, null, 'GOOGLE_ONLY_ACCOUNT');
     },
 
     async resetPassword(email: string, otp: string, newPassword: string) {
@@ -356,8 +493,34 @@ export const mockApi = {
     async googleLogin(idToken: string) {
       await wait(420);
       if (!idToken) throw new ApiError('Token Google kosong.', 400);
-      const user = state.users.find((u) => u.email === 'adopter@bilikkucing.test');
-      if (!user) throw new ApiError('Akun Google belum terhubung.', 401);
+      // Aturan sama dengan cuking-be: cari lewat akun Google yang terhubung dulu, lalu lewat email.
+      let user = state.users.find((u) => u.google_email === MOCK_GOOGLE_EMAIL);
+      if (!user) {
+        const sameEmail = state.users.find((u) => u.email === MOCK_GOOGLE_EMAIL);
+        if (sameEmail?.password) {
+          throw new ApiError(
+            'An account with this email already exists. Please log in with your email and password, then link your Google account manually.',
+            409,
+            null,
+            'EMAIL_HAS_PASSWORD',
+          );
+        }
+        user = sameEmail ?? {
+          id: uid('usr'),
+          full_name: 'Pengguna Google Contoh',
+          email: MOCK_GOOGLE_EMAIL,
+          whatsapp_number: null,
+          city_or_address: null,
+          avatar_url: null,
+          role: 'user' as const,
+          is_email_verified: true,
+          is_simulated: false,
+          created_at: nowIso(),
+          password: '',
+        };
+        user.google_email = MOCK_GOOGLE_EMAIL;
+        if (!sameEmail) state.users.push(user);
+      }
       state.session = user.id;
       save();
       return { user: publicUser(user), token: `mock.${user.id}` };
@@ -385,9 +548,58 @@ export const mockApi = {
       await wait(300);
       const user = currentUser();
       if (!user) throw new ApiError('Belum masuk.', 401);
-      if (user.password !== oldPassword) throw new ApiError('Kata sandi lama salah.', 400);
+      if (user.password !== oldPassword)
+        throw new ApiError('Kata sandi lama salah.', 400, null, 'WRONG_CURRENT_PASSWORD');
       user.password = newPassword;
       save();
+    },
+
+    async setPassword(newPassword: string) {
+      await wait(300);
+      const user = currentUser();
+      if (!user) throw new ApiError('Belum masuk.', 401);
+      if (user.password) {
+        throw new ApiError(
+          'This account already has a password. Please use change password instead.',
+          400,
+        );
+      }
+      user.password = newPassword;
+      save();
+    },
+
+    async linkGoogle(idToken: string) {
+      await wait(420);
+      const user = currentUser();
+      if (!user) throw new ApiError('Belum masuk.', 401);
+      if (!idToken) throw new ApiError('Token Google kosong.', 400);
+      if (user.google_email) {
+        throw new ApiError(
+          'Your account is already linked to a Google account.',
+          409,
+          null,
+          'GOOGLE_ALREADY_LINKED',
+        );
+      }
+      if (state.users.some((u) => u.id !== user.id && u.google_email === MOCK_GOOGLE_EMAIL)) {
+        throw new ApiError(
+          'This Google account is already linked to another user.',
+          409,
+          null,
+          'GOOGLE_LINKED_ELSEWHERE',
+        );
+      }
+      if (state.users.some((u) => u.id !== user.id && u.email === MOCK_GOOGLE_EMAIL)) {
+        throw new ApiError(
+          'This Google email is already associated with another user account.',
+          409,
+          null,
+          'GOOGLE_LINKED_ELSEWHERE',
+        );
+      }
+      user.google_email = MOCK_GOOGLE_EMAIL;
+      save();
+      return publicUser(user);
     },
 
     async uploadAvatar(file: File) {
@@ -409,7 +621,7 @@ export const mockApi = {
   site: {
     async get(): Promise<SiteSettings> {
       await wait(180);
-      if (shouldFail()) throw new ApiError('Pengaturan situs gagal dimuat.', 500);
+      if (shouldFail()) throw serverError('Pengaturan situs gagal dimuat.');
       return structuredClone(state.settings);
     },
     async update(payload: Partial<SiteSettings>) {
@@ -423,12 +635,18 @@ export const mockApi = {
       state.settings = { ...state.settings, hero_image_url: fileUrl(file) ?? null };
       return structuredClone(state.settings);
     },
+    async uploadLogo(file: File) {
+      await wait(300);
+      state.settings = { ...state.settings, logo_url: fileUrl(file) ?? null };
+      save();
+      return structuredClone(state.settings);
+    },
   },
 
   cats: {
     async list(query: CatQuery = {}): Promise<Paginated<Cat>> {
       await wait(340);
-      if (shouldFail()) throw new ApiError('Data kucing gagal dimuat.', 500);
+      if (shouldFail()) throw serverError('Data kucing gagal dimuat.');
       const {
         q = '',
         status = 'semua',
@@ -470,8 +688,11 @@ export const mockApi = {
 
     async get(id: string): Promise<Cat> {
       await wait(280);
-      if (shouldFail()) throw new ApiError('Profil kucing gagal dimuat.', 500);
-      const found = state.cats.find((cat) => cat.id === id);
+      if (shouldFail()) throw serverError('Profil kucing gagal dimuat.');
+      // cuking-be menerima UUID atau cat_code (BK001) di alamat yang sama.
+      const found = state.cats.find(
+        (cat) => cat.id === id || cat.cat_code?.toUpperCase() === id.toUpperCase(),
+      );
       if (!found) throw new ApiError('Kucing tidak ditemukan.', 404);
       return withShelter(structuredClone(found));
     },
@@ -528,7 +749,7 @@ export const mockApi = {
   menus: {
     async list(): Promise<Menu[]> {
       await wait(260);
-      if (shouldFail()) throw new ApiError('Menu gagal dimuat.', 500);
+      if (shouldFail()) throw serverError('Menu gagal dimuat.');
       return structuredClone(state.menus);
     },
     async create(payload: MenuDraft) {
@@ -568,7 +789,7 @@ export const mockApi = {
   promos: {
     async list(onlyActive = true): Promise<Promo[]> {
       await wait(240);
-      if (shouldFail()) throw new ApiError('Promo gagal dimuat.', 500);
+      if (shouldFail()) throw serverError('Promo gagal dimuat.');
       const today = new Date().toISOString().slice(0, 10);
       return structuredClone(
         state.promos.filter((promo) => !onlyActive || (promo.is_active && promo.end_date >= today)),
@@ -612,7 +833,7 @@ export const mockApi = {
   articles: {
     async list(): Promise<Article[]> {
       await wait(280);
-      if (shouldFail()) throw new ApiError('Artikel gagal dimuat.', 500);
+      if (shouldFail()) throw serverError('Artikel gagal dimuat.');
       return structuredClone(
         state.articles
           .filter((article) => article.status === 'Terbit')
@@ -627,9 +848,13 @@ export const mockApi = {
     },
     async get(slug: string): Promise<Article> {
       await wait(220);
-      if (shouldFail()) throw new ApiError('Artikel gagal dimuat.', 500);
+      if (shouldFail()) throw serverError('Artikel gagal dimuat.');
       const found = state.articles.find((article) => article.slug === slug);
-      if (!found) throw new ApiError('Artikel tidak ditemukan.', 404);
+      // Seperti cuking-be: draf hanya bisa dibuka pengelola.
+      const isAdmin = state.users.find((u) => u.id === state.session)?.role === 'admin';
+      if (!found || (found.status !== 'Terbit' && !isAdmin)) {
+        throw new ApiError('Artikel tidak ditemukan.', 404);
+      }
       return structuredClone(found);
     },
     async create(input: Partial<Article> & Pick<Article, 'title' | 'content'>, file?: File | null) {
@@ -646,6 +871,9 @@ export const mockApi = {
         status: payload.status ?? 'Draf',
         meta_title: payload.meta_title ?? null,
         meta_description: payload.meta_description ?? null,
+        focus_keyword: payload.focus_keyword ?? null,
+        tags: payload.tags ?? [],
+        is_noindex: payload.is_noindex ?? false,
         published_at: payload.status === 'Terbit' ? nowIso() : null,
         created_at: nowIso(),
         updated_at: nowIso(),
@@ -660,9 +888,20 @@ export const mockApi = {
       const index = state.articles.findIndex((row) => row.id === id);
       if (index < 0) throw new ApiError('Artikel tidak ditemukan.', 404);
       const previous = state.articles[index];
+      // Seperti cuking-be: alamat artikel yang pernah terbit dikunci.
+      const locked = previous.status === 'Terbit' || Boolean(previous.published_at);
+      if (locked && payload.slug && slugify(payload.slug) !== previous.slug) {
+        throw new ApiError(
+          'Article slug cannot be changed after the article has been published to preserve SEO links',
+          400,
+          null,
+          'SLUG_LOCKED',
+        );
+      }
       const next: Article = {
         ...previous,
         ...payload,
+        slug: locked || !payload.slug ? previous.slug : slugify(payload.slug),
         updated_at: nowIso(),
         published_at:
           payload.status === 'Terbit' && !previous.published_at ? nowIso() : previous.published_at,
@@ -677,12 +916,24 @@ export const mockApi = {
       save();
       return { ok: true };
     },
+    /** Disimpan sebagai data URL supaya gambar tetap tampil setelah halaman dimuat ulang. */
+    async uploadContentImage(file: File) {
+      await wait(400);
+      if (file.size > 3 * 1024 * 1024) throw new ApiError('File too large', 400);
+      const url = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error('Gambar gagal dibaca.'));
+        reader.readAsDataURL(file);
+      });
+      return { url };
+    },
   },
 
   quiz: {
     async submit(prefs: UserPreferencePayload): Promise<PreferenceResult> {
       await wait(760);
-      if (shouldFail()) throw new ApiError('Perhitungan kecocokan gagal.', 500);
+      if (shouldFail()) throw serverError('Perhitungan kecocokan gagal.');
       const available = state.cats
         .filter((cat) => cat.status === 'Tersedia')
         .map((cat) => ({ cat: withShelter(cat), ...scoreCat(cat, prefs) }))
@@ -730,8 +981,50 @@ export const mockApi = {
       await wait(520);
       const user = currentUser();
       if (!user) throw new ApiError('Masuk dulu untuk mengajukan adopsi.', 401);
-      const cat = state.cats.find((row) => row.id === payload.cat_id);
+      // Seperti cuking-be: pengajuan dari hasil screening hanya membawa recommendation_id.
+      const fromRec = payload.recommendation_id
+        ? state.screenings[user.id]?.result.recommendations.find(
+            (rec) => rec.id === payload.recommendation_id,
+          )
+        : undefined;
+      if (payload.recommendation_id && !fromRec) {
+        throw new ApiError(
+          'Recommendation is outdated. Please retake the screening.',
+          400,
+          null,
+          'SCREENING_OUTDATED',
+        );
+      }
+      const cat = state.cats.find((row) => row.id === (fromRec?.cat.id ?? payload.cat_id));
       if (!cat) throw new ApiError('Kucing tidak ditemukan.', 404);
+      if (cat.status !== 'Tersedia') {
+        throw new ApiError(
+          `Cat ${cat.name} is currently not available for adoption`,
+          409,
+          null,
+          'CAT_NOT_AVAILABLE',
+        );
+      }
+      // Seperti cuking-be: satu akun hanya boleh punya satu tiket aktif.
+      const active = state.applications.filter(
+        (row) => row.user_id === user.id && ACTIVE_TICKET.includes(row.status),
+      );
+      if (active.some((row) => row.cat_id === cat.id)) {
+        throw new ApiError(
+          'You already have an active adoption ticket for this cat',
+          409,
+          null,
+          'DUPLICATE_TICKET',
+        );
+      }
+      if (active.length >= 1) {
+        throw new ApiError(
+          `You already have an active adoption ticket (${active[0].ticket_code}). Only 1 active adoption request is allowed at a time.`,
+          409,
+          null,
+          'ACTIVE_TICKET_LIMIT',
+        );
+      }
       const row: AdoptionApplication = {
         id: uid('app'),
         user_id: user.id,
@@ -744,8 +1037,11 @@ export const mockApi = {
         question_3_answer: payload.occupation,
         question_4_answer: payload.adoption_reason,
         is_consent_agreed: payload.is_commitment_agreed,
-        ai_match_score: null,
-        status: 'Baru',
+        ai_match_score: fromRec?.match_score ?? null,
+        screening: fromRec ? screeningSummary(state.screenings[user.id]?.preferences) : null,
+        ...evaluateRisk(fromRec ? state.screenings[user.id]?.preferences : null, payload),
+        status: 'Menunggu Konfirmasi WA',
+        ticket_code: `ADP-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`,
         return_reason: null,
         admin_notes: null,
         reviewed_at: null,
@@ -759,7 +1055,7 @@ export const mockApi = {
         readiness_level: payload.readiness_level,
         proposed_interview_date: payload.proposed_interview_date,
         proposed_interview_time: payload.proposed_interview_time,
-        source: 'mock',
+        source: 'live',
       };
       state.applications.unshift(row);
       save();
@@ -768,7 +1064,7 @@ export const mockApi = {
 
     async list(status?: ApplicationStatus | 'semua'): Promise<AdoptionApplication[]> {
       await wait(300);
-      if (shouldFail()) throw new ApiError('Pengajuan gagal dimuat.', 500);
+      if (shouldFail()) throw serverError('Pengajuan gagal dimuat.');
       const rows = [...state.applications].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
       return structuredClone(
         !status || status === 'semua' ? rows : rows.filter((row) => row.status === status),
@@ -793,6 +1089,17 @@ export const mockApi = {
       await wait(300);
       const index = state.applications.findIndex((row) => row.id === id);
       if (index < 0) throw new ApiError('Pengajuan tidak ditemukan.', 404);
+      const current = state.applications[index];
+      const allowed = TICKET_TRANSITIONS[current.status];
+      if (allowed && !allowed.includes(update.status)) {
+        throw new ApiError(
+          `Cannot change status from ${current.status} to ${update.status}`,
+          400,
+          null,
+          'INVALID_TRANSITION',
+        );
+      }
+      syncCatStatus(current.cat_id, update.status, current.id);
       state.applications[index] = {
         ...state.applications[index],
         status: update.status,
@@ -812,6 +1119,10 @@ export const mockApi = {
       if (!row || row.user_id !== state.session) {
         throw new ApiError('Pengajuan tidak ditemukan.', 404);
       }
+      if (!CANCELLABLE_TICKET.includes(row.status)) {
+        throw new ApiError('Ticket can no longer be cancelled.', 400);
+      }
+      syncCatStatus(row.cat_id, 'Dibatalkan', row.id);
       row.status = 'Dibatalkan';
       save();
       return structuredClone(row);
@@ -857,7 +1168,7 @@ export const mockApi = {
     },
     async list(): Promise<Feedback[]> {
       await wait(240);
-      if (shouldFail()) throw new ApiError('Ulasan gagal dimuat.', 500);
+      if (shouldFail()) throw serverError('Ulasan gagal dimuat.');
       return structuredClone(state.feedback);
     },
   },
@@ -930,7 +1241,7 @@ export const mockApi = {
     },
     async list(query: ReservationQuery = {}): Promise<Paginated<Reservation>> {
       await wait(280);
-      if (shouldFail()) throw new ApiError('Reservasi gagal dimuat.', 500);
+      if (shouldFail()) throw serverError('Reservasi gagal dimuat.');
       const { status = 'semua', reservation_date, search = '', page = 1, limit = 10 } = query;
       const needle = search.trim().toLowerCase();
       const rows = state.reservations.filter(
@@ -968,7 +1279,7 @@ export const mockApi = {
   shelters: {
     async list(): Promise<Shelter[]> {
       await wait(240);
-      if (shouldFail()) throw new ApiError('Shelter gagal dimuat.', 500);
+      if (shouldFail()) throw serverError('Shelter gagal dimuat.');
       return structuredClone(state.shelters);
     },
     async create(payload: ShelterDraft, file?: File | null): Promise<Shelter> {
@@ -1030,7 +1341,7 @@ export const mockApi = {
   users: {
     async list(page = 1, limit = 10): Promise<Paginated<User>> {
       await wait(240);
-      if (shouldFail()) throw new ApiError('Pengguna gagal dimuat.', 500);
+      if (shouldFail()) throw serverError('Pengguna gagal dimuat.');
       const start = (page - 1) * limit;
       return {
         items: state.users.slice(start, start + limit).map(publicUser),
@@ -1042,7 +1353,7 @@ export const mockApi = {
     async create(payload: UserDraft): Promise<User> {
       await wait(280);
       if (state.users.some((u) => u.email.toLowerCase() === payload.email.toLowerCase())) {
-        throw new ApiError('Email sudah terdaftar.', 409);
+        throw new ApiError('Email sudah terdaftar.', 409, null, 'EMAIL_TAKEN');
       }
       const row = {
         id: uid('usr'),
@@ -1079,7 +1390,7 @@ export const mockApi = {
   knowledge: {
     async list(): Promise<Knowledge[]> {
       await wait(240);
-      if (shouldFail()) throw new ApiError('Dokumen gagal dimuat.', 500);
+      if (shouldFail()) throw serverError('Dokumen gagal dimuat.');
       return structuredClone(state.knowledge);
     },
     async create(input: KnowledgeDraft, file?: File | null): Promise<Knowledge> {
@@ -1123,8 +1434,8 @@ export const mockApi = {
           adopted: state.cats.filter((cat) => cat.status === 'Diadopsi').length,
         },
         adoptions: {
-          pending_wa: open('Baru').length + open('Menunggu Konfirmasi WA').length,
-          scheduled: open('Ditinjau').length + open('Jadwal Wawancara Disepakati').length,
+          pending_wa: open('Menunggu Konfirmasi WA').length,
+          scheduled: open('Jadwal Wawancara Disepakati').length,
           interview_done: open('Wawancara Selesai').length,
           red_flag_active: 0,
         },
@@ -1141,7 +1452,7 @@ export const mockApi = {
   security: {
     async logs(query: { event?: string; ip?: string } = {}): Promise<SecurityLog[]> {
       await wait(240);
-      if (shouldFail()) throw new ApiError('Log gagal dimuat.', 500);
+      if (shouldFail()) throw serverError('Log gagal dimuat.');
       return securityLogSeed().filter(
         (row) => (!query.event || row.event === query.event) && (!query.ip || row.ip === query.ip),
       );
@@ -1174,10 +1485,24 @@ export const mockApi = {
   },
 
   chat: {
-    async ask(message: string, _history: ChatMessage[]): Promise<{ answer: string }> {
-      await wait(620);
-      if (shouldFail()) throw new ApiError('Asisten sedang tidak bisa dihubungi.', 503);
-      return { answer: answerChat(message) };
+    async ask(message: string): Promise<ChatReply> {
+      await wait(900);
+      if (shouldFail()) {
+        throw new ApiError(
+          'Chatbot sedang tidak tersedia.',
+          503,
+          null,
+          'CHATBOT_UNAVAILABLE',
+          crypto.randomUUID(),
+        );
+      }
+      const now = Date.now();
+      while (chatSentAt.length > 0 && now - chatSentAt[0] > 60_000) chatSentAt.shift();
+      if (chatSentAt.length >= 10) {
+        throw new ApiError('Terlalu banyak pesan.', 429, null, 'CHATBOT_RATE_LIMITED');
+      }
+      chatSentAt.push(now);
+      return answerChat(message.trim());
     },
   },
 };

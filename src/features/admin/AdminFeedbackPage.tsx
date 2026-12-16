@@ -88,7 +88,11 @@ export function AdminFeedbackPage() {
 
       {feedback.isPending ? <LoadingState label="Memuat ulasan" /> : null}
       {feedback.isError ? (
-        <ErrorState description="Ulasan gagal dimuat." onRetry={() => void feedback.refetch()} />
+        <ErrorState
+          description="Ulasan gagal dimuat."
+          onRetry={() => void feedback.refetch()}
+          error={feedback.error}
+        />
       ) : null}
       {feedback.data && rows.length === 0 ? (
         <EmptyState

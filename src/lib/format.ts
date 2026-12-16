@@ -56,11 +56,7 @@ const jakartaDay = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 });
 
-/**
- * Kolom DATE dari cuking-be bisa datang sebagai "2026-12-14" atau sebagai ISO
- * ("2026-12-13T17:00:00.000Z" kalau server memakai WIB). Memotong 10 karakter
- * pertama dari ISO itu menggeser tanggal sehari, jadi tanggalnya dibaca di WIB.
- */
+/** Tanggal ISO dibaca di WIB; memotong 10 karakter pertama menggeser hari. */
 export const dateOnly = (value: string) => {
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
   const parsed = new Date(value);
@@ -103,10 +99,7 @@ export const initials = (name: string) =>
     .map((part) => part[0]?.toUpperCase() ?? '')
     .join('');
 
-/**
- * Pakai tautan Maps dari pengaturan kalau isinya menunjuk ke tempat tertentu.
- * Tautan umum seperti "https://maps.google.com" diabaikan dan diganti pencarian alamat.
- */
+/** Tautan Maps umum seperti "https://maps.google.com" diganti pencarian alamat. */
 export const mapsLink = (place: {
   cafe_name: string;
   address: string;

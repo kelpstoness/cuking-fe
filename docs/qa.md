@@ -81,7 +81,7 @@ filter katalog membungkus chip sifat ke tiga baris tanpa terpotong. tabel admin 
 
 ## putaran 2, 4 Desember 2026
 
-audit `anti-slop/audit-002-2026-12-04.md` dikerjakan. ringkasan hasil ukur:
+hasil ukur putaran ini:
 
 | uji                                     | hasil                                                                                   |
 | --------------------------------------- | --------------------------------------------------------------------------------------- |
@@ -114,7 +114,7 @@ arahan pemilik: tinta jangan coklat, pakai hitam dari logo. beranda disusun ulan
 | axe          | 0 violation di 8 rute, 390 dan 1440                                                         |
 | luapan       | 0 px di 8 rute, 390 dan 1440                                                                |
 
-## temuan yang sudah diperbaiki
+## temuan putaran 3 yang sudah diperbaiki
 
 1. query berhenti pada status `paused` saat tab tidak fokus, sehingga area data kosong tanpa keterangan. sekarang state memuat memakai `isPending`, dan `onlineManager` disinkronkan saat start.
 2. tombol kuis bisa ditekan tanpa memilih jawaban, sekarang nonaktif dengan petunjuk singkat.
@@ -125,7 +125,7 @@ arahan pemilik: tinta jangan coklat, pakai hitam dari logo. beranda disusun ulan
 7. copy terlalu panjang dan menjelaskan hal yang tidak perlu, diganti kalimat pendek dengan nada santai Jakarta.
 8. ilustrasi brand tidak terpakai, sekarang jadi maskot per kucing, latar blob, tombol tanya, pin alamat, dan halaman 404.
 
-## batasan yang belum dikerjakan
+## batasan putaran 3
 
 - unggah foto kucing masih berupa URL, belum ada pemilih berkas.
 - endpoint non-auth belum ada di `cuking-be`, jadi mode live baru bisa untuk auth.
@@ -136,7 +136,7 @@ arahan pemilik: tinta jangan coklat, pakai hitam dari logo. beranda disusun ulan
 
 ## putaran 4, 13 Desember 2026
 
-audit menyeluruh `anti-slop/audit-004-2026-12-13.md` dikerjakan. ringkasan hasil ukur:
+hasil ukur putaran ini:
 
 | uji                                              | hasil                                                          |
 | ------------------------------------------------ | -------------------------------------------------------------- |
@@ -153,4 +153,15 @@ audit menyeluruh `anti-slop/audit-004-2026-12-13.md` dikerjakan. ringkasan hasil
 | `npm audit --omit=dev`                           | 0 celah                                                        |
 | `tsc -b`, `eslint`, `npm run build`              | 0 error, 3 warning lama, build 1.69 s                          |
 
-batasan baru: deep link SPA masih butuh rewrite di hosting, sitemap belum memuat profil kucing dan artikel, dan endpoint non-auth di BE masih menjadi penghalang mode live.
+batasan yang tercatat di putaran itu sudah tertutup. lihat status terbaru di bawah.
+
+## status 14 Desember 2026
+
+bagian di atas adalah riwayat tiap putaran. keadaan sekarang:
+
+- mode live dipakai di produksi. kucing, screening, pengajuan adopsi, artikel, menu, promo, dan panel admin memanggil `cuking-be` lewat `/api/v1`.
+- screening berisi 10 pertanyaan. hasil dan riwayatnya ada di `/kuis`; `/hasil` hanya mengalihkan ke sana.
+- build menulis HTML per rute (`scripts/seo-pages.mjs`) dan `sitemap.xml` dari data API.
+- foto kucing bisa diunggah sebagai berkas dari panel admin, bukan hanya URL.
+- halaman lupa kata sandi dan verifikasi email sudah ada.
+- yang masih terbuka: unit test otomatis, notifikasi WhatsApp, dan pemantauan kucing setelah adopsi.
