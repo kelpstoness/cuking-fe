@@ -1,9 +1,15 @@
 /**
- * Menulis dist/sitemap.xml dari data API kalau SITEMAP_API_URL diisi.
- * Kalau API gagal, sitemap statis dari public/ tetap dipakai.
+ * Menulis sitemap.xml dari data API kalau SITEMAP_API_URL diisi. DIST_DIR mengarahkan
+ * keluarannya, sama seperti seo-pages.mjs, supaya cron di server bisa menulis langsung
+ * ke folder yang disajikan. Kalau API gagal, sitemap yang sudah ada tetap dipakai.
  */
-import { writeFile } from 'node:fs/promises';
+import { rename, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { catPath } from './catPath.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const dist = process.env.DIST_DIR ?? join(here, '..', 'dist');
 
 const api = process.env.SITEMAP_API_URL?.replace(/\/$/, '');
 const site = (process.env.VITE_SITE_URL ?? 'https://bilikkucing.com').replace(/\/$/, '');
@@ -45,7 +51,10 @@ try {
 ${urls.map((url) => `  <url>\n    <loc>${escape(site + url.loc)}</loc>\n    <lastmod>${url.lastmod}</lastmod>\n  </url>`).join('\n')}
 </urlset>
 `;
-  await writeFile(new URL('../dist/sitemap.xml', import.meta.url), xml);
+  // Tulis ke file sementara lalu ganti nama, supaya Google tidak pernah membaca sitemap setengah jadi.
+  const target = join(dist, 'sitemap.xml');
+  await writeFile(`${target}.tmp`, xml);
+  await rename(`${target}.tmp`, target);
   console.log(`sitemap: ${urls.length} URL ditulis.`);
 } catch (error) {
   console.warn(`sitemap: gagal mengambil data (${error.message}), memakai sitemap statis.`);

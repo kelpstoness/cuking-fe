@@ -22,6 +22,7 @@ import pageMeta from '@/seo/pages.json';
 import { adoptionSteps } from '@/lib/adoptionSteps';
 import { cn } from '@/lib/cn';
 import { useReveal } from '@/lib/useReveal';
+import { initials, team } from './team';
 
 const limits = [
   {
@@ -211,7 +212,7 @@ export function AboutPage() {
 
       <div
         ref={contactRef}
-        className="reveal wrap grid gap-x-16 gap-y-14 pt-20 pb-20 lg:grid-cols-2 lg:pt-28 lg:pb-32"
+        className="reveal wrap grid gap-x-16 gap-y-14 pt-20 pb-16 lg:grid-cols-2 lg:pt-28 lg:pb-20"
       >
         <section>
           <h2 className="text-3xl text-ink">Mampir atau tanya</h2>
@@ -310,6 +311,49 @@ export function AboutPage() {
           )}
         </section>
       </div>
+
+      <section
+        aria-labelledby="judul-tim"
+        className="wrap border-t border-line pt-10 pb-20 lg:pb-28"
+      >
+        <h2 id="judul-tim" className="text-2xl text-ink">
+          Tim pengembang
+        </h2>
+        <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-body">
+          Situs ini dikembangkan sebagai proyek capstone program Asah 2026 oleh Dicoding, bersama
+          pengelola Bilik Kucing.
+        </p>
+        <ul className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {team.map((member) => (
+            <li
+              key={member.name}
+              className="flex items-center gap-4 rounded-card border border-line bg-white p-4 sm:p-5"
+            >
+              {member.photo ? (
+                <img
+                  src={member.photo}
+                  alt=""
+                  width={56}
+                  height={56}
+                  loading="lazy"
+                  className="size-14 shrink-0 rounded-full object-cover"
+                />
+              ) : (
+                <span
+                  aria-hidden
+                  className="grid size-14 shrink-0 place-items-center rounded-full bg-mint font-display text-lg font-extrabold text-green"
+                >
+                  {initials(member.name)}
+                </span>
+              )}
+              <div className="min-w-0">
+                <p className="leading-snug font-semibold text-ink">{member.name}</p>
+                <p className="mt-0.5 text-sm text-mute">{member.role}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
     </>
   );
 }

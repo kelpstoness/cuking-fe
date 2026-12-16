@@ -849,7 +849,8 @@ export const mockApi = {
     async get(slug: string): Promise<Article> {
       await wait(220);
       if (shouldFail()) throw serverError('Artikel gagal dimuat.');
-      const found = state.articles.find((article) => article.slug === slug);
+      // cuking-be menerima id atau slug.
+      const found = state.articles.find((article) => article.slug === slug || article.id === slug);
       // Seperti cuking-be: draf hanya bisa dibuka pengelola.
       const isAdmin = state.users.find((u) => u.id === state.session)?.role === 'admin';
       if (!found || (found.status !== 'Terbit' && !isAdmin)) {
