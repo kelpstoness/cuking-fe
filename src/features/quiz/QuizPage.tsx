@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { FormError } from '@/components/ui/Field';
-import { ErrorState, LoadingState } from '@/components/ui/States';
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { CatIcon, FloppyDiskIcon, ListChecksIcon } from '@phosphor-icons/react';
 import { QuestionCard } from '@/features/quiz/QuestionCard';
 import { quizSteps, toPreferencePayload, type QuizAnswers } from '@/features/quiz/steps';
@@ -108,6 +108,7 @@ export function QuizPage() {
         <ErrorState
           description="Hasil screening-mu belum bisa dimuat. Cek koneksi lalu coba lagi."
           onRetry={() => void screening.refetch()}
+          error={screening.error}
         />
       </div>
     );
@@ -115,6 +116,27 @@ export function QuizPage() {
 
   if (!retake && screening.data && screening.data.result.recommendations.length > 0) {
     return <ScreeningResult screening={screening.data} />;
+  }
+
+  // Jawaban tersimpan, tapi saat itu tidak ada kucing berstatus Tersedia untuk dihitung.
+  if (!retake && screening.data?.screened_at) {
+    return (
+      <div className="wrap py-14">
+        <EmptyState
+          headingLevel="h1"
+          title="Belum ada kucing yang bisa diadopsi"
+          description="Jawaban screening-mu sudah tersimpan. Saat ini belum ada kucing berstatus bisa diadopsi, jadi belum ada yang bisa dicocokkan. Ulangi screening nanti setelah ada kucing baru."
+          action={
+            <div className="flex flex-wrap justify-center gap-2.5">
+              <ButtonLink to="/reservasi">Reservasi kunjungan</ButtonLink>
+              <ButtonLink to="/kuis?ulang=1" variant="secondary">
+                Ulangi screening
+              </ButtonLink>
+            </div>
+          }
+        />
+      </div>
+    );
   }
 
   const step = quizSteps[index];

@@ -262,7 +262,11 @@ export function AdminReservationsPage() {
         <div className="min-w-0">
           {list.isPending ? <LoadingState label="Memuat reservasi" rows={5} /> : null}
           {list.isError ? (
-            <ErrorState description="Reservasi gagal dimuat." onRetry={() => void list.refetch()} />
+            <ErrorState
+              description="Reservasi gagal dimuat."
+              onRetry={() => void list.refetch()}
+              error={list.error}
+            />
           ) : null}
           {list.data && list.data.items.length === 0 ? (
             <EmptyState

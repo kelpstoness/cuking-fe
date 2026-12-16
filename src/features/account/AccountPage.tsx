@@ -9,13 +9,14 @@ import {
   UserCircleIcon,
 } from '@phosphor-icons/react';
 import { useAuth } from '@/features/auth/AuthContext';
+import { SignInMethods } from '@/features/account/SignInMethods';
 import { localCatPhoto } from '@/features/home/heroCats';
 import { api } from '@/lib/api';
 import { useToast } from '@/components/ui/Toast';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
-import { FormError, Input } from '@/components/ui/Field';
+import { Input } from '@/components/ui/Field';
 import { PageHead } from '@/components/ui/PageHead';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { hariTanggal, initials, jamSingkat, tanggal } from '@/lib/format';
@@ -32,18 +33,11 @@ const tabs = [
 
 const STAGES = ['Dikirim', 'Ditinjau', 'Wawancara', 'Keputusan'];
 
-/**
- * Posisi tiket di alur adopsi: jumlah tahap yang sudah lewat. Tiket yang
- * ditolak, dibatalkan, atau dikembalikan tidak punya posisi dan tidak diberi
- * stepper, karena alurnya sudah berhenti.
- */
+/** Posisi tiket di alur adopsi. Tiket yang berhenti tidak diberi stepper. */
 const stageOf: Partial<Record<ApplicationStatus, number>> = {
-  Baru: 1,
   'Menunggu Konfirmasi WA': 1,
-  Ditinjau: 1,
   'Jadwal Wawancara Disepakati': 2,
   'Wawancara Selesai': 3,
-  Diterima: 4,
   'Disetujui (Diadopsi)': 4,
 };
 
@@ -136,6 +130,7 @@ function Applications() {
       <ErrorState
         description="Pengajuanmu gagal dimuat."
         onRetry={() => void applications.refetch()}
+        error={applications.error}
       />
     );
   }
@@ -237,6 +232,7 @@ function Reservations() {
       <ErrorState
         description="Reservasimu gagal dimuat."
         onRetry={() => void reservations.refetch()}
+        error={reservations.error}
       />
     );
   }
@@ -346,70 +342,6 @@ function Avatar() {
   );
 }
 
-function ChangePassword() {
-  const toast = useToast();
-  const [current, setCurrent] = useState('');
-  const [next, setNext] = useState('');
-  const [confirm, setConfirm] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (next.length < 6) return setError('Kata sandi baru minimal 6 karakter.');
-    if (next !== confirm) return setError('Kata sandi baru belum sama.');
-    setBusy(true);
-    setError(null);
-    try {
-      await api.auth.changePassword(current, next);
-      setCurrent('');
-      setNext('');
-      setConfirm('');
-      toast.show('Kata sandi diganti.');
-    } catch {
-      setError('Kata sandi lama salah, atau akun ini memakai login Google.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <form
-      onSubmit={(event) => void submit(event)}
-      className="grid gap-5 border-t border-line pt-8"
-      noValidate
-    >
-      <h2 className="text-2xl text-ink">Ganti kata sandi</h2>
-      <Input
-        label="Kata sandi sekarang"
-        type="password"
-        autoComplete="current-password"
-        value={current}
-        onChange={(event) => setCurrent(event.target.value)}
-      />
-      <Input
-        label="Kata sandi baru"
-        type="password"
-        autoComplete="new-password"
-        hint="Minimal 6 karakter."
-        value={next}
-        onChange={(event) => setNext(event.target.value)}
-      />
-      <Input
-        label="Ulangi kata sandi baru"
-        type="password"
-        autoComplete="new-password"
-        value={confirm}
-        onChange={(event) => setConfirm(event.target.value)}
-      />
-      <FormError>{error}</FormError>
-      <Button type="submit" variant="secondary" busy={busy} className="justify-self-start">
-        Ganti kata sandi
-      </Button>
-    </form>
-  );
-}
-
 function Profile() {
   const { user, updateProfile } = useAuth();
   const toast = useToast();
@@ -468,7 +400,7 @@ function Profile() {
           Simpan profil
         </Button>
       </form>
-      <ChangePassword />
+      <SignInMethods />
     </div>
   );
 }

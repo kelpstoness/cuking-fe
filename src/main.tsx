@@ -4,8 +4,8 @@ import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react
 import { RouterProvider } from 'react-router-dom';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { googleClientId } from '@/features/auth/google';
-import { AuthProvider } from '@/features/auth/AuthContext';
-import { ToastProvider } from '@/components/ui/Toast';
+import { AuthProvider } from '@/features/auth/AuthProvider';
+import { ToastProvider } from '@/components/ui/ToastProvider';
 import { router } from '@/app/router';
 import '@/styles/index.css';
 

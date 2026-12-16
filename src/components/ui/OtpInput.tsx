@@ -3,10 +3,7 @@ import { cn } from '@/lib/cn';
 
 const LENGTH = 6;
 
-/**
- * Satu input asli di atas enam kotak. Dengan begitu tempel, hapus, isi otomatis
- * dari pesan, dan pembaca layar bekerja seperti kolom teks biasa.
- */
+/** Satu input asli di atas enam kotak, supaya tempel dan pembaca layar bekerja normal. */
 export function OtpInput({
   id,
   value,

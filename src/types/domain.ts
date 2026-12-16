@@ -1,25 +1,14 @@
 export type Role = 'user' | 'admin';
 
-/**
- * 'Hanya di Kafe' adalah 'Tidak Tersedia' di cuking-be: tidak dibuka untuk adopsi.
- * 'Dalam proses' berarti kucing sedang punya tiket adopsi yang berjalan.
- */
+/** 'Hanya di Kafe' sama dengan 'Tidak Tersedia' di cuking-be. 'Dalam proses' berarti ada tiket adopsi berjalan. */
 export type CatStatus = 'Tersedia' | 'Dalam proses' | 'Hanya di Kafe' | 'Diadopsi';
 
 export type YesNo = 'Ya' | 'Tidak';
 
 export type AgeCategory = 'Kitten' | 'Remaja' | 'Dewasa' | 'Senior';
 
-/**
- * Status pengajuan adopsi.
- *
- * Lima status pertama dipakai mode contoh. Tujuh status alur di bawahnya datang
- * dari cuking-be, yang menyimpan tiket wawancara dengan status lebih rinci.
- */
+/** Status pengajuan adopsi: lima status mode contoh, tujuh status alur cuking-be. */
 export type ApplicationStatus =
-  | 'Baru'
-  | 'Ditinjau'
-  | 'Diterima'
   | 'Ditolak'
   | 'Dikembalikan'
   | 'Menunggu Konfirmasi WA'
@@ -41,6 +30,10 @@ export interface User {
   is_email_verified: boolean;
   is_simulated: boolean;
   created_at: string;
+  /** Dari /auth/me. Akun yang dibuat lewat Google belum punya kata sandi. */
+  has_password?: boolean;
+  is_google_linked?: boolean;
+  google_email?: string | null;
 }
 
 export type UserDraft = Pick<User, 'full_name' | 'email' | 'role'> & {
@@ -152,6 +145,12 @@ export interface Article {
   status: 'Draf' | 'Terbit';
   meta_title: string | null;
   meta_description: string | null;
+  /** Kata kunci target untuk panel SEO editor. Tidak tampil di halaman publik. */
+  focus_keyword: string | null;
+  /** Maksimal 10 tag, masing-masing maksimal 50 karakter (batas cuking-be). */
+  tags: string[];
+  /** true: artikel bisa dibuka lewat tautan, tapi tidak masuk sitemap dan diberi noindex. */
+  is_noindex: boolean;
   published_at: string | null;
   created_at: string;
   updated_at: string;
@@ -173,6 +172,8 @@ export interface SiteSettings {
   cafe_name: string;
   tagline: string | null;
   hero_image_url: string | null;
+  /** Logo di email OTP dan notifikasi. Situs tetap memakai logo bawaan. */
+  logo_url?: string | null;
   address: string;
   opening_hours: string;
   whatsapp_number: string;
@@ -186,10 +187,7 @@ export interface SiteSettings {
   updated_at: string;
 }
 
-/**
- * Jawaban screening dalam bentuk yang diterima cuking-be
- * (POST /adoptions/preferences). Nama field mengikuti schema BE apa adanya.
- */
+/** Jawaban screening untuk POST /adoptions/preferences. Nama field ikut schema BE. */
 export interface UserPreferencePayload {
   housing_type: 'Rumah tapak' | 'Apartemen' | 'Kontrakan' | 'Kost';
   care_location: ('Indoor' | 'Semi-Outdoor' | 'Outdoor')[];
@@ -230,10 +228,7 @@ export interface PreferenceResult {
   recommendations: Recommendation[];
 }
 
-/**
- * Payload tiket adopsi untuk cuking-be (POST /adoptions/tickets).
- * Wajib memilih cat_id atau recommendation_id.
- */
+/** Payload POST /adoptions/tickets. Pilih cat_id atau recommendation_id. */
 export interface AdoptionApplicationPayload {
   cat_id?: string;
   recommendation_id?: string;
@@ -306,11 +301,28 @@ export interface RiskReason {
   message: string;
 }
 
+export type ChatStatus = 'answered' | 'no_context' | 'out_of_scope';
+
+/** Rujukan jawaban chatbot. `url` hanya diisi untuk alamat di situs ini. */
+export interface ChatSource {
+  id: string;
+  title: string;
+  url: string | null;
+}
+
+export interface ChatReply {
+  status: ChatStatus;
+  answer: string;
+  sources: ChatSource[];
+}
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
   created_at: string;
+  status?: ChatStatus;
+  sources?: ChatSource[];
 }
 
 export interface Paginated<T> {
@@ -474,10 +486,7 @@ export interface TicketUpdate {
   scheduled_interview_time?: string;
 }
 
-/**
- * Urutan status tiket yang diterima cuking-be. Status di luar daftar ini
- * ditolak backend dengan 400, jadi pilihan di panel admin dibatasi di sini.
- */
+/** Urutan status tiket yang diterima cuking-be. Di luar daftar ini ditolak 400. */
 export const TICKET_TRANSITIONS: Partial<Record<ApplicationStatus, ApplicationStatus[]>> = {
   'Menunggu Konfirmasi WA': ['Jadwal Wawancara Disepakati', 'Ditolak', 'Dibatalkan'],
   'Jadwal Wawancara Disepakati': ['Wawancara Selesai', 'Ditolak', 'Dibatalkan'],
@@ -492,8 +501,13 @@ export const TICKET_TRANSITIONS: Partial<Record<ApplicationStatus, ApplicationSt
 export const CANCELLABLE_TICKET: ApplicationStatus[] = [
   'Menunggu Konfirmasi WA',
   'Jadwal Wawancara Disepakati',
-  'Baru',
-  'Ditinjau',
+];
+
+/** Tiket yang masih menunggu tindakan pengelola. Dipakai lencana sidebar dan dashboard. */
+export const ACTIVE_TICKET: ApplicationStatus[] = [
+  'Menunggu Konfirmasi WA',
+  'Jadwal Wawancara Disepakati',
+  'Wawancara Selesai',
 ];
 
 export interface LatestScreening {

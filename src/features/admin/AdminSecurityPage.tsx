@@ -93,7 +93,11 @@ export function AdminSecurityPage() {
 
       {logs.isPending ? <LoadingState label="Memuat log" rows={5} /> : null}
       {logs.isError ? (
-        <ErrorState description="Log gagal dimuat." onRetry={() => void logs.refetch()} />
+        <ErrorState
+          description="Log gagal dimuat."
+          onRetry={() => void logs.refetch()}
+          error={logs.error}
+        />
       ) : null}
       {logs.data && logs.data.length === 0 ? (
         <EmptyState

@@ -2,10 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { ImageIcon } from '@phosphor-icons/react';
 import { Input } from '@/components/ui/Field';
 
-/**
- * Gambar bisa diunggah sebagai berkas atau diisi URL. Kalau ada berkas,
- * berkas yang dipakai dan URL diabaikan.
- */
+/** Kalau ada berkas, berkas dipakai dan URL diabaikan. */
 export function ImageField({
   label,
   url,

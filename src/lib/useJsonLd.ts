@@ -1,10 +1,6 @@
 import { useEffect } from 'react';
 
-/**
- * Data terstruktur schema.org untuk halaman ini. Google membaca JSON-LD yang
- * ditambahkan lewat JavaScript, jadi profil kafe dan artikel bisa tampil
- * lengkap di hasil pencarian tanpa server render.
- */
+/** JSON-LD halaman ini. Google membaca data terstruktur yang disisipkan lewat JavaScript. */
 export function useJsonLd(id: string, data: object | null | undefined) {
   const json = data ? JSON.stringify(data).replace(/</g, '\\u003c') : null;
   useEffect(() => {

@@ -6,7 +6,7 @@ import type {
   Cat,
   CatDraft,
   CatQuery,
-  ChatMessage,
+  ChatReply,
   DashboardSummary,
   KnowledgeDraft,
   LatestScreening,
@@ -38,6 +38,7 @@ import {
   catFromBe,
   feedbackFromBe,
   knowledgeFromBe,
+  chatReplyFromBe,
   menuFromBe,
   promoFromBe,
   recommendationFromBe,
@@ -48,13 +49,7 @@ import {
   userFromBe,
 } from '@/lib/api/adapters';
 
-/**
- * Pemanggilan ke cuking-be.
- *
- * Semua bentuk balasan backend diterjemahkan di `adapters.ts`, jadi komponen
- * memakai tipe domain yang sama dengan mode contoh. Nama field di file ini
- * mengikuti schema BE apa adanya.
- */
+/** Pemanggilan ke cuking-be. Nama field ikut schema BE, bentuk balasan diterjemahkan di adapters.ts. */
 
 type Be = Record<string, unknown>;
 
@@ -62,11 +57,7 @@ type Be = Record<string, unknown>;
 const absoluteUrl = (url: string | null | undefined) =>
   url ? new URL(url, window.location.origin).href : undefined;
 
-/**
- * Kalau ada berkas, isian dikirim sebagai multipart. Larik dan objek dikirim
- * sebagai JSON, dan validator cuking-be sudah mengubah teks "true" atau "3"
- * kembali ke boolean dan angka.
- */
+/** Ada berkas: multipart. Larik dan objek: JSON. Validator BE mengubah "true" dan "3" kembali ke boolean dan angka. */
 function withFiles(body: Be, field: string, files: (File | null | undefined)[]): Be | FormData {
   const picked = files.filter((file): file is File => Boolean(file));
   if (picked.length === 0) return body;
@@ -81,11 +72,7 @@ function withFiles(body: Be, field: string, files: (File | null | undefined)[]):
 
 const listOf = (payload: ApiEnvelope<Be[]>): Be[] => payload.data ?? [];
 
-/**
- * Ambil semua halaman sebuah daftar. cuking-be membatasi 100 baris per
- * permintaan, jadi daftar admin dan hitungan dashboard tidak boleh berhenti
- * di halaman pertama.
- */
+/** Ambil semua halaman; cuking-be membatasi 100 baris per permintaan. */
 async function listAll(
   path: string,
   query: Record<string, string | number | undefined> = {},
@@ -170,6 +157,20 @@ export const liveApi = {
         body: { old_password: oldPassword, new_password: newPassword },
       });
     },
+    /** Untuk akun Google yang belum punya kata sandi. */
+    async setPassword(newPassword: string) {
+      await request<null>('/auth/set-password', {
+        method: 'POST',
+        body: { new_password: newPassword },
+      });
+    },
+    async linkGoogle(idToken: string) {
+      const payload = await request<Be>('/auth/google/link', {
+        method: 'POST',
+        body: { id_token: idToken },
+      });
+      return userFromBe(payload.data as Be);
+    },
     async uploadAvatar(file: File) {
       const body = new FormData();
       body.append('avatar', file);
@@ -200,6 +201,12 @@ export const liveApi = {
       const payload = await request<Be>('/site-settings/hero-images', { method: 'PUT', body });
       return siteFromBe(payload.data as Be);
     },
+    async uploadLogo(file: File) {
+      const body = new FormData();
+      body.append('logo', file);
+      const payload = await request<Be>('/site-settings/logo', { method: 'PUT', body });
+      return siteFromBe(payload.data as Be);
+    },
   },
 
   cats: {
@@ -218,9 +225,7 @@ export const liveApi = {
         });
         return paginated<Cat>(payload, catFromBe);
       }
-      // cuking-be selalu mengurutkan berdasarkan kode kucing. Mengurutkan satu
-      // halaman saja akan salah, jadi semua hasil filter diambil, diurutkan,
-      // lalu dipotong per halaman di sini.
+      // cuking-be mengurutkan per kode kucing, jadi urutkan semua hasil lalu potong per halaman.
       const items = (await listAll('/cats', filters)).map(catFromBe);
       if (query.sort === 'nama') items.sort((a, b) => a.name.localeCompare(b.name, 'id'));
       else items.sort((a, b) => b.created_at.localeCompare(a.created_at));
@@ -329,7 +334,10 @@ export const liveApi = {
 
   articles: {
     async list() {
-      return (await listAll('/articles')).map(articleFromBe);
+      // Token admin membuat /articles ikut mengirim draf; daftar publik hanya yang terbit.
+      return (await listAll('/articles'))
+        .map(articleFromBe)
+        .filter((article) => article.status === 'Terbit');
     },
     async listAll() {
       return (await listAll('/articles')).map(articleFromBe);
@@ -375,6 +383,20 @@ export const liveApi = {
     async remove(id: string) {
       await request<null>(`/articles/${id}`, { method: 'DELETE' });
       return { ok: true };
+    },
+    /** Gambar di tengah isi artikel. Tidak mengubah image_urls (sampul). */
+    async uploadContentImage(file: File) {
+      const form = new FormData();
+      form.append('image', file);
+      const payload = await request<Be>('/articles/content-images', {
+        method: 'POST',
+        body: form,
+      });
+      const data = (payload.data ?? {}) as Be;
+      const first = Array.isArray(data.images) ? (data.images[0] as Be | undefined) : undefined;
+      const url = (typeof data.url === 'string' && data.url) || (first && String(first.url));
+      if (!url) throw new Error('Alamat gambar tidak ada di balasan server.');
+      return { url };
     },
   },
 
@@ -493,9 +515,9 @@ export const liveApi = {
   },
 
   chat: {
-    async ask(_message: string, _history: ChatMessage[]): Promise<{ answer: string }> {
-      // Belum ada endpoint chat di cuking-be. Panel chat disembunyikan saat live.
-      throw new Error('Chat belum tersedia di mode data asli.');
+    async ask(message: string): Promise<ChatReply> {
+      const payload = await request<Be>('/chatbot/chat', { method: 'POST', body: { message } });
+      return chatReplyFromBe(payload.data as Be);
     },
   },
 
@@ -649,10 +671,7 @@ const catStatusToBe = (status: Cat['status']) => {
 const tagged = (draft: CatDraft, tag: string) =>
   draft.personality_tags ? (draft.personality_tags.includes(tag) ? 'Ya' : 'Tidak') : undefined;
 
-/**
- * Form admin memakai umur dalam bulan dan catatan kesehatan. Backend memakai
- * tahun lahir dan care_needs, jadi nilainya diturunkan di sini.
- */
+/** Form admin memakai umur bulan dan catatan kesehatan; BE memakai tahun lahir dan care_needs. */
 function catDraftToBe(draft: CatDraft, partial = false): Be {
   const body: Be = {
     name: draft.name,
