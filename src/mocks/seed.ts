@@ -19,6 +19,8 @@ import { localDate } from '@/lib/format';
 
 const now = new Date('2026-11-20T09:00:00+07:00');
 const iso = (daysAgo = 0) => new Date(now.getTime() - daysAgo * 24 * 60 * 60 * 1000).toISOString();
+/** Tanggal YYYY-MM-DD beberapa hari ke depan, untuk jadwal wawancara contoh. */
+const day = (daysAhead: number) => iso(-daysAhead).slice(0, 10);
 
 export const shelterSeed: Shelter = {
   id: 'shl-01',
@@ -64,6 +66,7 @@ const photo = (catId: string, url: string): CatPhoto => ({
 export const catSeed: Cat[] = [
   {
     id: 'cat-tuna',
+    cat_code: 'BK001',
     shelter_id: null,
     name: 'Tuna',
     age_display: 'Dewasa',
@@ -88,6 +91,7 @@ export const catSeed: Cat[] = [
   },
   {
     id: 'cat-loki',
+    cat_code: 'BK002',
     shelter_id: 'shl-01',
     name: 'Loki',
     age_display: 'Dewasa',
@@ -111,6 +115,7 @@ export const catSeed: Cat[] = [
   },
   {
     id: 'cat-boncil',
+    cat_code: 'BK003',
     shelter_id: 'shl-01',
     name: 'Boncil',
     age_display: 'Kitten',
@@ -134,6 +139,7 @@ export const catSeed: Cat[] = [
   },
   {
     id: 'cat-merry',
+    cat_code: 'BK004',
     shelter_id: 'shl-01',
     name: 'Merry',
     age_display: 'Dewasa',
@@ -144,7 +150,7 @@ export const catSeed: Cat[] = [
       'Merry diselamatkan dari peternakan kucing yang tidak bertanggung jawab. Sejak kecil dia dikurung di kandang untuk dijadikan indukan, sampai akhirnya diselamatkan seorang cat lover dan mendapat tempat tinggal yang nyaman. Merry lebih suka menyendiri, pemalu, tapi sangat manis dan penyayang. Dia suka disikat dan mendengkur saat dibelai.',
     personality_tags: ['Soliter', 'Manja', 'Pemalu'],
     health_notes: 'Sudah vaksin dan steril. Butuh tempat tenang tanpa terlalu banyak kucing lain.',
-    status: 'Tersedia',
+    status: 'Dalam proses',
     is_vaccinated: true,
     is_sterilized: true,
     is_hypoallergenic: false,
@@ -157,6 +163,7 @@ export const catSeed: Cat[] = [
   },
   {
     id: 'cat-dusty',
+    cat_code: 'BK005',
     shelter_id: 'shl-01',
     name: 'Dusty',
     age_display: 'Kitten',
@@ -181,6 +188,7 @@ export const catSeed: Cat[] = [
   },
   {
     id: 'cat-maya',
+    cat_code: 'BK006',
     shelter_id: null,
     name: 'Maya',
     age_display: 'Dewasa',
@@ -204,6 +212,7 @@ export const catSeed: Cat[] = [
   },
   {
     id: 'cat-micah',
+    cat_code: 'BK007',
     shelter_id: 'shl-01',
     name: 'Micah',
     age_display: 'Kitten',
@@ -227,6 +236,7 @@ export const catSeed: Cat[] = [
   },
   {
     id: 'cat-petsy',
+    cat_code: 'BK008',
     shelter_id: null,
     name: 'Petsy',
     age_display: 'Dewasa',
@@ -331,6 +341,9 @@ export const articleSeed: Article[] = [
     meta_title: 'Lima hal yang perlu disiapkan sebelum mengadopsi kucing',
     meta_description:
       'Izin rumah, biaya rutin, waktu, sterilisasi, dan masa adaptasi. Lima hal yang ditanyakan pengelola sebelum pengajuan adopsi diproses.',
+    focus_keyword: 'persiapan adopsi kucing',
+    tags: ['adopsi kucing', 'persiapan'],
+    is_noindex: false,
     published_at: iso(18),
     created_at: iso(20),
     updated_at: iso(18),
@@ -349,6 +362,9 @@ export const articleSeed: Article[] = [
     meta_title: 'Mengapa kucing rescue sering pemalu, dan cara mendekatinya',
     meta_description:
       'Riwayat jalanan dan kandang membuat kucing rescue lebih hati-hati. Ini cara mendekati kucing pemalu tanpa membuatnya mundur.',
+    focus_keyword: 'kucing pemalu',
+    tags: ['kucing rescue', 'perilaku kucing'],
+    is_noindex: false,
     published_at: iso(9),
     created_at: iso(11),
     updated_at: iso(9),
@@ -366,6 +382,9 @@ export const articleSeed: Article[] = [
     meta_title: 'Menu favorit di Bilik Kucing, dari kopi sampai dessert',
     meta_description:
       'Gula Aren, Caramel Macchiato, Mac n Cheese, Spaghetti Carbonara, dan Churros. Menu yang paling sering dipesan di Bilik Kucing.',
+    focus_keyword: null,
+    tags: ['menu'],
+    is_noindex: false,
     published_at: iso(3),
     created_at: iso(5),
     updated_at: iso(3),
@@ -381,6 +400,9 @@ export const articleSeed: Article[] = [
     status: 'Draf',
     meta_title: null,
     meta_description: null,
+    focus_keyword: null,
+    tags: [],
+    is_noindex: false,
     published_at: null,
     created_at: iso(1),
     updated_at: iso(1),
@@ -429,7 +451,18 @@ export const applicationSeed: AdoptionApplication[] = [
       'Sudah pernah merawat kitten. Siap menyediakan satu kamar untuk masa adaptasi.',
     is_consent_agreed: true,
     ai_match_score: 88.4,
-    status: 'Baru',
+    status: 'Menunggu Konfirmasi WA',
+    ticket_code: 'ADP-2026-BNC01',
+    occupation: 'Karyawan Swasta',
+    adoption_reason:
+      'Sudah pernah merawat kitten. Siap menyediakan satu kamar untuk masa adaptasi.',
+    financial_readiness: 'Ya',
+    existing_cats_sterilized: 'Tidak punya',
+    readiness_level: 'Sangat siap',
+    proposed_interview_date: day(3),
+    proposed_interview_time: '14:00',
+    risk_level: 'Aman',
+    source: 'live',
     return_reason: null,
     admin_notes: null,
     reviewed_at: null,
@@ -439,7 +472,7 @@ export const applicationSeed: AdoptionApplication[] = [
   },
   {
     id: 'app-02',
-    user_id: 'usr-adopter',
+    user_id: 'usr-pemohon-lain',
     cat_id: 'cat-merry',
     cat_name: 'Merry',
     preference_id: null,
@@ -450,7 +483,19 @@ export const applicationSeed: AdoptionApplication[] = [
     question_4_answer: 'Tinggal sendiri dan bekerja dari rumah.',
     is_consent_agreed: true,
     ai_match_score: 71.2,
-    status: 'Ditinjau',
+    status: 'Jadwal Wawancara Disepakati',
+    ticket_code: 'ADP-2026-MRY02',
+    occupation: 'Wiraswasta / Pengusaha / Pemilik Usaha',
+    adoption_reason: 'Teman keluarga',
+    financial_readiness: 'Ya',
+    existing_cats_sterilized: 'Sudah',
+    readiness_level: 'Jangka dekat',
+    proposed_interview_date: day(2),
+    proposed_interview_time: '10:00',
+    scheduled_interview_date: day(2),
+    scheduled_interview_time: '10:00',
+    risk_level: 'Perlu Konfirmasi',
+    source: 'live',
     return_reason: null,
     admin_notes: 'Minta foto ruangan sebelum keputusan.',
     reviewed_at: iso(1),

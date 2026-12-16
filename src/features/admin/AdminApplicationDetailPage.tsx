@@ -13,7 +13,7 @@ import {
   WarningIcon,
 } from '@phosphor-icons/react';
 import type { Icon } from '@phosphor-icons/react';
-import { api, isMockMode } from '@/lib/api';
+import { api } from '@/lib/api';
 import { PageHeader, Panel } from '@/features/admin/AdminUI';
 import { useToast } from '@/components/ui/Toast';
 import { StatusTag } from '@/components/ui/StatusTag';
@@ -25,20 +25,10 @@ import { hariTanggal, jamSingkat, nomorLokal, tanggal, waLink } from '@/lib/form
 import { TICKET_TRANSITIONS } from '@/types/domain';
 import type { AdoptionApplication, ApplicationStatus, ScreeningSummary } from '@/types/domain';
 
-const mockStatuses: ApplicationStatus[] = [
-  'Baru',
-  'Ditinjau',
-  'Diterima',
-  'Ditolak',
-  'Dikembalikan',
-];
-
 function StatusForm({ row }: { row: AdoptionApplication }) {
   const toast = useToast();
   const queryClient = useQueryClient();
-  const next = isMockMode
-    ? mockStatuses.filter((item) => item !== row.status)
-    : (TICKET_TRANSITIONS[row.status] ?? []);
+  const next = TICKET_TRANSITIONS[row.status] ?? [];
   const [status, setStatus] = useState<ApplicationStatus>(row.status);
   const [notes, setNotes] = useState(row.admin_notes ?? '');
   const [reason, setReason] = useState(row.return_reason ?? '');
@@ -259,60 +249,44 @@ export function AdminApplicationDetailPage() {
       <ErrorState
         description="Pengajuan tidak bisa dimuat."
         onRetry={() => void application.refetch()}
+        error={application.error}
       />
     );
   }
 
   const row = application.data;
-  const live = row.source === 'live';
-  const facts = live
-    ? [
-        ['WhatsApp', nomorLokal(row.whatsapp_number)],
-        ['Kota atau alamat', row.city_or_address],
-        ['Pekerjaan', row.occupation ?? '-'],
-        ['Siap biaya perawatan', row.financial_readiness ?? '-'],
-        ['Kucing lain sudah steril', row.existing_cats_sterilized ?? '-'],
-        ['Kesiapan', row.readiness_level ?? '-'],
-        [
-          'Usulan jadwal wawancara',
-          row.proposed_interview_date
-            ? `${hariTanggal(row.proposed_interview_date)}, ${jamSingkat((row.proposed_interview_time ?? '').slice(0, 5))}`.replace(
-                /, $/,
-                '',
-              )
-            : '-',
-        ],
-        [
-          'Jadwal disepakati',
-          row.scheduled_interview_date
-            ? `${hariTanggal(row.scheduled_interview_date)}, ${jamSingkat((row.scheduled_interview_time ?? '').slice(0, 5))}`.replace(
-                /, $/,
-                '',
-              )
-            : '-',
-        ],
-        [
-          'Skor screening',
-          row.ai_match_score === null
-            ? 'Tidak mengisi'
-            : `${Math.round(row.ai_match_score)} dari 100`,
-        ],
-        ['Kode tiket', row.ticket_code ?? '-'],
-        ...(row.return_reason ? [['Alasan dikembalikan', row.return_reason]] : []),
-      ]
-    : [
-        ['WhatsApp', nomorLokal(row.whatsapp_number)],
-        ['Kota atau alamat', row.city_or_address],
-        ['Rencana tempat tinggal', row.question_3_answer],
-        [
-          'Skor screening',
-          row.ai_match_score === null
-            ? 'Tidak mengisi'
-            : `${Math.round(row.ai_match_score)} dari 100`,
-        ],
-        ['Persetujuan data', row.is_consent_agreed ? 'Setuju' : 'Belum setuju'],
-        ['Jenis data', row.is_simulated ? 'Simulasi' : 'Asli'],
-      ];
+  const facts = [
+    ['WhatsApp', nomorLokal(row.whatsapp_number)],
+    ['Kota atau alamat', row.city_or_address],
+    ['Pekerjaan', row.occupation ?? '-'],
+    ['Siap biaya perawatan', row.financial_readiness ?? '-'],
+    ['Kucing lain sudah steril', row.existing_cats_sterilized ?? '-'],
+    ['Kesiapan', row.readiness_level ?? '-'],
+    [
+      'Usulan jadwal wawancara',
+      row.proposed_interview_date
+        ? `${hariTanggal(row.proposed_interview_date)}, ${jamSingkat((row.proposed_interview_time ?? '').slice(0, 5))}`.replace(
+            /, $/,
+            '',
+          )
+        : '-',
+    ],
+    [
+      'Jadwal disepakati',
+      row.scheduled_interview_date
+        ? `${hariTanggal(row.scheduled_interview_date)}, ${jamSingkat((row.scheduled_interview_time ?? '').slice(0, 5))}`.replace(
+            /, $/,
+            '',
+          )
+        : '-',
+    ],
+    [
+      'Skor screening',
+      row.ai_match_score === null ? 'Tidak mengisi' : `${Math.round(row.ai_match_score)} dari 100`,
+    ],
+    ['Kode tiket', row.ticket_code ?? '-'],
+    ...(row.return_reason ? [['Alasan dikembalikan', row.return_reason]] : []),
+  ];
 
   return (
     <div>
@@ -329,8 +303,8 @@ export function AdminApplicationDetailPage() {
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <Panel>
           <StatusTag status={row.status} />
-          {live && row.risk_level ? <RiskPanel row={row} /> : null}
-          {live ? <ScreeningAnswers screening={row.screening ?? null} /> : null}
+          {row.risk_level ? <RiskPanel row={row} /> : null}
+          <ScreeningAnswers screening={row.screening ?? null} />
           <dl className="mt-5 grid gap-x-8 gap-y-4 text-[15px] sm:grid-cols-2">
             {facts.map(([label, value]) => (
               <div key={label}>
@@ -339,11 +313,11 @@ export function AdminApplicationDetailPage() {
               </div>
             ))}
           </dl>
-          <h2 className="mt-7 text-xl">{live ? 'Alasan adopsi' : 'Rutinitas dan pengalaman'}</h2>
+          <h2 className="mt-7 text-xl">Alasan adopsi</h2>
           <p className="mt-2 max-w-2xl leading-relaxed text-body">
-            {(live ? row.adoption_reason : row.question_4_answer) ?? 'Tidak diisi.'}
+            {row.adoption_reason ?? 'Tidak diisi.'}
           </p>
-          {live && row.admin_notes ? (
+          {row.admin_notes ? (
             <>
               <h2 className="mt-6 text-xl">Catatan pengelola</h2>
               <p className="mt-2 max-w-2xl leading-relaxed text-body">{row.admin_notes}</p>

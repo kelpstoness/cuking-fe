@@ -26,6 +26,7 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { useNoIndex } from '@/lib/usePageMeta';
 import { initials } from '@/lib/format';
 import { cn } from '@/lib/cn';
+import { ACTIVE_TICKET } from '@/types/domain';
 
 interface Item {
   to: string;
@@ -69,8 +70,7 @@ function AdminNav({ label }: { label: string }) {
     queryKey: ['applications', 'semua'],
     queryFn: () => api.applications.list('semua'),
   });
-  const waiting =
-    data?.filter((row) => row.status === 'Baru' || row.status === 'Ditinjau').length ?? 0;
+  const waiting = data?.filter((row) => ACTIVE_TICKET.includes(row.status)).length ?? 0;
 
   return (
     <nav className="flex flex-col gap-5" aria-label={label}>

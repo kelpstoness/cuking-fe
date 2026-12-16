@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   BookOpenTextIcon,
   FirstAidKitIcon,
@@ -7,7 +7,7 @@ import {
   SyringeIcon,
 } from '@phosphor-icons/react';
 import type { Icon } from '@phosphor-icons/react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useCat, useCats } from '@/features/cats/useCats';
 import { CatCard } from '@/features/cats/CatCard';
 import { ScoreMeter } from '@/features/cats/ScoreMeter';
@@ -22,10 +22,24 @@ import { usePageMeta } from '@/lib/usePageMeta';
 import { useJsonLd } from '@/lib/useJsonLd';
 import { breadcrumbSchema } from '@/lib/structuredData';
 import { cn } from '@/lib/cn';
+import { catKeyFromParam, catPath } from '@/lib/catPath';
 
 export function CatDetailPage() {
   const { catId } = useParams();
-  const cat = useCat(catId);
+  const cat = useCat(catId ? catKeyFromParam(catId) : undefined);
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  // URL lama (UUID) atau nama yang sudah berganti diganti ke alamat terbaru tanpa menambah riwayat.
+  const canonicalPath = cat.data && !cat.isPlaceholderData ? catPath(cat.data) : null;
+  useEffect(() => {
+    if (canonicalPath && location.pathname !== canonicalPath) {
+      navigate(
+        { pathname: canonicalPath, search: location.search, hash: location.hash },
+        { replace: true },
+      );
+    }
+  }, [canonicalPath, location.pathname, location.search, location.hash, navigate]);
   const [photoIndex, setPhotoIndex] = useState(0);
   const { data: settings } = useSiteSettings();
   const others = useCats({ status: 'Tersedia', per_page: 4, sort: 'terbaru' });
@@ -39,7 +53,7 @@ export function CatDetailPage() {
     cat.data
       ? `${cat.data.name}, ${cat.data.gender.toLowerCase()} ${cat.data.age_display}, status ${cat.data.status.toLowerCase()} di Bilik Kucing, kafe kucing di Kukusan, Beji, Depok. Baca cerita dan kondisi kesehatannya.`
       : undefined,
-    { image: cat.data ? (primaryPhoto(cat.data) ?? null) : null },
+    { image: cat.data ? (primaryPhoto(cat.data) ?? null) : null, index: !cat.isError },
   );
   useJsonLd(
     'remah',
@@ -47,7 +61,7 @@ export function CatDetailPage() {
       ? breadcrumbSchema([
           { name: 'Beranda', path: '/' },
           { name: 'Kucing', path: '/kucing' },
-          { name: cat.data.name, path: `/kucing/${cat.data.id}` },
+          { name: cat.data.name, path: catPath(cat.data) },
         ])
       : null,
   );
@@ -68,6 +82,7 @@ export function CatDetailPage() {
           title="Profil kucing tidak ditemukan"
           description="Kucing ini mungkin sudah dihapus atau alamatnya salah ketik."
           onRetry={() => void cat.refetch()}
+          error={cat.error}
         />
         <div className="mt-5 text-center">
           <BackLink to="/kucing">Galeri kucing</BackLink>

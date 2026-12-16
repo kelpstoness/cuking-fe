@@ -3,6 +3,7 @@
  * Kalau API gagal, sitemap statis dari public/ tetap dipakai.
  */
 import { writeFile } from 'node:fs/promises';
+import { catPath } from './catPath.mjs';
 
 const api = process.env.SITEMAP_API_URL?.replace(/\/$/, '');
 const site = (process.env.VITE_SITE_URL ?? 'https://bilikkucing.com').replace(/\/$/, '');
@@ -33,9 +34,10 @@ try {
       loc: path,
       lastmod: today,
     })),
-    ...cats.map((cat) => ({ loc: `/kucing/${cat.id}`, lastmod: day(cat.updated_at) })),
+    ...cats.map((cat) => ({ loc: catPath(cat), lastmod: day(cat.updated_at) })),
     ...articles
-      .filter((article) => article.status !== 'Draft' && article.slug)
+      // Artikel bertanda noindex tetap bisa dibuka lewat tautan, tapi tidak diajukan ke mesin pencari.
+      .filter((article) => article.status !== 'Draft' && article.slug && !article.is_noindex)
       .map((article) => ({ loc: `/artikel/${article.slug}`, lastmod: day(article.updated_at) })),
   ];
   const xml = `<?xml version="1.0" encoding="UTF-8"?>

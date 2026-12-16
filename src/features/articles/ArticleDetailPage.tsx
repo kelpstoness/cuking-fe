@@ -20,7 +20,11 @@ export function ArticleDetailPage() {
   usePageMeta(
     article.data?.meta_title ?? article.data?.title ?? 'Artikel',
     article.data?.meta_description ?? article.data?.excerpt ?? undefined,
-    { image: article.data?.cover_image_url, type: 'article' },
+    {
+      image: article.data?.cover_image_url,
+      type: 'article',
+      index: !article.isError && !article.data?.is_noindex,
+    },
   );
   useJsonLd('artikel', article.data ? articleSchema(article.data) : null);
   useJsonLd(
@@ -60,6 +64,7 @@ export function ArticleDetailPage() {
           title="Artikel tidak ditemukan"
           description="Alamatnya mungkin salah, atau artikelnya sudah ditarik."
           onRetry={() => void article.refetch()}
+          error={article.error}
         />
         <div className="mt-5 text-center">
           <BackLink to="/artikel">Semua artikel</BackLink>
@@ -77,6 +82,20 @@ export function ArticleDetailPage() {
         <BackLink to="/artikel">Semua artikel</BackLink>
         <h1 className="mt-4 text-4xl leading-[1.08] text-ink sm:text-5xl">{data.title}</h1>
         <p className="mt-4 text-[15px] text-mute">{tanggal(data.published_at)}</p>
+        {data.tags.length > 0 ? (
+          <ul aria-label="Topik artikel" className="mt-3 flex flex-wrap gap-2">
+            {data.tags.map((tag) => (
+              <li key={tag}>
+                <Link
+                  to={`/artikel?tag=${encodeURIComponent(tag)}`}
+                  className="inline-flex min-h-9 items-center rounded-control bg-cream px-3 text-sm font-medium text-ink underline-offset-4 hover:underline"
+                >
+                  {tag}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : null}
 
         {data.cover_image_url ? (
           <img
@@ -89,7 +108,7 @@ export function ArticleDetailPage() {
           />
         ) : null}
 
-        <div className="mt-8 grid max-w-[65ch] gap-5 text-lg leading-[1.75] text-body">
+        <div className="mt-8 flow-root max-w-[65ch] space-y-5 text-lg leading-[1.75] text-body">
           {data.excerpt ? (
             <p className="text-xl leading-relaxed font-medium text-ink">{data.excerpt}</p>
           ) : null}

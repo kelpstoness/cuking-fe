@@ -39,7 +39,11 @@ export function AdminArticlesPage() {
 
       {articles.isPending ? <LoadingState label="Memuat artikel" rows={4} /> : null}
       {articles.isError ? (
-        <ErrorState description="Artikel gagal dimuat." onRetry={() => void articles.refetch()} />
+        <ErrorState
+          description="Artikel gagal dimuat."
+          onRetry={() => void articles.refetch()}
+          error={articles.error}
+        />
       ) : null}
       {articles.data && articles.data.length === 0 ? (
         <EmptyState

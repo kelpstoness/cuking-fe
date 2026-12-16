@@ -2,6 +2,7 @@ import { Outlet } from 'react-router-dom';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { ServerNotice } from '@/components/layout/ServerNotice';
+import { ChatWidget } from '@/features/chat/ChatWidget';
 
 export function PublicLayout() {
   return (
@@ -18,6 +19,7 @@ export function PublicLayout() {
         <Outlet />
       </main>
       <SiteFooter />
+      <ChatWidget />
     </div>
   );
 }

@@ -9,9 +9,6 @@ export type AgeCategory = 'Kitten' | 'Remaja' | 'Dewasa' | 'Senior';
 
 /** Status pengajuan adopsi: lima status mode contoh, tujuh status alur cuking-be. */
 export type ApplicationStatus =
-  | 'Baru'
-  | 'Ditinjau'
-  | 'Diterima'
   | 'Ditolak'
   | 'Dikembalikan'
   | 'Menunggu Konfirmasi WA'
@@ -33,6 +30,10 @@ export interface User {
   is_email_verified: boolean;
   is_simulated: boolean;
   created_at: string;
+  /** Dari /auth/me. Akun yang dibuat lewat Google belum punya kata sandi. */
+  has_password?: boolean;
+  is_google_linked?: boolean;
+  google_email?: string | null;
 }
 
 export type UserDraft = Pick<User, 'full_name' | 'email' | 'role'> & {
@@ -144,6 +145,12 @@ export interface Article {
   status: 'Draf' | 'Terbit';
   meta_title: string | null;
   meta_description: string | null;
+  /** Kata kunci target untuk panel SEO editor. Tidak tampil di halaman publik. */
+  focus_keyword: string | null;
+  /** Maksimal 10 tag, masing-masing maksimal 50 karakter (batas cuking-be). */
+  tags: string[];
+  /** true: artikel bisa dibuka lewat tautan, tapi tidak masuk sitemap dan diberi noindex. */
+  is_noindex: boolean;
   published_at: string | null;
   created_at: string;
   updated_at: string;
@@ -165,6 +172,8 @@ export interface SiteSettings {
   cafe_name: string;
   tagline: string | null;
   hero_image_url: string | null;
+  /** Logo di email OTP dan notifikasi. Situs tetap memakai logo bawaan. */
+  logo_url?: string | null;
   address: string;
   opening_hours: string;
   whatsapp_number: string;
@@ -292,11 +301,28 @@ export interface RiskReason {
   message: string;
 }
 
+export type ChatStatus = 'answered' | 'no_context' | 'out_of_scope';
+
+/** Rujukan jawaban chatbot. `url` hanya diisi untuk alamat di situs ini. */
+export interface ChatSource {
+  id: string;
+  title: string;
+  url: string | null;
+}
+
+export interface ChatReply {
+  status: ChatStatus;
+  answer: string;
+  sources: ChatSource[];
+}
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
   created_at: string;
+  status?: ChatStatus;
+  sources?: ChatSource[];
 }
 
 export interface Paginated<T> {
@@ -475,8 +501,13 @@ export const TICKET_TRANSITIONS: Partial<Record<ApplicationStatus, ApplicationSt
 export const CANCELLABLE_TICKET: ApplicationStatus[] = [
   'Menunggu Konfirmasi WA',
   'Jadwal Wawancara Disepakati',
-  'Baru',
-  'Ditinjau',
+];
+
+/** Tiket yang masih menunggu tindakan pengelola. Dipakai lencana sidebar dan dashboard. */
+export const ACTIVE_TICKET: ApplicationStatus[] = [
+  'Menunggu Konfirmasi WA',
+  'Jadwal Wawancara Disepakati',
+  'Wawancara Selesai',
 ];
 
 export interface LatestScreening {
