@@ -172,8 +172,8 @@ export async function request<T>(
 const CHAT_URL =
   (import.meta.env.VITE_CHAT_PATH as string | undefined) || `${BASE_URL}/chatbot/chat`;
 
-/** cuking-ai sendiri berhenti di 12 detik. Ini batas kalau proxy di depannya tidak menjawab. */
-const CHAT_TIMEOUT_MS = 25_000;
+/** cuking-ai sendiri berhenti di 30 detik. Ini batas kalau proxy di depannya tidak menjawab. */
+const CHAT_TIMEOUT_MS = 40_000;
 
 function chatErrorCode(status: number, code: string | null): string {
   if (status === 429 || code === 'CHATBOT_RATE_LIMITED') return 'CHATBOT_RATE_LIMITED';
