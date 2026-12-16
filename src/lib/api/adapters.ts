@@ -327,6 +327,29 @@ function internalPath(value: unknown): string | null {
   return path.startsWith('/') && !path.startsWith('//') ? path : null;
 }
 
+/**
+ * cuking-ai mengirim sumber tanpa url, hanya id berbentuk `{tabel}:{uuid}` dari
+ * cuking-be (lihat rag.repository.js). Tabel yang punya halaman publik dipetakan ke
+ * halamannya. Shelter dan basis pengetahuan tidak punya halaman, jadi tetap teks.
+ */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function pathFromSourceId(id: string): string | null {
+  const [table, key = ''] = id.split(':', 2);
+  switch (table) {
+    case 'site_settings':
+      return '/tentang';
+    case 'menus':
+    case 'promos':
+      return '/menu';
+    case 'articles':
+      // Halaman artikel menerima id dan mengalihkan ke alamat slug.
+      return UUID.test(key) ? `/artikel/${key}` : '/artikel';
+    default:
+      return null;
+  }
+}
+
 export function chatReplyFromBe(row: Be): ChatReply {
   const status = CHAT_STATUSES.find((value) => value === row.status) ?? 'no_context';
   const sources: ChatSource[] =
@@ -335,7 +358,7 @@ export function chatReplyFromBe(row: Be): ChatReply {
           .map((source) => ({
             id: str(source.id),
             title: str(source.title),
-            url: internalPath(source.url),
+            url: internalPath(source.url) ?? pathFromSourceId(str(source.id)),
           }))
           .filter((source) => source.title)
       : [];
