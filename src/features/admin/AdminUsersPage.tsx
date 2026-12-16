@@ -172,7 +172,11 @@ export function AdminUsersPage() {
 
       {users.isPending ? <LoadingState label="Memuat pengguna" rows={4} /> : null}
       {users.isError ? (
-        <ErrorState description="Pengguna gagal dimuat." onRetry={() => void users.refetch()} />
+        <ErrorState
+          description="Pengguna gagal dimuat."
+          onRetry={() => void users.refetch()}
+          error={users.error}
+        />
       ) : null}
       {users.data ? (
         <>

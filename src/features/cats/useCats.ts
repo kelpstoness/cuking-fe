@@ -25,7 +25,9 @@ export function useCat(id: string | undefined) {
     // Profil tampil dari data kartu dulu, jadi transisi tidak terputus layar memuat.
     placeholderData: () => {
       for (const [, list] of queryClient.getQueriesData<Paginated<Cat>>({ queryKey: ['cats'] })) {
-        const found = list?.items.find((item) => item.id === id);
+        const found = list?.items.find(
+          (item) => item.id === id || (Boolean(id) && item.cat_code?.toUpperCase() === id),
+        );
         if (found) return found;
       }
       return undefined;

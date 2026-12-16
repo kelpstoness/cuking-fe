@@ -231,7 +231,11 @@ export function AdminSheltersPage() {
 
       {shelters.isPending ? <LoadingState label="Memuat shelter" /> : null}
       {shelters.isError ? (
-        <ErrorState description="Shelter gagal dimuat." onRetry={() => void shelters.refetch()} />
+        <ErrorState
+          description="Shelter gagal dimuat."
+          onRetry={() => void shelters.refetch()}
+          error={shelters.error}
+        />
       ) : null}
       {shelters.data && rows.length === 0 ? (
         <EmptyState

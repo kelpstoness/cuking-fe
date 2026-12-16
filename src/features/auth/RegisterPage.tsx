@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -8,6 +8,8 @@ import { GoogleButton } from '@/features/auth/GoogleButton';
 import { AuthCard } from '@/features/auth/AuthCard';
 import { authLink } from '@/features/auth/styles';
 import { ApiError } from '@/types/api';
+import { errorCode, withReportCode } from '@/lib/api/errorCodes';
+import { useAuth } from '@/features/auth/AuthContext';
 import { usePageMeta } from '@/lib/usePageMeta';
 import { Button } from '@/components/ui/Button';
 import { FormError, Input } from '@/components/ui/Field';
@@ -27,6 +29,7 @@ const schema = z
 type FormValues = z.infer<typeof schema>;
 
 export function RegisterPage() {
+  const { user: signedIn } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [error, setError] = useState<string | null>(null);
@@ -56,12 +59,14 @@ export function RegisterPage() {
       navigate(`/verifikasi-email?${next.toString()}`);
     } catch (cause) {
       setError(
-        cause instanceof ApiError && cause.status === 409
+        errorCode(cause) === 'EMAIL_TAKEN' || (cause instanceof ApiError && cause.status === 409)
           ? 'Email ini sudah terdaftar. Coba masuk.'
-          : 'Pendaftaran gagal. Coba lagi sebentar lagi.',
+          : withReportCode('Pendaftaran gagal. Coba lagi sebentar lagi.', cause),
       );
     }
   };
+
+  if (signedIn) return <Navigate to={signedIn.role === 'admin' ? '/admin' : '/akun'} replace />;
 
   return (
     <AuthCard

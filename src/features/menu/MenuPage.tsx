@@ -97,6 +97,7 @@ export function MenuPage() {
               title="Menu gagal dimuat"
               description="Cek koneksi internetmu, lalu coba lagi."
               onRetry={() => void menus.refetch()}
+              error={menus.error}
             />
           ) : null}
           {menus.data && rows.length === 0 ? (

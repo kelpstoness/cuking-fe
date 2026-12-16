@@ -1,5 +1,11 @@
 import { Link } from 'react-router-dom';
-import { ArrowRightIcon, CaretDownIcon } from '@phosphor-icons/react';
+import {
+  ArrowRightIcon,
+  CaretDownIcon,
+  CatIcon,
+  ChatsCircleIcon,
+  CoffeeIcon,
+} from '@phosphor-icons/react';
 import { RevealSection } from '@/components/ui/Reveal';
 import { CatCard } from '@/features/cats/CatCard';
 import { useArticles } from '@/features/articles/useArticles';
@@ -54,28 +60,61 @@ export function MeetTheCats({ cats }: { cats: Cat[] }) {
   );
 }
 
+const storyPoints = [
+  {
+    icon: CoffeeIcon,
+    text: 'Ada yang datang untuk kopi dan waffle. Ada yang datang karena sedang mencari kucing untuk dibawa pulang. Di Bilik Kucing, keduanya duduk di ruangan yang sama.',
+  },
+  {
+    icon: CatIcon,
+    text: 'Kucing di sini tidak semuanya sama statusnya. Penghuni tetap tinggal di kafe dan boleh diajak main. Yang lain sedang menunggu rumah, dan cerita serta kondisi kesehatannya bisa kamu baca dulu di galeri sebelum bertemu langsung.',
+  },
+  {
+    icon: ChatsCircleIcon,
+    text: 'Adopsi di sini tidak lewat tombol beli. Kamu mengirim pengajuan, pengelola membacanya, lalu mengajak ngobrol lewat WhatsApp sebelum ada keputusan. Tidak ada pembayaran di situs.',
+  },
+];
+
 /** Cara kafe ini bekerja, ditulis dari fakta yang ada di situs. */
 export function CafeStory() {
   return (
-    <RevealSection className="wrap grid gap-x-16 gap-y-8 pt-24 lg:grid-cols-[1fr_1.2fr] lg:pt-36">
-      <h2 className="text-3xl leading-[1.1] text-ink sm:text-4xl lg:text-[3.25rem]">
-        Satu ruangan, dua alasan untuk datang
-      </h2>
-      <div className="grid gap-5 leading-relaxed text-body lg:text-lg">
-        <p>
-          Ada yang datang untuk kopi dan waffle. Ada yang datang karena sedang mencari kucing untuk
-          dibawa pulang. Di Bilik Kucing, keduanya duduk di ruangan yang sama.
-        </p>
-        <p>
-          Kucing di sini tidak semuanya sama statusnya. Penghuni tetap tinggal di kafe dan boleh
-          diajak main. Yang lain sedang menunggu rumah, dan cerita serta kondisi kesehatannya bisa
-          kamu baca dulu di galeri sebelum bertemu langsung.
-        </p>
-        <p>
-          Adopsi di sini tidak lewat tombol beli. Kamu mengirim pengajuan, pengelola membacanya,
-          lalu mengajak ngobrol lewat WhatsApp sebelum ada keputusan. Tidak ada pembayaran di situs.
-        </p>
-        <Link to="/tentang#alur" className={moreLink}>
+    <RevealSection className="wrap grid gap-x-16 gap-y-10 pt-24 lg:grid-cols-[1fr_1.2fr] lg:pt-36">
+      <div>
+        <h2 className="text-3xl leading-[1.1] text-ink sm:text-4xl lg:text-[3.25rem]">
+          Satu ruangan, dua alasan untuk datang
+        </h2>
+        {/* Foto asli kafe: pengunjung dan kucing di meja yang sama, inti dari judulnya. */}
+        <figure className="relative mt-28 sm:mt-32">
+          <img
+            src="/illustrations/micah.webp"
+            alt=""
+            loading="lazy"
+            className="absolute right-6 bottom-full w-28 translate-y-[22%] sm:w-36"
+          />
+          <img
+            src="/media/cafe/interior-2-960.webp"
+            srcSet="/media/cafe/interior-2-640.webp 640w, /media/cafe/interior-2-960.webp 960w"
+            sizes="(min-width: 1024px) 40vw, 100vw"
+            width={960}
+            height={720}
+            alt="Pengunjung memangku kucing berbulu panjang di meja Bilik Kucing"
+            loading="lazy"
+            className="aspect-4/3 w-full rounded-photo object-cover"
+          />
+        </figure>
+      </div>
+      <div className="grid content-start gap-7 leading-relaxed text-body lg:pt-2 lg:text-lg">
+        <ul className="grid gap-7">
+          {storyPoints.map(({ icon: Icon, text }) => (
+            <li key={text} className="grid grid-cols-[auto_1fr] items-start gap-4 sm:gap-5">
+              <span className="grid size-12 place-items-center rounded-full bg-mint text-green-dark">
+                <Icon size={24} weight="duotone" aria-hidden />
+              </span>
+              <p className="pt-1.5">{text}</p>
+            </li>
+          ))}
+        </ul>
+        <Link to="/tentang#alur" className={`${moreLink} sm:ml-17`}>
           Baca alur adopsi lengkap
           <ArrowRightIcon size={18} weight="bold" aria-hidden />
         </Link>

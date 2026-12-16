@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
+import { ApiError } from '@/types/api';
+import { reportCode } from '@/lib/api/errorCodes';
 
 export function LoadingState({
   label = 'Memuat data',
@@ -49,6 +51,7 @@ function StatePanel({
   action,
   alert,
   headingLevel = 'h2',
+  footnote,
 }: {
   image: string;
   title: string;
@@ -56,6 +59,7 @@ function StatePanel({
   action?: ReactNode;
   alert?: boolean;
   headingLevel?: 'h1' | 'h2';
+  footnote?: string | null;
 }) {
   const Heading = headingLevel;
   return (
@@ -67,6 +71,7 @@ function StatePanel({
       <Heading className="mt-5 text-2xl text-ink">{title}</Heading>
       <p className="mt-2 max-w-md text-[15px] leading-relaxed text-body">{description}</p>
       {action ? <div className="mt-5">{action}</div> : null}
+      {footnote ? <p className="mt-4 text-xs text-mute">{footnote}</p> : null}
     </div>
   );
 }
@@ -85,12 +90,16 @@ export function ErrorState({
   description,
   onRetry,
   headingLevel,
+  error,
 }: {
   title?: string;
   description: string;
   onRetry?: () => void;
   headingLevel?: 'h1' | 'h2';
+  /** Error dari query. Untuk error server, kode laporannya ditampilkan supaya bisa dilacak di log. */
+  error?: unknown;
 }) {
+  const code = error instanceof ApiError && error.status >= 500 ? reportCode(error) : null;
   return (
     <StatePanel
       alert
@@ -98,6 +107,7 @@ export function ErrorState({
       title={title}
       description={description}
       headingLevel={headingLevel}
+      footnote={code ? `Kode laporan: ${code}. Sebutkan kode ini saat menghubungi kafe.` : null}
       action={onRetry ? <Button onClick={onRetry}>Coba lagi</Button> : undefined}
     />
   );

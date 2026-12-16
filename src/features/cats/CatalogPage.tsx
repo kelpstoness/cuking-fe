@@ -6,7 +6,8 @@ import { useCats } from '@/features/cats/useCats';
 import { useScreening } from '@/features/quiz/useScreening';
 import { tanggal } from '@/lib/format';
 import { CatCard } from '@/features/cats/CatCard';
-import { Button } from '@/components/ui/Button';
+import { Button, ButtonLink } from '@/components/ui/Button';
+import { useSiteSettings } from '@/features/site/useSiteSettings';
 import { SearchField, Select } from '@/components/ui/Field';
 import { FilterChips } from '@/components/ui/FilterChips';
 import { CatGridSkeleton, EmptyState, ErrorState } from '@/components/ui/States';
@@ -50,6 +51,8 @@ export function CatalogPage() {
   usePageMeta(pageMeta['/kucing'].title, pageMeta['/kucing'].description);
 
   const [params, setParams] = useSearchParams();
+  const { data: settings } = useSiteSettings();
+  const instagram = settings?.instagram_handle?.replace(/^@/, '').trim() || null;
   const screening = useScreening();
   const scores = useMemo(
     () =>
@@ -269,9 +272,10 @@ export function CatalogPage() {
         <ErrorState
           description="Cek koneksi internetmu, lalu coba lagi."
           onRetry={() => void cats.refetch()}
+          error={cats.error}
         />
       ) : null}
-      {cats.data && cats.data.items.length === 0 ? (
+      {cats.data && cats.data.items.length === 0 && filtered ? (
         <EmptyState
           title="Belum ada kucing yang cocok"
           description="Coba longgarkan saringannya, misalnya usia atau sifat."
@@ -279,6 +283,28 @@ export function CatalogPage() {
             <Button variant="secondary" onClick={reset}>
               Hapus saringan
             </Button>
+          }
+        />
+      ) : null}
+      {/* Galeri benar-benar kosong (bukan karena saringan): jangan suruh pengunjung mengubah saringan. */}
+      {cats.data && cats.data.items.length === 0 && !filtered ? (
+        <EmptyState
+          title="Kucingnya sedang kami data"
+          description="Profil kucing yang bisa diadopsi belum dipasang. Kamu tetap bisa main ke kafe dan kenalan langsung dengan mereka."
+          action={
+            <div className="flex flex-wrap justify-center gap-2.5">
+              <ButtonLink to="/reservasi">Reservasi kunjungan</ButtonLink>
+              {instagram ? (
+                <a
+                  href={`https://instagram.com/${instagram}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold text-green underline underline-offset-4"
+                >
+                  Kabar terbaru di Instagram
+                </a>
+              ) : null}
+            </div>
           }
         />
       ) : null}

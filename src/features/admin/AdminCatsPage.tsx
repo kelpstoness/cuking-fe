@@ -84,7 +84,11 @@ export function AdminCatsPage() {
 
       {cats.isPending ? <LoadingState label="Memuat data kucing" rows={5} /> : null}
       {cats.isError ? (
-        <ErrorState description="Data kucing gagal dimuat." onRetry={() => void cats.refetch()} />
+        <ErrorState
+          description="Data kucing gagal dimuat."
+          onRetry={() => void cats.refetch()}
+          error={cats.error}
+        />
       ) : null}
       {cats.data && cats.data.items.length === 0 ? (
         <EmptyState
