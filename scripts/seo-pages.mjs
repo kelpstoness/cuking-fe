@@ -5,6 +5,7 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { catPath } from './catPath.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const api = process.env.SITEMAP_API_URL?.replace(/\/$/, '');
@@ -94,11 +95,22 @@ const breadcrumb = (items) =>
 
 function render(
   template,
-  { path, title, description, image, type = 'website', jsonLd = [], body, fallback = false },
+  {
+    path,
+    title,
+    description,
+    image,
+    type = 'website',
+    jsonLd = [],
+    body,
+    fallback = false,
+    noindex = false,
+  },
 ) {
   const url = `${site}${path}`;
   const head = [
     `<title>${esc(title)}</title>`,
+    noindex ? `<meta name="robots" content="noindex, follow" />` : '',
     `<meta name="description" content="${esc(description)}" />`,
     // index.html juga dipakai alamat lain yang belum punya HTML sendiri, jadi
     // tidak boleh mengklaim canonical beranda untuk semuanya.
@@ -123,7 +135,10 @@ function render(
     template
       // Tag bawaan index.html dibuang dulu supaya tidak ada judul atau gambar ganda.
       .replace(/<title>[\s\S]*?<\/title>\s*/i, '')
-      .replace(/<meta\s+(name|property)="(description|og:[^"]+|twitter:[^"]+)"[\s\S]*?\/>\s*/gi, '')
+      .replace(
+        /<meta\s+(name|property)="(description|robots|og:[^"]+|twitter:[^"]+)"[\s\S]*?\/>\s*/gi,
+        '',
+      )
       .replace('</head>', `    ${head}\n  </head>`)
       // React mengganti isi #root saat halaman jalan. Sebelum itu, dan bagi
       // crawler tanpa JavaScript, isi intinya sudah terbaca.
@@ -138,9 +153,10 @@ const links = (items) =>
   `<ul class="mt-6 grid gap-2">${items.map(([href, label]) => `<li><a href="${esc(href)}">${esc(label)}</a></li>`).join('')}</ul>`;
 
 async function writePage(path, html) {
-  const dir = path === '/' ? dist : join(dist, ...path.split('/').filter(Boolean));
+  const dir =
+    path === '/' || !path.startsWith('/') ? dist : join(dist, ...path.split('/').filter(Boolean));
   await mkdir(dir, { recursive: true });
-  const file = join(dir, 'index.html');
+  const file = path.startsWith('/') ? join(dir, 'index.html') : join(dist, path);
   // Ditulis ke berkas sementara lalu diganti, supaya pengunjung tidak pernah
   // mendapat berkas yang setengah tertulis saat skrip jalan di server.
   await writeFile(`${file}.tmp`, html);
@@ -195,18 +211,16 @@ try {
   const meta = (path) => pages[path];
   const og = `${site}/brand/og-beranda.jpg`;
 
-  // Beranda ditulis ke index.html. Berkas yang sama jadi cadangan untuk alamat
-  // yang tidak punya HTML sendiri, jadi isinya cukup kepala halaman.
+  // Beranda (index.html) memakai canonical sendiri. Alamat lain yang tidak punya
+  // HTML sendiri dilayani spa.html tanpa canonical, asalkan server memakai
+  // `try_files $uri $uri/index.html /spa.html`.
   out.push([
     '/',
-    render(template, {
-      path: '/',
-      ...meta('/'),
-      image: og,
-      jsonLd: [cafe],
-      body: '',
-      fallback: true,
-    }),
+    render(template, { path: '/', ...meta('/'), image: og, jsonLd: [cafe], body: '' }),
+  ]);
+  out.push([
+    'spa.html',
+    render(template, { path: '/', ...meta('/'), image: og, body: '', fallback: true }),
   ]);
 
   out.push([
@@ -226,7 +240,7 @@ try {
         para(meta('/kucing').description) +
           links(
             catList.map((cat) => [
-              `/kucing/${cat.id}`,
+              catPath(cat),
               `${cat.name}, ${cat.gender} ${cat.age_category}, ${cat.status}`,
             ]),
           ),
@@ -262,13 +276,17 @@ try {
       body: section(
         meta('/artikel').heading,
         para(meta('/artikel').description) +
-          links(published.map((row) => [`/artikel/${row.slug}`, row.title])),
+          links(
+            published
+              .filter((row) => !row.is_noindex)
+              .map((row) => [`/artikel/${row.slug}`, row.title]),
+          ),
       ),
     }),
   ]);
 
   for (const cat of catList) {
-    const path = `/kucing/${cat.id}`;
+    const path = catPath(cat);
     const adoptable = cat.status === 'Tersedia';
     const gender = String(cat.gender ?? '').toLowerCase();
     const title = adoptable
@@ -299,6 +317,9 @@ try {
         ),
       }),
     ]);
+    // Tautan lama memakai UUID. Isinya sama, canonical-nya ke alamat baru.
+    const legacy = `/kucing/${cat.id}`;
+    if (legacy !== path) out.push([legacy, out[out.length - 1][1]]);
   }
 
   for (const row of published) {
@@ -315,6 +336,7 @@ try {
         title,
         description,
         type: 'article',
+        noindex: Boolean(row.is_noindex),
         image: shareImage(cover),
         jsonLd: [
           ld('artikel', {

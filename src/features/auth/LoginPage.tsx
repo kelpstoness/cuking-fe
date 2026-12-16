@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -12,6 +12,7 @@ import { FormError, Input } from '@/components/ui/Field';
 import { GoogleButton } from '@/features/auth/GoogleButton';
 import { AuthCard, MockNote } from '@/features/auth/AuthCard';
 import { authLink } from '@/features/auth/styles';
+import { cn } from '@/lib/cn';
 import { ApiError } from '@/types/api';
 
 const schema = z.object({
@@ -22,7 +23,7 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>;
 
 export function LoginPage() {
-  const { login } = useAuth();
+  const { login, user: signedIn } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [error, setError] = useState<string | null>(null);
@@ -58,6 +59,12 @@ export function LoginPage() {
     }
   };
 
+  // Sudah masuk: halaman ini tidak berguna, langsung ke tujuan.
+  if (signedIn) {
+    const fallback = signedIn.role === 'admin' ? '/admin' : '/akun';
+    return <Navigate to={safeNextPath(params.get('lanjut'), fallback)} replace />;
+  }
+
   return (
     <AuthCard
       cat="petsy"
@@ -90,7 +97,7 @@ export function LoginPage() {
       </form>
       <GoogleButton />
       <div className="mt-5 flex flex-wrap justify-between gap-x-6 gap-y-3 text-[15px] text-body">
-        <Link to="/lupa-password" className={authLink}>
+        <Link to="/lupa-password" className={cn(authLink, 'inline-flex min-h-11 items-center')}>
           Lupa kata sandi?
         </Link>
         <p>

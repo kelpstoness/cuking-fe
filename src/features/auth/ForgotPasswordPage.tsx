@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { ApiError } from '@/types/api';
+import { errorCode } from '@/lib/api/errorCodes';
 import { AuthCard } from '@/features/auth/AuthCard';
 import { authLink } from '@/features/auth/styles';
 import { Button } from '@/components/ui/Button';
@@ -29,8 +30,12 @@ export function ForgotPasswordPage() {
       navigate(`/reset-password?email=${encodeURIComponent(email)}`);
     } catch (cause) {
       const status = cause instanceof ApiError ? cause.status : 0;
-      if (status === 400) setError('Akun ini memakai login Google, jadi tidak punya kata sandi.');
-      else if (status === 403) setError('Email ini belum diverifikasi.');
+      // Backend lama tidak mengirim kode; 400 di endpoint ini hanya untuk akun Google.
+      if (errorCode(cause) === 'GOOGLE_ONLY_ACCOUNT' || status === 400) {
+        setError(
+          'Akun ini dibuat lewat Google dan belum punya kata sandi. Masuk dengan Google, lalu buat kata sandi di halaman Akun, tab Profil.',
+        );
+      } else if (status === 403) setError('Email ini belum diverifikasi.');
       else if (status === 429) setError('Kode baru saja dikirim. Tunggu satu menit.');
       else setError('Kode gagal dikirim. Coba lagi.');
     } finally {

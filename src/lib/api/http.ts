@@ -24,30 +24,45 @@ interface RequestOptions {
 /** Access token 15 menit; refresh lewat cookie HttpOnly dan satu permintaan dipakai bersama. */
 let refreshInFlight: Promise<string | null> | null = null;
 
-function refreshAccessToken(): Promise<string | null> {
-  if (!refreshInFlight) {
-    refreshInFlight = (async () => {
-      try {
-        const response = await fetch(`${BASE_URL}/auth/refresh`, {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-        });
-        if (!response.ok) return null;
-        const payload = (await response.json()) as ApiEnvelope<{ token?: string }>;
-        const token = payload?.data?.token;
-        if (typeof token === 'string' && token) {
-          tokenStore.set(token);
-          return token;
-        }
-        return null;
-      } catch {
-        return null;
-      } finally {
-        refreshInFlight = null;
-      }
-    })();
+async function callRefresh(): Promise<string | null> {
+  try {
+    const response = await fetch(`${BASE_URL}/auth/refresh`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+    });
+    if (!response.ok) return null;
+    const payload = (await response.json()) as ApiEnvelope<{ token?: string }>;
+    const token = payload?.data?.token;
+    if (typeof token === 'string' && token) {
+      tokenStore.set(token);
+      return token;
+    }
+    return null;
+  } catch {
+    return null;
   }
+}
+
+/**
+ * cuking-be memutar refresh token sekali pakai. Kalau dua tab me-refresh bersamaan,
+ * tab kedua mengirim cookie lama dan backend mencabut semua sesi. Kunci lintas tab
+ * membuat refresh antre; tab yang menunggu memakai token baru dari tab pertama.
+ */
+function refreshAccessToken(failedToken: string | null): Promise<string | null> {
+  if (refreshInFlight) return refreshInFlight;
+  const run = async (): Promise<string | null> => {
+    const current = tokenStore.get();
+    if (current && current !== failedToken) return current;
+    return callRefresh();
+  };
+  const pending: Promise<string | null> =
+    typeof navigator !== 'undefined' && navigator.locks
+      ? navigator.locks.request('cuking-refresh', run).then((token) => token)
+      : run();
+  refreshInFlight = pending.finally(() => {
+    refreshInFlight = null;
+  });
   return refreshInFlight;
 }
 
@@ -58,6 +73,28 @@ function expireSession() {
 
 async function send(url: string, init: RequestInit): Promise<Response> {
   return fetch(url, init);
+}
+
+interface ErrorBody {
+  message?: string;
+  errors?: unknown;
+  code?: unknown;
+  request_id?: unknown;
+}
+
+function toApiError(response: Response, payload: unknown): ApiError {
+  const body = (payload ?? {}) as ErrorBody;
+  const requestId =
+    (typeof body.request_id === 'string' && body.request_id) ||
+    response.headers.get('X-Request-Id') ||
+    null;
+  return new ApiError(
+    body.message ?? `Permintaan gagal (${response.status}).`,
+    response.status,
+    body.errors ?? null,
+    typeof body.code === 'string' && body.code ? body.code : null,
+    requestId,
+  );
 }
 
 export async function request<T>(
@@ -92,7 +129,7 @@ export async function request<T>(
 
   const canRefresh = path !== '/auth/refresh' && path !== '/auth/login' && path !== '/auth/google';
   if (response.status === 401 && token && canRefresh) {
-    const fresh = await refreshAccessToken();
+    const fresh = await refreshAccessToken(token);
     if (fresh) {
       token = fresh;
       response = await send(url.toString(), buildInit(token));
@@ -116,26 +153,14 @@ export async function request<T>(
     expireSession();
   }
 
-  if (!response.ok) {
-    throw new ApiError(
-      payload?.message ?? `Permintaan gagal (${response.status}).`,
-      response.status,
-      (payload as unknown as { errors?: unknown })?.errors ?? null,
-    );
-  }
+  if (!response.ok) throw toApiError(response, payload);
 
   // DELETE dan logout boleh membalas 204 tanpa isi. Itu tetap berhasil.
   if (!payload) {
     return { success: true, message: '', data: null as T };
   }
 
-  if (!payload.success) {
-    throw new ApiError(
-      payload.message ?? `Permintaan gagal (${response.status}).`,
-      response.status,
-      (payload as unknown as { errors?: unknown })?.errors ?? null,
-    );
-  }
+  if (!payload.success) throw toApiError(response, payload);
 
   return payload;
 }

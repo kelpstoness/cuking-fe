@@ -252,3 +252,57 @@
 @utility wrap {
   @apply mx-auto w-full max-w-[90rem] px-5 md:px-10 xl:px-16;
 }
+
+/* Isi editor artikel admin. Ukuran dan jarak mengikuti ArticleBody, supaya yang ditulis
+   admin sama dengan yang tampil di halaman publik. */
+@layer components {
+  .article-editor {
+    @apply flow-root text-lg leading-[1.75] text-body;
+    & > * + * {
+      @apply mt-5;
+    }
+    & h2 {
+      @apply mt-9 text-3xl leading-tight text-ink;
+    }
+    & h3 {
+      @apply mt-7 text-2xl leading-snug text-ink;
+    }
+    & ul {
+      @apply list-disc pl-6;
+    }
+    & ol {
+      @apply list-decimal pl-6;
+    }
+    & li + li {
+      @apply mt-2;
+    }
+    & blockquote {
+      @apply border-l-4 border-tang pl-5 text-ink italic;
+    }
+    & strong {
+      @apply font-semibold text-ink;
+    }
+    & a {
+      @apply font-medium text-green underline underline-offset-4;
+    }
+    & img {
+      @apply block h-auto w-full rounded-photo;
+    }
+    & img.img-wide {
+      @apply mx-auto max-w-xl;
+    }
+    & img.img-small-left {
+      @apply md:float-left md:mt-1.5 md:mr-6 md:mb-3 md:w-2/5;
+    }
+    & img.img-small-right {
+      @apply md:float-right md:mt-1.5 md:mb-3 md:ml-6 md:w-2/5;
+    }
+    & img.ProseMirror-selectednode {
+      @apply outline-3 outline-offset-2 outline-green;
+    }
+    & p.is-editor-empty:first-child::before {
+      @apply pointer-events-none float-left h-0 text-mute;
+      content: attr(data-placeholder);
+    }
+  }
+}

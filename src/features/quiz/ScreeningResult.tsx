@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import {
   ArrowClockwiseIcon,
@@ -9,13 +10,24 @@ import { PageHead } from '@/components/ui/PageHead';
 import { fadeIn, onPhotoError, sizedPhoto } from '@/lib/catPhoto';
 import { scoreLabel, tanggal } from '@/lib/format';
 import { cn } from '@/lib/cn';
+import { api } from '@/lib/api';
+import { ACTIVE_TICKET } from '@/types/domain';
 import type { LatestScreening } from '@/types/domain';
+import { catPath } from '@/lib/catPath';
 
 const yesNo = (value: unknown, yes: string, no: string) => (Number(value) === 1 ? yes : no);
 
 /** Rekomendasi dan jawaban screening terakhir. Dipakai /kuis setelah akun pernah screening. */
 export function ScreeningResult({ screening }: { screening: LatestScreening }) {
   const { preferences: p, result, screened_at } = screening;
+  // Kunci query sama dengan halaman adopsi, jadi datanya berbagi cache.
+  const mine = useQuery({
+    queryKey: ['applications', 'mine'],
+    queryFn: () => api.applications.mine(),
+  });
+  const appliedIds = new Set(
+    (mine.data ?? []).filter((row) => ACTIVE_TICKET.includes(row.status)).map((row) => row.cat_id),
+  );
 
   // Urutan dari server dipertahankan, tapi kucing yang sudah tidak tersedia
   // sejak screening turun ke belakang supaya tiga teratas masih bisa diajukan.
@@ -112,7 +124,7 @@ export function ScreeningResult({ screening }: { screening: LatestScreening }) {
                   </p>
                 </div>
                 <p className="mt-4 max-w-xl leading-relaxed">{item.match_reason}</p>
-                {cat.status !== 'Tersedia' ? (
+                {cat.status !== 'Tersedia' && !appliedIds.has(cat.id) ? (
                   <p
                     className={cn(
                       'mt-3 text-[15px] font-semibold',
@@ -123,13 +135,17 @@ export function ScreeningResult({ screening }: { screening: LatestScreening }) {
                   </p>
                 ) : null}
                 <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
-                  {cat.status === 'Tersedia' ? (
+                  {appliedIds.has(cat.id) ? (
+                    <ButtonLink to="/akun?tab=pengajuan" variant={first ? 'light' : 'secondary'}>
+                      Sudah diajukan, lihat status
+                    </ButtonLink>
+                  ) : cat.status === 'Tersedia' ? (
                     <ButtonLink to={`/adopsi/${cat.id}`} variant={first ? 'light' : 'secondary'}>
                       Ajukan adopsi
                     </ButtonLink>
                   ) : null}
                   <Link
-                    to={`/kucing/${cat.id}`}
+                    to={catPath(cat)}
                     className={cn(
                       'inline-flex min-h-11 items-center font-semibold underline underline-offset-4',
                       first ? 'text-white' : 'text-ink',

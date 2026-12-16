@@ -19,6 +19,7 @@ import pageMeta from '@/seo/pages.json';
 import { catPhotoThumb, onPhotoError, primaryPhoto, sizedPhoto } from '@/lib/catPhoto';
 import { mapsLink, rupiah, waLink } from '@/lib/format';
 import { cn } from '@/lib/cn';
+import { catPath } from '@/lib/catPath';
 
 function Paw({ className }: { className: string }) {
   return (
@@ -177,7 +178,7 @@ export function HomePage() {
                 {residents.map((cat) => (
                   <li key={cat.id}>
                     <Link
-                      to={`/kucing/${cat.id}`}
+                      to={catPath(cat)}
                       className="flex min-h-11 flex-col items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline sm:flex-row sm:gap-2.5"
                     >
                       <img

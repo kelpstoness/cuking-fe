@@ -17,6 +17,7 @@ export function AdminSettingsPage() {
   const [draft, setDraft] = useState<Partial<SiteSettings>>({});
   const [saving, setSaving] = useState(false);
   const [hero, setHero] = useState<File | null>(null);
+  const [logo, setLogo] = useState<File | null>(null);
 
   useEffect(() => {
     if (settings.data) setDraft(settings.data);
@@ -33,6 +34,10 @@ export function AdminSettingsPage() {
       if (hero) {
         await api.site.uploadHero(hero);
         setHero(null);
+      }
+      if (logo) {
+        await api.site.uploadLogo(logo);
+        setLogo(null);
       }
       toast.show('Pengaturan situs tersimpan.');
       void queryClient.invalidateQueries({ queryKey: ['site-settings'] });
@@ -101,6 +106,14 @@ export function AdminSettingsPage() {
             onUrlChange={(url) => set('hero_image_url', url)}
             file={hero}
             onFileChange={setHero}
+          />
+          <ImageField
+            label="Logo di email"
+            hint="Tampil di email kode verifikasi dan notifikasi. PNG atau JPG, maksimal 2 MB."
+            url={draft.logo_url ?? ''}
+            onUrlChange={(url) => set('logo_url', url)}
+            file={logo}
+            onFileChange={setLogo}
           />
           <Textarea
             label="Tagline"

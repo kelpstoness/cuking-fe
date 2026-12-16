@@ -6,7 +6,7 @@ import type {
   Cat,
   CatDraft,
   CatQuery,
-  ChatMessage,
+  ChatReply,
   DashboardSummary,
   KnowledgeDraft,
   LatestScreening,
@@ -38,6 +38,7 @@ import {
   catFromBe,
   feedbackFromBe,
   knowledgeFromBe,
+  chatReplyFromBe,
   menuFromBe,
   promoFromBe,
   recommendationFromBe,
@@ -156,6 +157,20 @@ export const liveApi = {
         body: { old_password: oldPassword, new_password: newPassword },
       });
     },
+    /** Untuk akun Google yang belum punya kata sandi. */
+    async setPassword(newPassword: string) {
+      await request<null>('/auth/set-password', {
+        method: 'POST',
+        body: { new_password: newPassword },
+      });
+    },
+    async linkGoogle(idToken: string) {
+      const payload = await request<Be>('/auth/google/link', {
+        method: 'POST',
+        body: { id_token: idToken },
+      });
+      return userFromBe(payload.data as Be);
+    },
     async uploadAvatar(file: File) {
       const body = new FormData();
       body.append('avatar', file);
@@ -184,6 +199,12 @@ export const liveApi = {
       const body = new FormData();
       body.append('images', file);
       const payload = await request<Be>('/site-settings/hero-images', { method: 'PUT', body });
+      return siteFromBe(payload.data as Be);
+    },
+    async uploadLogo(file: File) {
+      const body = new FormData();
+      body.append('logo', file);
+      const payload = await request<Be>('/site-settings/logo', { method: 'PUT', body });
       return siteFromBe(payload.data as Be);
     },
   },
@@ -313,7 +334,10 @@ export const liveApi = {
 
   articles: {
     async list() {
-      return (await listAll('/articles')).map(articleFromBe);
+      // Token admin membuat /articles ikut mengirim draf; daftar publik hanya yang terbit.
+      return (await listAll('/articles'))
+        .map(articleFromBe)
+        .filter((article) => article.status === 'Terbit');
     },
     async listAll() {
       return (await listAll('/articles')).map(articleFromBe);
@@ -359,6 +383,20 @@ export const liveApi = {
     async remove(id: string) {
       await request<null>(`/articles/${id}`, { method: 'DELETE' });
       return { ok: true };
+    },
+    /** Gambar di tengah isi artikel. Tidak mengubah image_urls (sampul). */
+    async uploadContentImage(file: File) {
+      const form = new FormData();
+      form.append('image', file);
+      const payload = await request<Be>('/articles/content-images', {
+        method: 'POST',
+        body: form,
+      });
+      const data = (payload.data ?? {}) as Be;
+      const first = Array.isArray(data.images) ? (data.images[0] as Be | undefined) : undefined;
+      const url = (typeof data.url === 'string' && data.url) || (first && String(first.url));
+      if (!url) throw new Error('Alamat gambar tidak ada di balasan server.');
+      return { url };
     },
   },
 
@@ -477,9 +515,9 @@ export const liveApi = {
   },
 
   chat: {
-    async ask(_message: string, _history: ChatMessage[]): Promise<{ answer: string }> {
-      // Belum ada endpoint chat di cuking-be. Panel chat disembunyikan saat live.
-      throw new Error('Chat belum tersedia di mode data asli.');
+    async ask(message: string): Promise<ChatReply> {
+      const payload = await request<Be>('/chatbot/chat', { method: 'POST', body: { message } });
+      return chatReplyFromBe(payload.data as Be);
     },
   },
 

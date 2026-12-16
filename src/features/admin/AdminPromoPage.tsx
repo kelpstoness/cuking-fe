@@ -143,7 +143,11 @@ export function AdminPromoPage() {
 
       {promos.isPending ? <LoadingState label="Memuat promo" rows={3} /> : null}
       {promos.isError ? (
-        <ErrorState description="Promo gagal dimuat." onRetry={() => void promos.refetch()} />
+        <ErrorState
+          description="Promo gagal dimuat."
+          onRetry={() => void promos.refetch()}
+          error={promos.error}
+        />
       ) : null}
       {promos.data && promos.data.length === 0 ? (
         <EmptyState

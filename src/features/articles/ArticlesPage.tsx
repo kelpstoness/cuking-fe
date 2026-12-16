@@ -1,24 +1,44 @@
 import { sizedPhoto } from '@/lib/catPhoto';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useArticles } from '@/features/articles/useArticles';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
+import { ButtonLink } from '@/components/ui/Button';
 import { PageHead } from '@/components/ui/PageHead';
 import { tanggal } from '@/lib/format';
 import { usePageMeta } from '@/lib/usePageMeta';
 import pageMeta from '@/seo/pages.json';
 
 export function ArticlesPage() {
-  usePageMeta(pageMeta['/artikel'].title, pageMeta['/artikel'].description);
+  const [params] = useSearchParams();
+  const tag = params.get('tag')?.trim() || null;
+  // Daftar per tag isinya sedikit dan mirip daftar utama, jadi tidak diajukan ke mesin pencari.
+  usePageMeta(
+    tag ? `Artikel tentang ${tag} | Bilik Kucing` : pageMeta['/artikel'].title,
+    pageMeta['/artikel'].description,
+    { index: !tag },
+  );
 
   const articles = useArticles();
-  const [featured, ...rest] = articles.data ?? [];
+  const shown = tag
+    ? articles.data?.filter((article) =>
+        article.tags.some((item) => item.toLowerCase() === tag.toLowerCase()),
+      )
+    : articles.data;
+  const [featured, ...rest] = shown ?? [];
 
   return (
     <div className="wrap pt-10 pb-20 sm:pt-14 lg:pb-28">
       <PageHead
-        title="Catatan dari kafe"
+        title={tag ? `Artikel tentang ${tag}` : 'Catatan dari kafe'}
         description="Tulisan pengelola soal kucing rescue, adopsi, dan keseharian di Kukusan."
       />
+      {tag ? (
+        <p className="mt-4">
+          <Link to="/artikel" className="font-semibold text-green underline underline-offset-4">
+            Lihat semua artikel
+          </Link>
+        </p>
+      ) : null}
 
       <div className="mt-10">
         {articles.isPending ? <LoadingState label="Memuat artikel" /> : null}
@@ -27,12 +47,20 @@ export function ArticlesPage() {
             title="Artikel gagal dimuat"
             description="Cek koneksi internetmu, lalu coba lagi."
             onRetry={() => void articles.refetch()}
+            error={articles.error}
           />
         ) : null}
-        {articles.data && !featured ? (
+        {articles.data && !featured && !tag ? (
           <EmptyState
             title="Belum ada tulisan"
             description="Kabar terbaru kafe ada di Instagram @bilik.kucing."
+          />
+        ) : null}
+        {articles.data && !featured && tag ? (
+          <EmptyState
+            title={`Belum ada artikel tentang ${tag}`}
+            description="Topik ini belum dipakai di artikel yang sudah terbit."
+            action={<ButtonLink to="/artikel">Lihat semua artikel</ButtonLink>}
           />
         ) : null}
 
