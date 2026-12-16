@@ -4,16 +4,17 @@ import { ListIcon, XIcon } from '@phosphor-icons/react';
 import { ButtonLink } from '@/components/ui/Button';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
-import { useScreening } from '@/features/quiz/useScreening';
 import { openingStatus } from '@/lib/openingHours';
 import { cn } from '@/lib/cn';
 
-const baseLinks = [
-  { to: '/kucing', label: 'Kucing' },
-  { to: '/kuis', label: 'Screening' },
-  { to: '/menu', label: 'Menu' },
-  { to: '/artikel', label: 'Artikel' },
-  { to: '/tentang', label: 'Tentang' },
+// Screening tidak di navbar; ajakannya ada di beranda, katalog, Tentang, dan footer.
+// `end` membuat Beranda hanya aktif di "/", bukan di semua halaman.
+const links = [
+  { to: '/', label: 'Beranda', end: true },
+  { to: '/kucing', label: 'Kucing', end: false },
+  { to: '/menu', label: 'Menu', end: false },
+  { to: '/artikel', label: 'Artikel', end: false },
+  { to: '/tentang', label: 'Tentang', end: false },
 ];
 
 export function SiteHeader() {
@@ -23,11 +24,6 @@ export function SiteHeader() {
   const { user } = useAuth();
   const settings = useSiteSettings();
   const status = openingStatus(settings.data?.opening_hours);
-  // Setelah screening, /kuis berisi rekomendasi, jadi labelnya ikut berubah.
-  const screened = Boolean(useScreening().data);
-  const links = baseLinks.map((link) =>
-    link.to === '/kuis' && screened ? { ...link, label: 'Rekomendasi' } : link,
-  );
 
   const account = user
     ? user.role === 'admin'
@@ -73,6 +69,7 @@ export function SiteHeader() {
             <NavLink
               key={link.to}
               to={link.to}
+              end={link.end}
               className={({ isActive }) =>
                 cn(
                   'inline-flex min-h-11 items-center font-medium underline-offset-8 hover:underline',
@@ -119,6 +116,7 @@ export function SiteHeader() {
               <NavLink
                 key={link.to}
                 to={link.to}
+                end={link.end}
                 className={({ isActive }) =>
                   cn(
                     'border-b border-line py-3.5 font-display text-2xl font-extrabold tracking-tight',
