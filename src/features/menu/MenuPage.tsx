@@ -1,3 +1,4 @@
+import { useIsAdmin } from '@/features/auth/useIsAdmin';
 import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -37,6 +38,7 @@ function categoryIcon(category: string): Icon {
 export function MenuPage() {
   usePageMeta(pageMeta['/menu'].title, pageMeta['/menu'].description);
 
+  const isAdmin = useIsAdmin();
   const menus = useMenus();
   const promos = useQuery({ queryKey: ['promos', 'public'], queryFn: () => api.promos.list(true) });
   const [category, setCategory] = useState('Semua');
@@ -151,11 +153,23 @@ export function MenuPage() {
                           <li
                             key={row.id}
                             className={cn(
-                              'flex items-baseline justify-between gap-6 border-t border-line py-3.5',
+                              'flex justify-between gap-4 border-t border-line py-3.5 sm:gap-6',
+                              row.image_url ? 'items-center' : 'items-baseline',
                               !row.is_available && 'text-mute',
                             )}
                           >
-                            <span>
+                            {row.image_url ? (
+                              <img
+                                src={sizedPhoto(row.image_url, 200)}
+                                alt=""
+                                loading="lazy"
+                                className={cn(
+                                  'size-16 shrink-0 rounded-photo bg-track object-cover sm:size-20',
+                                  !row.is_available && 'opacity-60',
+                                )}
+                              />
+                            ) : null}
+                            <span className="min-w-0 flex-1">
                               <span className="font-medium">{row.name}</span>
                               {row.description ? (
                                 <span className="mt-0.5 block text-sm text-mute">
@@ -190,21 +204,23 @@ export function MenuPage() {
             loading="lazy"
             className="hidden aspect-4/5 w-full rounded-photo object-cover lg:block"
           />
-          <div className="relative rounded-card bg-green p-5 sm:p-7 lg:mt-5">
-            <img
-              src="/illustrations/tuna.webp"
-              alt=""
-              loading="lazy"
-              className="absolute right-4 bottom-full w-36 translate-y-[14%]"
-            />
-            <h2 className="text-2xl text-cream">Datang rombongan?</h2>
-            <p className="mt-2 leading-relaxed text-mint">
-              Pesan meja dulu untuk sampai 30 orang, lalu konfirmasi ke admin lewat WhatsApp.
-            </p>
-            <ButtonLink to="/reservasi" variant="light" className="mt-5">
-              Reservasi meja
-            </ButtonLink>
-          </div>
+          {isAdmin ? null : (
+            <div className="relative rounded-card bg-green p-5 sm:p-7 lg:mt-5">
+              <img
+                src="/illustrations/tuna.webp"
+                alt=""
+                loading="lazy"
+                className="absolute right-4 bottom-full w-36 translate-y-[14%]"
+              />
+              <h2 className="text-2xl text-cream">Datang rombongan?</h2>
+              <p className="mt-2 leading-relaxed text-mint">
+                Pesan meja dulu untuk sampai 30 orang, lalu konfirmasi ke admin lewat WhatsApp.
+              </p>
+              <ButtonLink to="/reservasi" variant="light" className="mt-5">
+                Reservasi meja
+              </ButtonLink>
+            </div>
+          )}
         </aside>
       </div>
     </div>

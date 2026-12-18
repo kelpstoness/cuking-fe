@@ -71,6 +71,16 @@ function AdminNav({ label }: { label: string }) {
     queryFn: () => api.applications.list('semua'),
   });
   const waiting = data?.filter((row) => ACTIVE_TICKET.includes(row.status)).length ?? 0;
+  // Kuncinya sama dengan kartu "Menunggu konfirmasi" di halaman Reservasi, jadi angkanya
+  // ikut berubah begitu admin mengonfirmasi.
+  const reservations = useQuery({
+    queryKey: ['reservations', 'admin', 'waiting'],
+    queryFn: () => api.reservations.list({ status: 'Menunggu Konfirmasi', limit: 1 }),
+  });
+  const counts: Record<string, number> = {
+    '/admin/pengajuan': waiting,
+    '/admin/reservasi': reservations.data?.total ?? 0,
+  };
 
   return (
     <nav className="flex flex-col gap-5" aria-label={label}>
@@ -93,14 +103,14 @@ function AdminNav({ label }: { label: string }) {
             >
               <item.icon size={20} aria-hidden />
               <span className="flex-1">{item.label}</span>
-              {item.to === '/admin/pengajuan' && waiting > 0 ? (
+              {counts[item.to] ? (
                 <span
-                  // key berubah ikut angkanya, jadi lencana memantul sekali saat ada pengajuan baru.
-                  key={waiting}
+                  // key berubah ikut angkanya, jadi lencana memantul sekali saat ada yang baru.
+                  key={counts[item.to]}
                   className="animate-bump rounded-full bg-tang px-2 text-xs leading-5 font-semibold text-ink tabular-nums"
-                  aria-label={`${waiting} menunggu`}
+                  aria-label={`${counts[item.to]} menunggu`}
                 >
-                  {waiting}
+                  {counts[item.to]}
                 </span>
               ) : null}
             </NavLink>

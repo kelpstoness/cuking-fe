@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
+import { useIsAdmin } from '@/features/auth/useIsAdmin';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
 import {
   ArrowRightIcon,
@@ -10,17 +11,16 @@ import {
   EyeSlashIcon,
   HouseLineIcon,
   MapPinIcon,
-  StarIcon,
   WalletIcon,
 } from '@phosphor-icons/react';
 import { Button, ButtonAnchor, ButtonLink } from '@/components/ui/Button';
 import { FormError, Input, Textarea } from '@/components/ui/Field';
+import { StarRating } from '@/components/ui/StarRating';
 import { PageHead } from '@/components/ui/PageHead';
 import { mapsLink, waLink } from '@/lib/format';
 import { usePageMeta } from '@/lib/usePageMeta';
 import pageMeta from '@/seo/pages.json';
 import { adoptionSteps } from '@/lib/adoptionSteps';
-import { cn } from '@/lib/cn';
 import { useReveal } from '@/lib/useReveal';
 import { initials, team } from './team';
 
@@ -45,6 +45,7 @@ const limits = [
 export function AboutPage() {
   usePageMeta(pageMeta['/tentang'].title, pageMeta['/tentang'].description);
 
+  const isAdmin = useIsAdmin();
   const settings = useSiteSettings();
   const [name, setName] = useState('');
   const [rating, setRating] = useState(0);
@@ -176,9 +177,11 @@ export function AboutPage() {
             <p className="mt-3 max-w-sm leading-relaxed text-mint">
               Pengajuan dibaca orang, tidak disetujui otomatis.
             </p>
-            <ButtonLink to="/kuis" variant="light" className="mt-6">
-              Mulai screening
-            </ButtonLink>
+            {isAdmin ? null : (
+              <ButtonLink to="/kuis" variant="light" className="mt-6">
+                Mulai screening
+              </ButtonLink>
+            )}
             <img
               src="/illustrations/loki.webp"
               alt=""
@@ -249,67 +252,57 @@ export function AboutPage() {
           ) : null}
         </section>
 
-        <section id="ulasan" className="scroll-mt-24">
-          <h2 className="text-3xl text-ink">Beri penilaian</h2>
-          <p className="mt-3 max-w-lg leading-relaxed text-body">
-            Dibaca pengelola untuk memperbaiki menu dan pelayanan. Tidak ditampilkan di situs.
-          </p>
-          {sent ? (
-            <div role="status" className="mt-6 rounded-card border border-line bg-white p-5 sm:p-7">
-              <p className="font-display text-2xl font-extrabold">Ulasanmu sudah masuk</p>
-              <p className="mt-1.5 text-body">Terima kasih sudah menulis.</p>
-              <Button variant="secondary" className="mt-5" onClick={() => setSent(false)}>
-                Tulis ulasan lain
-              </Button>
-            </div>
-          ) : (
-            <form
-              onSubmit={(event) => void sendFeedback(event)}
-              className="mt-6 grid gap-5"
-              noValidate
-            >
-              <fieldset>
-                <legend className="text-sm font-semibold">Rating</legend>
-                <div className="mt-1 -ml-2 flex">
-                  {[1, 2, 3, 4, 5].map((value) => (
-                    <button
-                      key={value}
-                      type="button"
-                      onClick={() => {
-                        setRating(value);
-                        setError(null);
-                      }}
-                      aria-label={`${value} bintang`}
-                      aria-pressed={rating === value}
-                      className={cn(
-                        'grid size-12 place-items-center rounded-lg',
-                        value <= rating ? 'text-green' : 'text-field hover:text-body',
-                      )}
-                    >
-                      <StarIcon size={30} weight={value <= rating ? 'fill' : 'regular'} />
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-              <Input
-                label="Nama"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                hint="Boleh nama panggilan, boleh dikosongkan."
-              />
-              <Textarea
-                label="Catatan"
-                value={comment}
-                onChange={(event) => setComment(event.target.value)}
-                hint="Soal menu, pelayanan, atau suasana kafe."
-              />
-              <FormError>{error}</FormError>
-              <Button type="submit" busy={sending} className="justify-self-start">
-                Kirim ulasan
-              </Button>
-            </form>
-          )}
-        </section>
+        {isAdmin ? null : (
+          <section id="ulasan" className="scroll-mt-24">
+            <h2 className="text-3xl text-ink">Beri penilaian</h2>
+            <p className="mt-3 max-w-lg leading-relaxed text-body">
+              Dibaca pengelola untuk memperbaiki menu dan pelayanan. Tidak ditampilkan di situs.
+            </p>
+            {sent ? (
+              <div
+                role="status"
+                className="mt-6 rounded-card border border-line bg-white p-5 sm:p-7"
+              >
+                <p className="font-display text-2xl font-extrabold">Ulasanmu sudah masuk</p>
+                <p className="mt-1.5 text-body">Terima kasih sudah menulis.</p>
+                <Button variant="secondary" className="mt-5" onClick={() => setSent(false)}>
+                  Tulis ulasan lain
+                </Button>
+              </div>
+            ) : (
+              <form
+                onSubmit={(event) => void sendFeedback(event)}
+                className="mt-6 grid gap-5"
+                noValidate
+              >
+                <StarRating
+                  legend="Rating"
+                  value={rating}
+                  onChange={(value) => {
+                    setRating(value);
+                    setError(null);
+                  }}
+                />
+                <Input
+                  label="Nama"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  hint="Boleh nama panggilan, boleh dikosongkan."
+                />
+                <Textarea
+                  label="Catatan"
+                  value={comment}
+                  onChange={(event) => setComment(event.target.value)}
+                  hint="Soal menu, pelayanan, atau suasana kafe."
+                />
+                <FormError>{error}</FormError>
+                <Button type="submit" busy={sending} className="justify-self-start">
+                  Kirim ulasan
+                </Button>
+              </form>
+            )}
+          </section>
+        )}
       </div>
 
       <section

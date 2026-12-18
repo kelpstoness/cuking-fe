@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { RevealSection } from '@/components/ui/Reveal';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCats } from '@/features/cats/useCats';
+import { useIsAdmin } from '@/features/auth/useIsAdmin';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
 import { useMenus } from '@/features/menu/useMenus';
 import { localCatPhoto } from '@/features/home/heroCats';
@@ -58,6 +59,7 @@ export function HomePage() {
   usePageMeta(pageMeta['/'].title, pageMeta['/'].description, { path: '/' });
 
   const navigate = useNavigate();
+  const isAdmin = useIsAdmin();
   const { data: settings } = useSiteSettings();
   useJsonLd('kafe', settings ? cafeSchema(settings) : null);
   const screening = useScreening().data;
@@ -101,9 +103,11 @@ export function HomePage() {
           <ButtonLink to="/kucing" size="lg">
             Lihat galeri kucing
           </ButtonLink>
-          <ButtonLink to="/reservasi" size="lg" variant="secondary">
-            Reservasi meja
-          </ButtonLink>
+          {isAdmin ? null : (
+            <ButtonLink to="/reservasi" size="lg" variant="secondary">
+              Reservasi meja
+            </ButtonLink>
+          )}
         </div>
 
         <div className="relative mt-20 sm:mt-24">
@@ -213,12 +217,12 @@ export function HomePage() {
       <MeetTheCats cats={items} />
       <CafeStory />
 
-      {screening && topPick ? (
+      {isAdmin ? null : screening && topPick ? (
         <RevealSection className="wrap pt-24 lg:pt-36">
           <div className="flex flex-col justify-between gap-x-12 gap-y-6 rounded-card bg-green p-6 text-mint sm:p-10 lg:flex-row lg:items-center">
             <div className="max-w-2xl">
               <h2 className="text-3xl leading-[1.1] text-cream sm:text-4xl">
-                {topPick.cat.name} paling cocok dengan rumahmu
+                {topPick.cat.name} paling mendekati jawabanmu
               </h2>
               <p className="mt-3 leading-relaxed lg:text-lg">
                 Dari screening terakhirmu. Lihat tiga teratas beserta alasannya, atau urutkan galeri
@@ -300,7 +304,7 @@ export function HomePage() {
             </div>
           </dl>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            <ButtonLink to="/reservasi">Reservasi meja</ButtonLink>
+            {isAdmin ? null : <ButtonLink to="/reservasi">Reservasi meja</ButtonLink>}
             {settings ? (
               <ButtonAnchor href={mapsLink(settings)} variant="secondary">
                 Buka di Google Maps

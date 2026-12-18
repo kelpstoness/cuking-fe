@@ -1,7 +1,16 @@
+import { usePaged } from '@/lib/usePaged';
+import { Pagination } from '@/components/ui/Pagination';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import { ConfirmDelete, PageHeader, Panel, Toolbar } from '@/features/admin/AdminUI';
+import {
+  ConfirmDelete,
+  DetailDialog,
+  PageHeader,
+  Panel,
+  Toolbar,
+  ViewButton,
+} from '@/features/admin/AdminUI';
 import { Button } from '@/components/ui/Button';
 import {
   Checkbox,
@@ -171,6 +180,7 @@ export function AdminKnowledgePage() {
   const [category, setCategory] = useState<KnowledgeCategory | 'semua'>('semua');
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<Knowledge | null>(null);
 
   const docs = useQuery({ queryKey: ['knowledge'], queryFn: () => api.knowledge.list() });
   const toggle = useMutation({
@@ -186,6 +196,7 @@ export function AdminKnowledgePage() {
       (category === 'semua' || doc.category === category) &&
       [doc.title, ...doc.tags].some((value) => value.toLowerCase().includes(needle)),
   );
+  const paged = usePaged(rows, `${category}|${search}`);
   const selected = all.find((doc) => doc.id === editing) ?? null;
 
   return (
@@ -238,7 +249,7 @@ export function AdminKnowledgePage() {
           ) : null}
           {rows.length > 0 ? (
             <ul className="overflow-hidden rounded-card border border-line bg-white">
-              {rows.map((doc) => (
+              {paged.items.map((doc) => (
                 <li
                   key={doc.id}
                   className={cn(
@@ -262,6 +273,7 @@ export function AdminKnowledgePage() {
                       {doc.tags.length > 0 ? ` Tag: ${doc.tags.join(', ')}` : ''}
                     </p>
                   </div>
+                  <ViewButton name={doc.title} onClick={() => setViewing(doc)} />
                   <Switch
                     label={`${doc.title} aktif`}
                     checked={doc.is_active}
@@ -272,11 +284,25 @@ export function AdminKnowledgePage() {
               ))}
             </ul>
           ) : null}
+          <Pagination {...paged.pagination} />
         </div>
         {editing && (editing === 'baru' || selected) ? (
           <Editor key={editing} doc={selected} onClose={() => setEditing(null)} />
         ) : null}
       </div>
+      {viewing ? (
+        <DetailDialog
+          title={viewing.title}
+          rows={[
+            ['Kategori', viewing.category],
+            ['Status', viewing.is_active ? 'Aktif, dipakai chatbot' : 'Nonaktif'],
+            ['Tag', viewing.tags.join(', ') || '-'],
+            ['Diubah', tanggalSingkat(viewing.updated_at)],
+            ['Isi', viewing.content],
+          ]}
+          onClose={() => setViewing(null)}
+        />
+      ) : null}
     </div>
   );
 }
