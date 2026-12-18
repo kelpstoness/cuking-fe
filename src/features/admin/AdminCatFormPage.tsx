@@ -3,16 +3,24 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, isMockMode } from '@/lib/api';
 import { ApiError } from '@/types/api';
+import { PhotosField } from '@/features/admin/PhotosField';
 import { PageHeader, Panel } from '@/features/admin/AdminUI';
 import { useToast } from '@/components/ui/Toast';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Checkbox, FormError, Input, Select, Textarea } from '@/components/ui/Field';
-import { ImageField } from '@/components/ui/ImageField';
 import { ErrorState, LoadingState } from '@/components/ui/States';
 import { CAT_CARE_AREAS, CAT_HOUSINGS } from '@/types/domain';
-import type { AgeCategory, CatDraft, CatStatus, YesNo } from '@/types/domain';
+import type { AgeCategory, CatDraft, CatPhoto, CatStatus, YesNo } from '@/types/domain';
 
 const thisYear = new Date().getFullYear();
+
+/** Tebakan kategori dari tahun lahir. Umur hanya diketahui per tahun, jadi selisih satu tahun dianggap remaja. */
+function categoryFor(year: number): AgeCategory {
+  const years = thisYear - year;
+  if (years <= 0) return 'Kitten';
+  if (years === 1) return isMockMode ? 'Kitten' : 'Remaja';
+  return isMockMode && years >= 10 ? 'Senior' : 'Dewasa';
+}
 
 const empty: CatDraft = {
   shelter_id: null,
@@ -48,8 +56,6 @@ const empty: CatDraft = {
   biting_score: 0,
   deceased_date: null,
   is_simulated: false,
-  photo_url: '',
-  photo_file: null,
   weight_kg: null,
 };
 
@@ -57,7 +63,7 @@ const statusOptions: { value: CatStatus; label: string }[] = [
   { value: 'Tersedia', label: 'Tersedia untuk adopsi' },
   { value: 'Dalam proses', label: 'Dalam proses adopsi' },
   { value: 'Diadopsi', label: 'Sudah diadopsi' },
-  { value: 'Hanya di Kafe', label: 'Tidak dibuka untuk adopsi' },
+  { value: 'Hanya di Kafe', label: 'Penghuni kafe (tidak dibuka untuk adopsi)' },
 ];
 
 /** Tag tampilan diturunkan dari kolom yang sama dengan yang dipakai pencocokan. */
@@ -150,6 +156,13 @@ function YesNoSelect({
   );
 }
 
+const savedPhotos = (photos: CatPhoto[]) =>
+  [...photos]
+    .sort(
+      (a, b) => Number(b.is_primary) - Number(a.is_primary) || a.display_order - b.display_order,
+    )
+    .map((photo) => photo.photo_url);
+
 export function AdminCatFormPage() {
   const { catId } = useParams();
   const editing = Boolean(catId);
@@ -157,6 +170,8 @@ export function AdminCatFormPage() {
   const toast = useToast();
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<CatDraft>(empty);
+  const [photoUrls, setPhotoUrls] = useState<string[]>([]);
+  const [photoFiles, setPhotoFiles] = useState<File[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -176,9 +191,9 @@ export function AdminCatFormPage() {
       care_needs: rest.care_needs ?? rest.health_notes ?? '',
       friendliness_score: rest.friendliness_score ?? rest.sociability_score ?? 3,
       energy_level: rest.energy_level ?? ((rest.energy_score ?? 3) >= 4 ? 'Tinggi' : 'Rendah'),
-      photo_url: photos[0]?.photo_url ?? '',
-      photo_file: null,
     });
+    setPhotoUrls(savedPhotos(photos));
+    setPhotoFiles([]);
   }, [existing.data]);
 
   const set = <K extends keyof CatDraft>(key: K, value: CatDraft[K]) =>
@@ -193,6 +208,7 @@ export function AdminCatFormPage() {
       (draft.care_needs ?? '').trim().length < 3 && 'Catatan perawatan minimal 3 karakter.',
       !draft.req_housing?.length && 'Pilih minimal satu jenis hunian.',
       !draft.req_care_area?.length && 'Pilih minimal satu area perawatan.',
+      photoUrls.length + photoFiles.length === 0 && 'Tambahkan minimal satu foto.',
       draft.deceased_date &&
         draft.birth_year &&
         Number(draft.deceased_date.slice(0, 4)) < draft.birth_year &&
@@ -204,8 +220,11 @@ export function AdminCatFormPage() {
     }
     setError(null);
     setSaving(true);
+    const before = existing.data ? savedPhotos(existing.data.photos) : [];
     const body: CatDraft = {
       ...draft,
+      photo_files: photoFiles,
+      photo_urls: photoUrls.join('\n') === before.join('\n') ? undefined : photoUrls,
       health_notes: draft.care_needs ?? null,
       sociability_score: draft.friendliness_score ?? 3,
       energy_score: draft.energy_level === 'Tinggi' ? 4 : 2,
@@ -292,8 +311,24 @@ export function AdminCatFormPage() {
                 <option value="Jantan">Jantan</option>
                 <option value="Betina">Betina</option>
               </Select>
+              <Input
+                label="Tahun lahir"
+                type="number"
+                min={2000}
+                max={thisYear + 1}
+                value={draft.birth_year ?? ''}
+                onChange={(e) => {
+                  const year = e.target.value ? Number(e.target.value) : undefined;
+                  set('birth_year', year);
+                  // Kategori ikut tahun lahir supaya keduanya tidak bertentangan.
+                  // Pengelola tetap bisa menggantinya kalau umur aslinya diketahui.
+                  if (year && year >= 2000 && year <= thisYear)
+                    set('age_category', categoryFor(year));
+                }}
+              />
               <Select
                 label="Kategori usia"
+                hint="Terisi dari tahun lahir, boleh diganti."
                 value={draft.age_category}
                 onChange={(e) => set('age_category', e.target.value as AgeCategory)}
               >
@@ -302,16 +337,6 @@ export function AdminCatFormPage() {
                 <option value="Dewasa">Dewasa</option>
                 {isMockMode ? <option value="Senior">Senior</option> : null}
               </Select>
-              <Input
-                label="Tahun lahir"
-                type="number"
-                min={2000}
-                max={thisYear + 1}
-                value={draft.birth_year ?? ''}
-                onChange={(e) =>
-                  set('birth_year', e.target.value ? Number(e.target.value) : undefined)
-                }
-              />
               <Input
                 label="Berat badan (kg)"
                 type="number"
@@ -450,13 +475,11 @@ export function AdminCatFormPage() {
                 </option>
               ))}
             </Select>
-            <ImageField
-              label="Foto utama"
-              hint="JPG, PNG, atau WebP. Maksimal 5 MB."
-              url={draft.photo_url ?? ''}
-              onUrlChange={(url) => set('photo_url', url)}
-              file={draft.photo_file ?? null}
-              onFileChange={(file) => set('photo_file', file)}
+            <PhotosField
+              urls={photoUrls}
+              onUrlsChange={setPhotoUrls}
+              files={photoFiles}
+              onFilesChange={setPhotoFiles}
             />
           </Panel>
 

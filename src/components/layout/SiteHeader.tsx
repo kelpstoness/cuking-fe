@@ -22,11 +22,12 @@ export function SiteHeader() {
   const toggleRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
   const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
   const settings = useSiteSettings();
   const status = openingStatus(settings.data?.opening_hours);
 
   const account = user
-    ? user.role === 'admin'
+    ? isAdmin
       ? { to: '/admin', label: 'Panel admin' }
       : { to: '/akun', label: 'Akun saya' }
     : { to: '/masuk', label: 'Masuk' };
@@ -89,9 +90,11 @@ export function SiteHeader() {
           >
             {account.label}
           </Link>
-          <div className="hidden sm:block">
-            <ButtonLink to="/reservasi">Reservasi meja</ButtonLink>
-          </div>
+          {isAdmin ? null : (
+            <div className="hidden sm:block">
+              <ButtonLink to="/reservasi">Reservasi meja</ButtonLink>
+            </div>
+          )}
           <button
             ref={toggleRef}
             type="button"
@@ -129,9 +132,11 @@ export function SiteHeader() {
             ))}
           </nav>
           <div className="mt-5 grid gap-3 sm:hidden">
-            <ButtonLink to="/reservasi" size="lg">
-              Reservasi meja
-            </ButtonLink>
+            {isAdmin ? null : (
+              <ButtonLink to="/reservasi" size="lg">
+                Reservasi meja
+              </ButtonLink>
+            )}
             <ButtonLink to={account.to} size="lg" variant="secondary">
               {account.label}
             </ButtonLink>

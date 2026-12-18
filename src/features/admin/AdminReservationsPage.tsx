@@ -1,16 +1,19 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { api } from '@/lib/api';
+import { useDebounced } from '@/lib/useDebounced';
 import {
   ConfirmDelete,
   PageHeader,
   Panel,
+  RowActions,
   StatTiles,
   Table,
   Td,
   Toolbar,
   Tr,
+  ViewButton,
 } from '@/features/admin/AdminUI';
 import { Button, ButtonAnchor, IconButton } from '@/components/ui/Button';
 import { Input, SearchField, Select, Textarea } from '@/components/ui/Field';
@@ -18,6 +21,7 @@ import { FilterChips } from '@/components/ui/FilterChips';
 import { Pagination } from '@/components/ui/Pagination';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { StatusTag } from '@/components/ui/StatusTag';
+import { statusLabel } from '@/lib/statusLabel';
 import { useToast } from '@/components/ui/Toast';
 import {
   hariTanggal,
@@ -30,7 +34,15 @@ import {
 import { RESERVATION_STATUSES } from '@/types/domain';
 import type { Reservation, ReservationStatus } from '@/types/domain';
 
-function DetailPanel({ row, onRemoved }: { row: Reservation; onRemoved: () => void }) {
+function DetailPanel({
+  row,
+  onRemoved,
+  onClose,
+}: {
+  row: Reservation;
+  onRemoved: () => void;
+  onClose: () => void;
+}) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const [status, setStatus] = useState<ReservationStatus>(row.status);
@@ -39,6 +51,17 @@ function DetailPanel({ row, onRemoved }: { row: Reservation; onRemoved: () => vo
   const [confirming, setConfirming] = useState(false);
 
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['reservations'] });
+  const box = useRef<HTMLDivElement>(null);
+
+  // Di bawah 1280 px panel ada di bawah daftar, jauh dari tombol yang diklik.
+  // Gulir ke panel supaya klik terasa ada hasilnya, lalu pindahkan fokus ke sana.
+  useEffect(() => {
+    const el = box.current;
+    if (!el || window.matchMedia('(min-width: 80rem)').matches) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    el.focus({ preventScroll: true });
+  }, []);
 
   const update = useMutation({
     mutationFn: () =>
@@ -72,70 +95,82 @@ function DetailPanel({ row, onRemoved }: { row: Reservation; onRemoved: () => vo
   ];
 
   return (
-    <Panel title={row.reservation_code} className="scroll-mt-20 xl:sticky xl:top-6">
-      <dl className="grid gap-2 border-b border-line pb-5 text-sm">
-        {info.map(([label, value]) => (
-          <div key={label} className="grid grid-cols-[5rem_1fr] gap-3">
-            <dt className="text-mute">{label}</dt>
-            <dd className="font-medium">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          update.mutate();
-        }}
-        className="mt-5 grid gap-4"
-      >
-        <Select
-          label="Status"
-          hint="Terlihat pemesan di halaman cek reservasi."
-          value={status}
-          onChange={(event) => setStatus(event.target.value as ReservationStatus)}
-        >
-          {RESERVATION_STATUSES.map((item) => (
-            <option key={item}>{item}</option>
+    <div
+      ref={box}
+      tabIndex={-1}
+      aria-label={`Detail reservasi ${row.reservation_code}`}
+      className="scroll-mt-20 outline-none xl:sticky xl:top-6"
+    >
+      <Panel title={row.reservation_code}>
+        <dl className="grid gap-2 border-b border-line pb-5 text-sm">
+          {info.map(([label, value]) => (
+            <div key={label} className="grid grid-cols-[5rem_1fr] gap-3">
+              <dt className="text-mute">{label}</dt>
+              <dd className="font-medium">{value}</dd>
+            </div>
           ))}
-        </Select>
-        <Input
-          label="Nomor meja"
-          maxLength={20}
-          value={table}
-          onChange={(event) => setTable(event.target.value)}
-        />
-        <Textarea
-          label="Catatan admin"
-          rows={2}
-          maxLength={1000}
-          value={notes}
-          onChange={(event) => setNotes(event.target.value)}
-        />
-        <Button type="submit" busy={update.isPending}>
-          Simpan perubahan
-        </Button>
-        <ButtonAnchor
-          variant="secondary"
-          href={waLink(
-            row.whatsapp_number,
-            `Halo ${row.customer_name}, kami dari Bilik Kucing soal reservasi ${row.reservation_code}.`,
-          )}
+        </dl>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            update.mutate();
+          }}
+          className="mt-5 grid gap-4"
         >
-          Hubungi lewat WhatsApp
-        </ButtonAnchor>
-        <Button variant="ghost" className="text-brick!" onClick={() => setConfirming(true)}>
-          Hapus reservasi
-        </Button>
-      </form>
-      <ConfirmDelete
-        open={confirming}
-        title={`Hapus ${row.reservation_code}?`}
-        description="Pemesan tidak bisa lagi mengecek reservasi ini."
-        busy={remove.isPending}
-        onCancel={() => setConfirming(false)}
-        onConfirm={() => remove.mutate()}
-      />
-    </Panel>
+          <Select
+            label="Status"
+            hint="Terlihat pemesan di halaman cek reservasi."
+            value={status}
+            onChange={(event) => setStatus(event.target.value as ReservationStatus)}
+          >
+            {RESERVATION_STATUSES.map((item) => (
+              <option key={item} value={item}>
+                {statusLabel(item)}
+              </option>
+            ))}
+          </Select>
+          <Input
+            label="Nomor meja"
+            maxLength={20}
+            value={table}
+            onChange={(event) => setTable(event.target.value)}
+          />
+          <Textarea
+            label="Catatan admin"
+            rows={2}
+            maxLength={1000}
+            value={notes}
+            onChange={(event) => setNotes(event.target.value)}
+          />
+          <Button type="submit" busy={update.isPending}>
+            Simpan perubahan
+          </Button>
+          <ButtonAnchor
+            variant="secondary"
+            href={waLink(
+              row.whatsapp_number,
+              `Halo ${row.customer_name}, kami dari Bilik Kucing soal reservasi ${row.reservation_code}.`,
+            )}
+          >
+            Hubungi lewat WhatsApp
+          </ButtonAnchor>
+          <Button variant="ghost" className="text-brick!" onClick={() => setConfirming(true)}>
+            Hapus reservasi
+          </Button>
+          <Button variant="ghost" className="xl:hidden" onClick={onClose}>
+            Tutup detail
+          </Button>
+        </form>
+        <ConfirmDelete
+          open={confirming}
+          title={`Hapus ${row.reservation_code}?`}
+          description="Pemesan tidak bisa lagi mengecek reservasi ini."
+          busy={remove.isPending}
+          onCancel={() => setConfirming(false)}
+          onConfirm={() => remove.mutate()}
+        />
+      </Panel>
+    </div>
   );
 }
 
@@ -144,16 +179,23 @@ export function AdminReservationsPage() {
   const [date, setDate] = useState(today);
   const [status, setStatus] = useState<ReservationStatus | 'semua'>('semua');
   const [search, setSearch] = useState('');
+  const term = useDebounced(search.trim());
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   // Pencarian berlaku untuk semua tanggal: admin biasanya hanya pegang nama atau kode.
-  const dateFilter = search.trim() ? undefined : date || undefined;
+  const dateFilter = term ? undefined : date || undefined;
 
   const list = useQuery({
-    queryKey: ['reservations', 'admin', { status, dateFilter, search, page }],
+    queryKey: ['reservations', 'admin', { status, dateFilter, search: term, page }],
     queryFn: () =>
-      api.reservations.list({ status, reservation_date: dateFilter, search, page, limit: 10 }),
+      api.reservations.list({
+        status,
+        reservation_date: dateFilter,
+        search: term,
+        page,
+        limit: 10,
+      }),
     placeholderData: keepPreviousData,
   });
   const todayList = useQuery({
@@ -221,7 +263,7 @@ export function AdminReservationsPage() {
           label="Status reservasi"
           options={[
             { value: 'semua' as const, label: 'Semua' },
-            ...RESERVATION_STATUSES.map((value) => ({ value, label: value })),
+            ...RESERVATION_STATUSES.map((value) => ({ value, label: statusLabel(value) })),
           ]}
           value={status}
           onChange={(value) => {
@@ -282,7 +324,7 @@ export function AdminReservationsPage() {
             <>
               <Table
                 label="Daftar reservasi"
-                head={['Pemesan', 'Jadwal', 'Tamu', 'Area', 'Status']}
+                head={['Pemesan', 'Jadwal', 'Tamu', 'Area', 'Status', '']}
               >
                 {list.data.items.map((row) => (
                   <Tr key={row.id} selected={row.id === selectedId}>
@@ -313,6 +355,14 @@ export function AdminReservationsPage() {
                     <Td>
                       <StatusTag status={row.status} />
                     </Td>
+                    <Td>
+                      <RowActions>
+                        <ViewButton
+                          name={`reservasi ${row.customer_name}`}
+                          onClick={() => setSelectedId(row.id)}
+                        />
+                      </RowActions>
+                    </Td>
                   </Tr>
                 ))}
               </Table>
@@ -326,7 +376,12 @@ export function AdminReservationsPage() {
           ) : null}
         </div>
         {selected ? (
-          <DetailPanel key={selected.id} row={selected} onRemoved={() => setSelectedId(null)} />
+          <DetailPanel
+            key={selected.id}
+            row={selected}
+            onRemoved={() => setSelectedId(null)}
+            onClose={() => setSelectedId(null)}
+          />
         ) : null}
       </div>
     </div>

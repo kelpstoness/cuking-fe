@@ -8,9 +8,10 @@ import type {
 import { CheckIcon, ClockIcon, MinusIcon, WarningIcon, XIcon } from '@phosphor-icons/react';
 import type { Icon } from '@phosphor-icons/react';
 import { cn } from '@/lib/cn';
+import { statusLabel } from '@/lib/statusLabel';
 
 type Tone = 'leaf' | 'tang' | 'ink' | 'brick' | 'outline' | 'quiet';
-type Status =
+export type Status =
   | CatStatus
   | ApplicationStatus
   | ReservationStatus
@@ -88,7 +89,7 @@ export function StatusTag({ status, className }: { status: Status; className?: s
       ) : (
         <span className="size-1.5 rounded-full bg-current" aria-hidden />
       )}
-      {status}
+      {statusLabel(status)}
     </span>
   );
 }
