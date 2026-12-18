@@ -11,14 +11,17 @@ import {
   RowActions,
   Table,
   Td,
+  Toolbar,
   Tr,
   ViewButton,
 } from '@/features/admin/AdminUI';
 import { Button, IconButton } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
-import { FormError, Input, Select } from '@/components/ui/Field';
+import { FormError, Input, SearchField, Select } from '@/components/ui/Field';
+import { FilterChips } from '@/components/ui/FilterChips';
+import { usePaged } from '@/lib/usePaged';
 import { Pagination } from '@/components/ui/Pagination';
-import { ErrorState, LoadingState } from '@/components/ui/States';
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { useToast } from '@/components/ui/Toast';
 import { initials, nomorLokal, tanggalSingkat } from '@/lib/format';
 import type { Role, User, UserDraft } from '@/types/domain';
@@ -149,15 +152,24 @@ export function AdminUsersPage() {
   const { user: me } = useAuth();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const [page, setPage] = useState(1);
+  const [role, setRole] = useState<Role | 'semua'>('semua');
+  const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<User | 'baru' | null>(null);
   const [target, setTarget] = useState<User | null>(null);
   const [viewing, setViewing] = useState<User | null>(null);
 
-  const users = useQuery({
-    queryKey: ['users', page],
-    queryFn: () => api.users.list(page, PER_PAGE),
-  });
+  const users = useQuery({ queryKey: ['users', 'all'], queryFn: () => api.users.all() });
+  const all = users.data ?? [];
+  const term = search.trim().toLowerCase();
+  const rows = all.filter(
+    (row) =>
+      (role === 'semua' || row.role === role) &&
+      (!term ||
+        `${row.full_name} ${row.email} ${row.whatsapp_number ?? ''} ${row.city_or_address ?? ''}`
+          .toLowerCase()
+          .includes(term)),
+  );
+  const paged = usePaged(rows, `${role}|${term}`, PER_PAGE);
   const remove = useMutation({
     mutationFn: (id: string) => api.users.remove(id),
     onSuccess: () => {
@@ -173,12 +185,38 @@ export function AdminUsersPage() {
       <PageHeader
         title="Pengguna"
         description={
-          users.data
-            ? `${users.data.total} akun pengunjung dan admin.`
-            : 'Akun pengunjung dan admin.'
+          users.data ? `${all.length} akun pengunjung dan admin.` : 'Akun pengunjung dan admin.'
         }
         action={<Button onClick={() => setEditing('baru')}>Tambah pengguna</Button>}
       />
+
+      {all.length > 0 ? (
+        <Toolbar>
+          <FilterChips
+            label="Peran"
+            options={[
+              { value: 'semua' as const, label: 'Semua', count: all.length },
+              {
+                value: 'user' as const,
+                label: 'Pengguna',
+                count: all.filter((row) => row.role === 'user').length,
+              },
+              {
+                value: 'admin' as const,
+                label: 'Admin',
+                count: all.filter((row) => row.role === 'admin').length,
+              },
+            ]}
+            value={role}
+            onChange={setRole}
+          />
+          <SearchField
+            label="Cari nama, email, WhatsApp, atau kota"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </Toolbar>
+      ) : null}
 
       {users.isPending ? <LoadingState label="Memuat pengguna" rows={4} /> : null}
       {users.isError ? (
@@ -188,14 +226,24 @@ export function AdminUsersPage() {
           error={users.error}
         />
       ) : null}
-      {users.data ? (
+      {users.data && rows.length === 0 ? (
+        <EmptyState
+          title={all.length === 0 ? 'Belum ada pengguna' : 'Tidak ada pengguna yang cocok'}
+          description={
+            all.length === 0
+              ? 'Akun muncul di sini setelah pengunjung mendaftar.'
+              : 'Ubah kata kunci atau saringan peran.'
+          }
+        />
+      ) : null}
+      {rows.length > 0 ? (
         <>
           <Table
             label="Daftar pengguna"
             minWidth="56rem"
             head={['Nama', 'Peran', 'WhatsApp', 'Kota', 'Email', 'Bergabung', '']}
           >
-            {users.data.items.map((row) => (
+            {paged.items.map((row) => (
               <Tr key={row.id}>
                 <Td>
                   <div className="flex items-center gap-3">
@@ -249,12 +297,7 @@ export function AdminUsersPage() {
               </Tr>
             ))}
           </Table>
-          <Pagination
-            page={users.data.page}
-            total={users.data.total}
-            perPage={PER_PAGE}
-            onChange={setPage}
-          />
+          <Pagination {...paged.pagination} />
         </>
       ) : null}
 

@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '@/lib/api';
 import {
   ArrowRightIcon,
   CaretDownIcon,
@@ -215,10 +217,21 @@ function faqItems(settings: SiteSettings | undefined) {
 }
 
 export function Faq({ settings }: { settings: SiteSettings | undefined }) {
-  const items = faqItems(settings);
-  useJsonLd('faq', settings ? faqSchema(items) : null);
+  // FAQ dikelola admin di /admin/faq. Daftar bawaan dipakai kalau server kosong atau gagal,
+  // supaya bagian ini tidak pernah hilang dari beranda.
+  const faqs = useQuery({ queryKey: ['faqs', 'public'], queryFn: () => api.faqs.list() });
+  const fromServer = (faqs.data ?? [])
+    .filter((row) => row.is_active)
+    .sort((a, b) => a.display_order - b.display_order)
+    .map(({ question, answer }) => ({ question, answer }));
+  const items = fromServer.length > 0 ? fromServer : faqItems(settings);
+  const ready = Boolean(settings) && !faqs.isPending;
+  useJsonLd('faq', ready ? faqSchema(items) : null);
   return (
-    <RevealSection className="wrap grid gap-x-16 gap-y-8 pt-4 pb-24 lg:grid-cols-[1fr_1.4fr] lg:pt-8 lg:pb-32">
+    <RevealSection
+      id="faq"
+      className="wrap scroll-mt-24 grid gap-x-16 gap-y-8 pt-4 pb-24 lg:grid-cols-[1fr_1.4fr] lg:pt-8 lg:pb-32"
+    >
       <h2 className="text-3xl leading-[1.1] text-ink sm:text-4xl lg:text-[3.25rem]">
         Yang sering ditanyakan
       </h2>

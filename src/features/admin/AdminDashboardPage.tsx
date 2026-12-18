@@ -46,6 +46,15 @@ export function AdminDashboardPage() {
   return (
     <div>
       <PageHeader title="Dashboard" description={hariTanggal(today)} />
+      {summary.isError ? (
+        <div className="mb-5">
+          <ErrorState
+            description="Ringkasan angka gagal dimuat. Daftar di bawah tetap bisa dipakai."
+            onRetry={() => void summary.refetch()}
+            error={summary.error}
+          />
+        </div>
+      ) : null}
 
       <StatTiles
         items={[
