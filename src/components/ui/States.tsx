@@ -23,7 +23,7 @@ export function LoadingState({
 
 export function CatGridSkeleton({ count = 6, className }: { count?: number; className?: string }) {
   return (
-    <div role="status" aria-busy="true" className={cn('grid gap-5', className)}>
+    <div role="status" aria-busy="true" className={cn('grid', className ?? 'gap-5')}>
       <span className="sr-only">Memuat daftar kucing</span>
       {/* Bentuknya sama dengan CatCard supaya tata letak tidak melompat saat data datang. */}
       {Array.from({ length: count }).map((_, index) => (

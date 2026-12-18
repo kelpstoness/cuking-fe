@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { ImageIcon } from '@phosphor-icons/react';
-import { Input } from '@/components/ui/Field';
+import { FormError, Input } from '@/components/ui/Field';
+import { imageProblem } from '@/lib/imageProblem';
 
 /** Kalau ada berkas, berkas dipakai dan URL diabaikan. */
 export function ImageField({
@@ -9,17 +10,20 @@ export function ImageField({
   onUrlChange,
   file,
   onFileChange,
-  hint = 'JPG, PNG, atau WebP. Maksimal 3 MB.',
+  maxMb = 3,
+  hint = `JPG, PNG, atau WebP. Maksimal ${maxMb} MB.`,
 }: {
   label: string;
   url: string;
   onUrlChange: (url: string) => void;
   file: File | null;
   onFileChange: (file: File | null) => void;
+  maxMb?: number;
   hint?: string;
 }) {
   const id = useId();
   const [preview, setPreview] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
 
   useEffect(() => {
     if (!file) {
@@ -55,7 +59,14 @@ export function ImageField({
           type="file"
           accept="image/jpeg,image/png,image/webp"
           className="sr-only"
-          onChange={(event) => onFileChange(event.target.files?.[0] ?? null)}
+          onChange={(event) => {
+            const picked = event.target.files?.[0];
+            event.target.value = '';
+            if (!picked) return;
+            const message = imageProblem(picked, maxMb);
+            setProblem(message);
+            if (!message) onFileChange(picked);
+          }}
         />
         {file ? (
           <>
@@ -71,6 +82,7 @@ export function ImageField({
         ) : null}
       </div>
       <p className="text-[13px] text-mute">{hint}</p>
+      <FormError>{problem}</FormError>
       {!file ? (
         <Input
           label="Atau URL gambar"

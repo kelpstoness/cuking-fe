@@ -272,6 +272,7 @@ const menuRow = (
   category,
   price,
   is_available,
+  image_url: null,
   created_at: iso(200),
   updated_at: iso(30),
 });

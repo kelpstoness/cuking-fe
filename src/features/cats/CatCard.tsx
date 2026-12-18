@@ -10,17 +10,25 @@ import { catPath } from '@/lib/catPath';
 export function CatCard({
   cat,
   headingLevel: Heading = 'h3',
-  match,
+  recommended = false,
+  dense = false,
 }: {
   cat: Cat;
   headingLevel?: 'h2' | 'h3';
-  /** Skor kecocokan dari screening. Null berarti kucing ini belum ikut dinilai. */
-  match?: number | null;
+  /** Masuk tiga teratas hasil screening pengunjung. */
+  recommended?: boolean;
+  /** Galeri memakai dua kolom di HP, jadi teks dan jarak di kartu dikecilkan di bawah 640 px. */
+  dense?: boolean;
 }) {
   const photo = primaryPhoto(cat);
 
   return (
-    <article className="group relative overflow-hidden rounded-card border border-line bg-white transition-[box-shadow,translate] duration-300 ease-out focus-within:shadow-raised hover:-translate-y-1 hover:shadow-raised motion-reduce:hover:translate-y-0">
+    <article
+      className={cn(
+        'group relative overflow-hidden rounded-card border bg-white transition-[box-shadow,translate] duration-300 ease-out focus-within:shadow-raised hover:-translate-y-1 hover:shadow-raised motion-reduce:hover:translate-y-0',
+        recommended ? 'border-green ring-1 ring-green' : 'border-line',
+      )}
+    >
       <div className="relative aspect-5/4 overflow-hidden bg-track">
         {photo ? (
           <img
@@ -40,29 +48,34 @@ export function CatCard({
             Foto belum tersedia
           </span>
         )}
-        <StatusTag status={cat.status} className="absolute top-3 left-3" />
-        {match === undefined ? null : (
-          <span
+        <StatusTag
+          status={cat.status}
+          className={cn('absolute sm:top-3 sm:left-3', dense ? 'top-2 left-2' : 'top-3 left-3')}
+        />
+      </div>
+      <div className={cn('sm:p-5', dense ? 'p-3' : 'p-4')}>
+        {recommended ? (
+          <p
             className={cn(
-              'absolute top-3 right-3 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums',
-              match === null ? 'bg-white/90 text-body' : 'bg-green text-white',
+              'mb-1 font-semibold text-green sm:text-[15px]',
+              dense ? 'text-[13px] leading-snug' : 'text-[15px]',
             )}
           >
-            {match === null ? 'Belum dinilai' : `${Math.round(match)}% cocok`}
-          </span>
-        )}
-      </div>
-      <div className="p-4 sm:p-5">
-        <Heading className="text-2xl leading-tight text-ink">
+            Rekomendasi untukmu
+          </p>
+        ) : null}
+        <Heading
+          className={cn('leading-tight text-ink sm:text-2xl', dense ? 'text-xl' : 'text-2xl')}
+        >
           <Link to={catPath(cat)} viewTransition className="after:absolute after:inset-0">
             {cat.name}
           </Link>
         </Heading>
-        <p className="mt-1 text-[15px] text-body">
+        <p className={cn('mt-1 text-body sm:text-[15px]', dense ? 'text-[13px]' : 'text-[15px]')}>
           {cat.gender}, {cat.age_category}
           {usia(cat.age_months) ? ` ${usia(cat.age_months)}` : ''}
         </p>
-        <ScoreMeter label="Ramah" score={cat.sociability_score} className="mt-3" />
+        <ScoreMeter label="Ramah" score={cat.sociability_score} dense={dense} className="mt-3" />
       </div>
     </article>
   );

@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BabyIcon,
+  CheckIcon,
   CatIcon,
   ClockIcon,
   HouseLineIcon,
@@ -17,13 +18,34 @@ import { api } from '@/lib/api';
 import { PageHeader, Panel } from '@/features/admin/AdminUI';
 import { useToast } from '@/components/ui/Toast';
 import { StatusTag } from '@/components/ui/StatusTag';
+import { statusLabel } from '@/lib/statusLabel';
 import { Button, ButtonAnchor, ButtonLink } from '@/components/ui/Button';
-import { FormError, Input, Select, Textarea } from '@/components/ui/Field';
+import { FormError, Input, Textarea } from '@/components/ui/Field';
+import { Dialog } from '@/components/ui/Dialog';
+import { cn } from '@/lib/cn';
 import { ApiError } from '@/types/api';
 import { ErrorState, LoadingState } from '@/components/ui/States';
 import { hariTanggal, jamSingkat, nomorLokal, tanggal, waLink } from '@/lib/format';
 import { TICKET_TRANSITIONS } from '@/types/domain';
 import type { AdoptionApplication, ApplicationStatus, ScreeningSummary } from '@/types/domain';
+
+/** Tombol langkah memakai kata kerja, supaya pengelola tidak perlu hafal nama status. */
+const ACTION_LABEL: Partial<Record<ApplicationStatus, string>> = {
+  'Jadwal Wawancara Disepakati': 'Jadwalkan wawancara',
+  'Wawancara Selesai': 'Tandai wawancara selesai',
+  'Disetujui (Diadopsi)': 'Setujui adopsi',
+  Ditolak: 'Tolak pengajuan',
+  Dibatalkan: 'Batalkan pengajuan',
+  Dikembalikan: 'Catat kucing dikembalikan',
+};
+
+/** Keputusan yang menutup tiket. Tidak bisa diubah lagi, jadi diminta konfirmasi. */
+const FINAL: ApplicationStatus[] = [
+  'Disetujui (Diadopsi)',
+  'Ditolak',
+  'Dibatalkan',
+  'Dikembalikan',
+];
 
 function StatusForm({ row }: { row: AdoptionApplication }) {
   const toast = useToast();
@@ -39,6 +61,7 @@ function StatusForm({ row }: { row: AdoptionApplication }) {
     (row.scheduled_interview_time ?? row.proposed_interview_time ?? '').slice(0, 5),
   );
   const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
 
   const changed = status !== row.status;
   const scheduling = changed && status === 'Jadwal Wawancara Disepakati';
@@ -54,19 +77,23 @@ function StatusForm({ row }: { row: AdoptionApplication }) {
         scheduled_interview_time: scheduling ? time : undefined,
       }),
     onSuccess: () => {
+      setConfirming(false);
       toast.show('Status pengajuan diperbarui.');
       void queryClient.invalidateQueries({ queryKey: ['applications'] });
       void queryClient.invalidateQueries({ queryKey: ['application', row.id] });
     },
-    onError: (cause) =>
-      setError(cause instanceof ApiError ? `Gagal: ${cause.message}` : 'Status gagal diperbarui.'),
+    onError: (cause) => {
+      setConfirming(false);
+      setError(cause instanceof ApiError ? `Gagal: ${cause.message}` : 'Status gagal diperbarui.');
+    },
   });
 
   if (next.length === 0) {
     return (
       <Panel title="Keputusan" className="xl:sticky xl:top-6">
         <p className="leading-relaxed text-body">
-          Tiket berstatus {row.status} sudah selesai dan tidak bisa diubah lagi.
+          Tiket berstatus {statusLabel(row.status).toLowerCase()} sudah selesai dan tidak bisa
+          diubah lagi.
         </p>
       </Panel>
     );
@@ -85,22 +112,46 @@ function StatusForm({ row }: { row: AdoptionApplication }) {
           }
           if (scheduling && (!date || !time)) return setError('Isi tanggal dan jam wawancara.');
           setError(null);
+          if (FINAL.includes(status)) return setConfirming(true);
           update.mutate();
         }}
       >
-        <Select
-          label="Ubah status ke"
-          hint={`Sekarang: ${row.status}. Pemohon melihat status ini di halaman akun.`}
-          value={status}
-          onChange={(event) => setStatus(event.target.value as ApplicationStatus)}
-        >
-          <option value={row.status} disabled>
-            Pilih status berikutnya
-          </option>
-          {next.map((item) => (
-            <option key={item}>{item}</option>
-          ))}
-        </Select>
+        <fieldset>
+          <legend className="text-sm font-semibold text-ink">Langkah berikutnya</legend>
+          <p className="mt-1 text-[13px] text-mute">
+            Sekarang: {statusLabel(row.status)}. Pemohon melihat status ini di halaman akun.
+          </p>
+          <div className="mt-3 grid gap-2">
+            {next.map((item) => {
+              const picked = status === item;
+              const danger = item === 'Ditolak' || item === 'Dibatalkan';
+              return (
+                <button
+                  key={item}
+                  type="button"
+                  aria-pressed={picked}
+                  onClick={() => {
+                    setStatus(picked ? row.status : item);
+                    setError(null);
+                  }}
+                  className={cn(
+                    'flex min-h-11 items-center justify-between gap-3 rounded-control border px-3.5 py-2.5 text-left text-[15px] font-semibold transition-colors',
+                    picked
+                      ? danger
+                        ? 'border-brick bg-brick text-white'
+                        : 'border-green bg-green text-white'
+                      : danger
+                        ? 'border-field bg-white text-brick hover:border-brick'
+                        : 'border-field bg-white text-ink hover:border-green',
+                  )}
+                >
+                  {ACTION_LABEL[item] ?? statusLabel(item)}
+                  {picked ? <CheckIcon size={16} weight="bold" aria-hidden /> : null}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
         {scheduling ? (
           <div className="grid gap-4 sm:grid-cols-2">
             <Input
@@ -133,22 +184,93 @@ function StatusForm({ row }: { row: AdoptionApplication }) {
           onChange={(event) => setNotes(event.target.value)}
         />
         <FormError>{error}</FormError>
-        <Button type="submit" busy={update.isPending}>
-          Simpan keputusan
+        <Button
+          type="submit"
+          variant={status === 'Ditolak' || status === 'Dibatalkan' ? 'danger' : 'primary'}
+          busy={update.isPending}
+          disabled={!changed}
+        >
+          {changed ? (ACTION_LABEL[status] ?? 'Simpan keputusan') : 'Pilih langkah dulu'}
         </Button>
       </form>
+      <Dialog
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        title={`${ACTION_LABEL[status] ?? statusLabel(status)}?`}
+        description={`Status jadi "${statusLabel(status)}" dan tiket ini tidak bisa diubah lagi${
+          status === 'Disetujui (Diadopsi)' ? ', kecuali dicatat dikembalikan' : ''
+        }. Pemohon melihat perubahan ini di halaman akun.`}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setConfirming(false)}>
+              Kembali
+            </Button>
+            <Button
+              variant={status === 'Disetujui (Diadopsi)' ? 'primary' : 'danger'}
+              busy={update.isPending}
+              onClick={() => update.mutate()}
+            >
+              {ACTION_LABEL[status] ?? 'Simpan'}
+            </Button>
+          </>
+        }
+      />
     </Panel>
   );
+}
+
+/** Pesan pembuka WhatsApp mengikuti tahap tiket. Pengelola tetap bisa mengubahnya di WhatsApp. */
+function waMessage(row: AdoptionApplication): string {
+  const hello = `Halo ${row.applicant_name}, kami dari Bilik Kucing soal pengajuan adopsi ${row.cat_name} (${row.ticket_code ?? 'tanpa kode'}).`;
+  const proposed = row.proposed_interview_date
+    ? ` Kamu mengusulkan ${hariTanggal(row.proposed_interview_date)}${
+        row.proposed_interview_time
+          ? `, ${jamSingkat(row.proposed_interview_time.slice(0, 5))}`
+          : ''
+      }.`
+    : '';
+  const scheduled = row.scheduled_interview_date
+    ? `${hariTanggal(row.scheduled_interview_date)}${
+        row.scheduled_interview_time
+          ? `, ${jamSingkat(row.scheduled_interview_time.slice(0, 5))}`
+          : ''
+      }`
+    : null;
+  switch (row.status) {
+    case 'Menunggu Konfirmasi WA':
+      return `${hello} Pengajuanmu sudah kami baca dan kami ingin mengajak ngobrol langsung.${proposed} Apakah jadwal itu masih bisa?`;
+    case 'Jadwal Wawancara Disepakati':
+      return scheduled
+        ? `${hello} Mengingatkan jadwal wawancara ${scheduled} di Bilik Kucing. Sampai bertemu.`
+        : `${hello} Kami ingin memastikan jadwal wawancaranya.`;
+    case 'Wawancara Selesai':
+      return `${hello} Terima kasih sudah datang untuk wawancara. Kami kabari keputusannya lewat pesan ini.`;
+    case 'Disetujui (Diadopsi)':
+      return `${hello} Kami ingin menindaklanjuti adopsi ${row.cat_name}.`;
+    default:
+      return hello;
+  }
 }
 
 const yaTidak = (value: boolean | null, yes: string, no: string) =>
   value === null ? '-' : value ? yes : no;
 
 /** Jawaban screening pemohon, supaya alasan di balik flag terbaca tanpa menebak. */
-function ScreeningAnswers({ screening }: { screening: ScreeningSummary | null }) {
+function ScreeningAnswers({
+  screening,
+  scored,
+}: {
+  screening: ScreeningSummary | null;
+  /** Ada skor kecocokan, berarti pemohon pernah screening walau jawabannya tidak terlampir. */
+  scored: boolean;
+}) {
   if (!screening) {
     return (
-      <p className="mt-5 text-[15px] text-body">Pemohon mengajukan tanpa mengisi screening.</p>
+      <p className="mt-5 text-[15px] text-body">
+        {scored
+          ? 'Jawaban screening tidak ikut terkirim bersama pengajuan ini. Skornya ada di bawah.'
+          : 'Pemohon mengajukan tanpa mengisi screening.'}
+      </p>
     );
   }
   const answers: [string, string, Icon][] = [
@@ -304,7 +426,10 @@ export function AdminApplicationDetailPage() {
         <Panel>
           <StatusTag status={row.status} />
           {row.risk_level ? <RiskPanel row={row} /> : null}
-          <ScreeningAnswers screening={row.screening ?? null} />
+          <ScreeningAnswers
+            screening={row.screening ?? null}
+            scored={row.ai_match_score !== null}
+          />
           <dl className="mt-5 grid gap-x-8 gap-y-4 text-[15px] sm:grid-cols-2">
             {facts.map(([label, value]) => (
               <div key={label}>
@@ -324,12 +449,7 @@ export function AdminApplicationDetailPage() {
             </>
           ) : null}
           <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line pt-5">
-            <ButtonAnchor
-              href={waLink(
-                row.whatsapp_number,
-                `Halo ${row.applicant_name}, kami dari Bilik Kucing soal pengajuan adopsi ${row.cat_name}.`,
-              )}
-            >
+            <ButtonAnchor href={waLink(row.whatsapp_number, waMessage(row))}>
               Hubungi lewat WhatsApp
             </ButtonAnchor>
             <Link

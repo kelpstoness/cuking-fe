@@ -1,7 +1,10 @@
+import { quizSteps } from '@/features/quiz/steps';
+import { useUrlSearch } from '@/lib/useUrlSearch';
 import { useMemo } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { SparkleIcon, XIcon } from '@phosphor-icons/react';
+import { XIcon } from '@phosphor-icons/react';
+import { useIsAdmin } from '@/features/auth/useIsAdmin';
 import { useCats } from '@/features/cats/useCats';
 import { useScreening } from '@/features/quiz/useScreening';
 import { tanggal } from '@/lib/format';
@@ -15,9 +18,10 @@ import { Pagination } from '@/components/ui/Pagination';
 import { PageHead } from '@/components/ui/PageHead';
 import { api, isMockMode } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { topPicks } from '@/lib/topPicks';
 import { usePageMeta } from '@/lib/usePageMeta';
 import pageMeta from '@/seo/pages.json';
-import type { AgeCategory, Cat, CatQuery, CatStatus } from '@/types/domain';
+import type { AgeCategory, CatQuery, CatStatus } from '@/types/domain';
 
 // Saringan sifat hanya jalan di mode contoh. cuking-be belum punya parameter ini.
 const traits = [
@@ -44,13 +48,14 @@ const statusOptions: { value: CatStatus | 'semua'; label: string }[] = [
   { value: 'Diadopsi', label: 'Sudah diadopsi' },
 ];
 
-const grid = 'sm:grid-cols-2 lg:grid-cols-3';
+// Dua kolom sejak HP: satu kartu selebar layar membuat delapan kucing butuh gulir panjang.
+const grid = 'grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3';
 const PER_PAGE = 9;
 
 export function CatalogPage() {
   usePageMeta(pageMeta['/kucing'].title, pageMeta['/kucing'].description);
 
-  const [params, setParams] = useSearchParams();
+  const { params, q, typed, search, write, reset } = useUrlSearch();
   const { data: settings } = useSiteSettings();
   const instagram = settings?.instagram_handle?.replace(/^@/, '').trim() || null;
   const screening = useScreening();
@@ -64,7 +69,12 @@ export function CatalogPage() {
       ),
     [screening.data],
   );
-  const canMatch = scores.size > 0;
+  const topIds = useMemo(
+    () => topPicks(screening.data).map((item) => item.cat.id),
+    [screening.data],
+  );
+  const isAdmin = useIsAdmin();
+  const canMatch = scores.size > 0 && !isAdmin;
   // Akun yang sudah screening langsung melihat galeri dari yang paling cocok.
   const sortParam = params.get('urut') as CatQuery['sort'] | null;
   const matching = canMatch && (sortParam ?? 'cocok') === 'cocok';
@@ -72,7 +82,7 @@ export function CatalogPage() {
 
   const query = useMemo<CatQuery>(
     () => ({
-      q: params.get('q') ?? '',
+      q,
       status: (params.get('status') as CatStatus | 'semua') ?? 'semua',
       gender: (params.get('gender') as 'Jantan' | 'Betina' | 'semua') ?? 'semua',
       age_category: (params.get('usia') as AgeCategory | 'semua') ?? 'semua',
@@ -84,15 +94,16 @@ export function CatalogPage() {
       page: matching ? 1 : page,
       per_page: matching ? 100 : PER_PAGE,
     }),
-    [params, matching, sortParam, page],
+    [params, q, matching, sortParam, page],
   );
 
   const raw = useCats(query, { enabled: !screening.isLoading });
   const cats = useMemo(() => {
     if (!matching || !raw.data) return raw;
-    // Kucing yang ikut dinilai di atas, urut skor. Yang masuk setelah screening di bawah.
+    // Tiga rekomendasi di depan, lalu urut skor. Yang masuk setelah screening di bawah.
+    const place = (id: string) => (topIds.includes(id) ? topIds.indexOf(id) : topIds.length);
     const ranked = [...raw.data.items].sort(
-      (a, b) => (scores.get(b.id) ?? -1) - (scores.get(a.id) ?? -1),
+      (a, b) => place(a.id) - place(b.id) || (scores.get(b.id) ?? -1) - (scores.get(a.id) ?? -1),
     );
     const start = (page - 1) * PER_PAGE;
     return {
@@ -105,14 +116,7 @@ export function CatalogPage() {
         per_page: PER_PAGE,
       },
     };
-  }, [raw, matching, scores, page]);
-  // Hanya kucing yang bisa diajukan tapi belum ikut dinilai yang diberi label.
-  const matchOf = (cat: Cat) => {
-    if (!matching) return undefined;
-    const score = scores.get(cat.id);
-    if (score !== undefined) return score;
-    return cat.status === 'Tersedia' ? null : undefined;
-  };
+  }, [raw, matching, scores, topIds, page]);
   const shelters = useQuery({
     queryKey: ['shelters'],
     queryFn: () => api.shelters.list(),
@@ -125,10 +129,8 @@ export function CatalogPage() {
     if (!value || value === 'semua') next.delete(key);
     else next.set(key, value);
     if (key !== 'hal') next.delete('hal');
-    setParams(next, { replace: true });
+    write(next);
   };
-
-  const reset = () => setParams(new URLSearchParams(), { replace: true });
 
   const filtered = ['q', 'status', 'usia', 'gender', 'sifat', 'shelter'].some((key) =>
     params.has(key),
@@ -141,6 +143,36 @@ export function CatalogPage() {
         description="Sebagian bisa kamu adopsi, sebagian tinggal tetap di kafe. Buka profilnya untuk baca cerita dan kondisi kesehatannya."
       />
 
+      {!isAdmin && !screening.data && !screening.isLoading ? (
+        <section
+          aria-labelledby="ajakan-screening"
+          className="relative mt-24 flex flex-col justify-between gap-x-12 gap-y-5 rounded-card bg-green p-5 text-mint shadow-raised sm:p-8 lg:mt-10 lg:flex-row lg:items-center lg:pl-52"
+        >
+          <img
+            src="/illustrations/dusty.webp"
+            alt=""
+            className="absolute right-5 bottom-full w-24 translate-y-[18%] lg:right-auto lg:bottom-0 lg:left-8 lg:w-36 lg:translate-y-0"
+          />
+          <div className="max-w-xl">
+            <h2 id="ajakan-screening" className="text-2xl leading-tight text-cream sm:text-3xl">
+              Cari yang paling cocok dengan rumahmu
+            </h2>
+            <p className="mt-2 leading-relaxed">
+              Jawab {quizSteps.length} pertanyaan soal rumah dan kebiasaanmu. Setelah itu galeri ini
+              diurutkan dari kucing yang paling cocok.
+            </p>
+          </div>
+          <ButtonLink
+            to="/kuis"
+            variant="light"
+            size="lg"
+            className="shrink-0 sm:self-start lg:self-center"
+          >
+            Mulai screening
+          </ButtonLink>
+        </section>
+      ) : null}
+
       <div className="mt-9 flex flex-col justify-between gap-4 md:flex-row md:items-center">
         <FilterChips
           label="Status kucing"
@@ -150,8 +182,8 @@ export function CatalogPage() {
         />
         <SearchField
           label="Cari kucing"
-          value={query.q}
-          onChange={(event) => update('q', event.target.value)}
+          value={typed}
+          onChange={(event) => search(event.target.value)}
         />
       </div>
 
@@ -216,7 +248,7 @@ export function CatalogPage() {
             const next = new URLSearchParams(params);
             next.set('urut', event.target.value);
             next.delete('hal');
-            setParams(next, { replace: true });
+            write(next);
           }}
         >
           {canMatch ? <option value="cocok">Paling cocok untukku</option> : null}
@@ -226,27 +258,12 @@ export function CatalogPage() {
       </div>
 
       {matching ? (
-        <p className="mt-6 flex animate-fade items-start gap-3 rounded-control bg-cream px-4 py-3.5 text-[15px] leading-relaxed text-ink">
-          <SparkleIcon size={20} weight="fill" className="mt-0.5 shrink-0 text-green" aria-hidden />
-          <span>
-            Diurutkan dari screening
-            {screening.data?.screened_at ? ` ${tanggal(screening.data.screened_at)}` : ''}. Kucing
-            yang masuk setelahnya ada di bawah, ditandai belum dinilai.{' '}
-            <Link to="/kuis" className="font-semibold text-green underline underline-offset-4">
-              Lihat rekomendasiku
-            </Link>
-          </span>
-        </p>
-      ) : !screening.data && !screening.isLoading ? (
-        <p className="mt-6 flex items-start gap-3 rounded-control border border-line bg-white px-4 py-3.5 text-[15px] leading-relaxed text-body">
-          <SparkleIcon size={20} className="mt-0.5 shrink-0 text-green" aria-hidden />
-          <span>
-            Isi screening, nanti galeri ini bisa diurutkan dari kucing yang paling cocok dengan
-            rumahmu.{' '}
-            <Link to="/kuis" className="font-semibold text-green underline underline-offset-4">
-              Mulai screening
-            </Link>
-          </span>
+        <p className="mt-6 animate-fade text-[15px] leading-relaxed text-body">
+          Diurutkan dari jawaban screening
+          {screening.data?.screened_at ? ` ${tanggal(screening.data.screened_at)}` : 'mu'}.{' '}
+          <Link to="/kuis" className="font-semibold text-green underline underline-offset-4">
+            Lihat rekomendasimu
+          </Link>
         </p>
       ) : null}
 
@@ -293,7 +310,7 @@ export function CatalogPage() {
           description="Profil kucing yang bisa diadopsi belum dipasang. Kamu tetap bisa main ke kafe dan kenalan langsung dengan mereka."
           action={
             <div className="flex flex-wrap justify-center gap-2.5">
-              <ButtonLink to="/reservasi">Reservasi kunjungan</ButtonLink>
+              {isAdmin ? null : <ButtonLink to="/reservasi">Reservasi kunjungan</ButtonLink>}
               {instagram ? (
                 <a
                   href={`https://instagram.com/${instagram}`}
@@ -314,13 +331,19 @@ export function CatalogPage() {
           <div
             aria-busy={cats.isPlaceholderData}
             className={cn(
-              'grid gap-5 transition-opacity duration-200',
+              'grid transition-opacity duration-200',
               grid,
               cats.isPlaceholderData && 'opacity-55',
             )}
           >
             {cats.data.items.map((cat) => (
-              <CatCard key={cat.id} cat={cat} headingLevel="h2" match={matchOf(cat)} />
+              <CatCard
+                key={cat.id}
+                cat={cat}
+                headingLevel="h2"
+                dense
+                recommended={canMatch && topIds.includes(cat.id)}
+              />
             ))}
           </div>
           <Pagination

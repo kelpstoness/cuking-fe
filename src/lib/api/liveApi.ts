@@ -1,7 +1,13 @@
+import { SECURITY_LOG_LIMIT } from '@/lib/api/limits';
 import type {
   AdoptionApplication,
   AdoptionApplicationPayload,
+  AdoptionFormOptions,
   ApplicationStatus,
+  FeedbackSummary,
+  ScreeningReview,
+  ScreeningReviewQuery,
+  ScreeningReviewSummary,
   Article,
   Cat,
   CatDraft,
@@ -10,7 +16,6 @@ import type {
   DashboardSummary,
   KnowledgeDraft,
   LatestScreening,
-  Menu,
   MenuDraft,
   Paginated,
   PreferenceResult,
@@ -38,6 +43,8 @@ import {
   articleStatusToBe,
   catFromBe,
   feedbackFromBe,
+  healthFromBe,
+  screeningReviewFromBe,
   knowledgeFromBe,
   chatReplyFromBe,
   menuFromBe,
@@ -70,6 +77,13 @@ function withFiles(body: Be, field: string, files: (File | null | undefined)[]):
   picked.forEach((file) => form.append(field, file));
   return form;
 }
+
+/** Tanpa image_url, foto yang tersimpan tidak disentuh. Null mengosongkannya. */
+const menuToBe = ({ image_url, ...body }: Partial<MenuDraft>, file?: File | null): Be => ({
+  ...body,
+  image_urls:
+    file || image_url === undefined ? undefined : image_url ? [absoluteUrl(image_url)] : [],
+});
 
 const listOf = (payload: ApiEnvelope<Be[]>): Be[] => payload.data ?? [];
 
@@ -246,16 +260,25 @@ export const liveApi = {
     async create(body: CatDraft) {
       const payload = await request<Be>('/cats', {
         method: 'POST',
-        body: withFiles(catDraftToBe(body), 'photos', [body.photo_file]),
+        body: withFiles(catDraftToBe(body), 'photos', body.photo_files ?? []),
       });
       return catFromBe(payload.data as Be);
     },
     async update(id: string, body: Partial<Cat>) {
       const payload = await request<Be>(`/cats/${id}`, {
         method: 'PUT',
-        body: withFiles(catDraftToBe(body as CatDraft, true), 'photos', [
-          (body as CatDraft).photo_file,
-        ]),
+        body: withFiles(
+          catDraftToBe(body as CatDraft, true),
+          'photos',
+          (body as CatDraft).photo_files ?? [],
+        ),
+      });
+      return catFromBe(payload.data as Be);
+    },
+    async setStatus(id: string, status: Cat['status']) {
+      const payload = await request<Be>(`/cats/${id}/status`, {
+        method: 'PATCH',
+        body: { status: catStatusToBe(status) },
       });
       return catFromBe(payload.data as Be);
     },
@@ -269,12 +292,18 @@ export const liveApi = {
     async list() {
       return (await listAll('/menus')).map(menuFromBe);
     },
-    async create(body: MenuDraft) {
-      const payload = await request<Be>('/menus', { method: 'POST', body });
+    async create(body: MenuDraft, file?: File | null) {
+      const payload = await request<Be>('/menus', {
+        method: 'POST',
+        body: withFiles(menuToBe(body, file), 'images', [file]),
+      });
       return menuFromBe(payload.data as Be);
     },
-    async update(id: string, body: Partial<Menu>) {
-      const payload = await request<Be>(`/menus/${id}`, { method: 'PUT', body });
+    async update(id: string, body: Partial<MenuDraft>, file?: File | null) {
+      const payload = await request<Be>(`/menus/${id}`, {
+        method: 'PUT',
+        body: withFiles(menuToBe(body, file), 'images', [file]),
+      });
       return menuFromBe(payload.data as Be);
     },
     async remove(id: string) {
@@ -310,14 +339,18 @@ export const liveApi = {
       });
       return promoFromBe(payload.data as Be);
     },
-    async update(id: string, body: Partial<Promo>) {
+    async update(id: string, body: Partial<Promo>, file?: File | null) {
       const payload = await request<Be>(`/promos/${id}`, {
         method: 'PUT',
-        body: {
-          ...body,
-          image_url: undefined,
-          image_urls: body.image_url ? [absoluteUrl(body.image_url)] : undefined,
-        },
+        body: withFiles(
+          {
+            ...body,
+            image_url: undefined,
+            image_urls: !file && body.image_url ? [absoluteUrl(body.image_url)] : undefined,
+          },
+          'images',
+          [file],
+        ),
       });
       return promoFromBe(payload.data as Be);
     },
@@ -439,6 +472,14 @@ export const liveApi = {
   },
 
   applications: {
+    async formOptions(): Promise<AdoptionFormOptions> {
+      const { data } = await request<{
+        occupations: { safe: string[]; yellow: string[]; red: string };
+        adoption_reasons: string[];
+      }>('/adoptions/form-options');
+      const { safe, yellow, red } = data.occupations;
+      return { occupations: [...safe, ...yellow, red], adoption_reasons: data.adoption_reasons };
+    },
     async create(body: AdoptionApplicationPayload): Promise<AdoptionApplication> {
       const payload = await request<Be>('/adoptions/tickets', {
         method: 'POST',
@@ -501,6 +542,9 @@ export const liveApi = {
     async list() {
       return (await listAll('/feedbacks')).map(feedbackFromBe);
     },
+    async summary(): Promise<FeedbackSummary> {
+      return (await request<FeedbackSummary>('/feedbacks/summary')).data;
+    },
     async setSentiment(id: string, label: SentimentLabel) {
       await request<Be>(`/feedbacks/${id}/sentiment`, {
         method: 'PATCH',
@@ -512,6 +556,36 @@ export const liveApi = {
     },
     async remove(id: string) {
       await request<null>(`/feedbacks/${id}`, { method: 'DELETE' });
+    },
+  },
+
+  screeningReviews: {
+    async create(body: { preference_id?: string; rating: number; comment: string }) {
+      const payload = await request<Be>('/adoptions/reviews', { method: 'POST', body });
+      return screeningReviewFromBe(payload.data as Be);
+    },
+    /** Penilaian akun ini untuk satu sesi screening. Null kalau belum menilai. */
+    async mine(preferenceId: string): Promise<ScreeningReview | null> {
+      const payload = await request<Be[]>('/adoptions/reviews/me', {
+        query: { preference_id: preferenceId, limit: 1 },
+      });
+      const [row] = listOf(payload);
+      return row ? screeningReviewFromBe(row) : null;
+    },
+    async list({ needs_review, ...query }: ScreeningReviewQuery = {}) {
+      const payload = await request<Be[]>('/adoptions/reviews', {
+        query: { ...query, needs_review: needs_review ? 'true' : undefined },
+      });
+      return paginated<ScreeningReview>(payload, screeningReviewFromBe);
+    },
+    async summary(): Promise<ScreeningReviewSummary> {
+      return (await request<ScreeningReviewSummary>('/adoptions/reviews/summary')).data;
+    },
+    async analyze(id: string) {
+      await request<Be>(`/adoptions/reviews/${id}/analyze`, { method: 'POST' });
+    },
+    async remove(id: string) {
+      await request<null>(`/adoptions/reviews/${id}`, { method: 'DELETE' });
     },
   },
 
@@ -650,8 +724,14 @@ export const liveApi = {
   },
 
   security: {
+    async health() {
+      const payload = await request<Be>('/health');
+      return healthFromBe(payload.data as Be);
+    },
     async logs(query: { event?: string; ip?: string } = {}) {
-      const payload = await request<Be[]>('/security/logs', { query });
+      const payload = await request<Be[]>('/security/logs', {
+        query: { ...query, limit: SECURITY_LOG_LIMIT },
+      });
       return listOf(payload) as unknown as SecurityLog[];
     },
     async summary() {
@@ -717,7 +797,10 @@ function catDraftToBe(draft: CatDraft, partial = false): Be {
     is_in_cafe: draft.is_in_cafe ?? undefined,
     age_category: draft.age_category,
     weight_kg: draft.weight_kg ?? undefined,
-    photo_url: draft.photo_file ? undefined : absoluteUrl(draft.photo_url),
+    photo_urls:
+      !draft.photo_files?.length && draft.photo_urls?.length
+        ? draft.photo_urls.map(absoluteUrl)
+        : undefined,
     req_housing: draft.req_housing?.length ? draft.req_housing : undefined,
     req_care_area: draft.req_care_area?.length ? draft.req_care_area : undefined,
     scratching_score: draft.scratching_score ?? undefined,
