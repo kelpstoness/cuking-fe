@@ -294,7 +294,7 @@ export function HomePage() {
                     href={waLink(settings.whatsapp_number, 'Halo Bilik Kucing, saya mau tanya.')}
                     target="_blank"
                     rel="noreferrer"
-                    className="underline underline-offset-4 hover:text-ink"
+                    className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-ink"
                   >
                     Chat WhatsApp
                   </a>

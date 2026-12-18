@@ -22,7 +22,7 @@ export function ServerNotice() {
           type="button"
           disabled={isFetching}
           onClick={() => queryClient.invalidateQueries()}
-          className="min-h-9 font-semibold underline underline-offset-4 disabled:opacity-60"
+          className="min-h-11 font-semibold underline underline-offset-4 disabled:opacity-60"
         >
           {isFetching ? 'Mencoba lagi…' : 'Coba lagi'}
         </button>

@@ -7,7 +7,7 @@ import { ImageField } from '@/components/ui/ImageField';
 import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
 import { Input, Textarea } from '@/components/ui/Field';
-import { LoadingState } from '@/components/ui/States';
+import { ErrorState, LoadingState } from '@/components/ui/States';
 import type { SiteSettings } from '@/types/domain';
 
 export function AdminSettingsPage() {
@@ -49,6 +49,16 @@ export function AdminSettingsPage() {
   };
 
   if (settings.isPending) return <LoadingState label="Memuat pengaturan" rows={4} />;
+  // Tanpa data awal, menyimpan form kosong akan menimpa pengaturan di server.
+  if (settings.isError) {
+    return (
+      <ErrorState
+        description="Pengaturan situs gagal dimuat, jadi belum bisa diubah."
+        onRetry={() => void settings.refetch()}
+        error={settings.error}
+      />
+    );
+  }
 
   return (
     <div>
@@ -72,6 +82,12 @@ export function AdminSettingsPage() {
               hint="Format internasional tanpa tanda plus, contoh 628990819994."
               value={draft.whatsapp_number ?? ''}
               onChange={(event) => set('whatsapp_number', event.target.value)}
+            />
+            <Input
+              label="Nomor WhatsApp adopsi"
+              hint="Tujuan pesan konfirmasi setelah pemohon mengirim pengajuan adopsi. Kosongkan untuk memakai nomor kafe."
+              value={draft.adoption_whatsapp_number ?? ''}
+              onChange={(event) => set('adoption_whatsapp_number', event.target.value)}
             />
             <Input
               label="Alamat"

@@ -22,7 +22,8 @@ import type {
   ServiceState,
   SystemHealth,
 } from '@/types/domain';
-import { CAT_CARE_AREAS, CAT_HOUSINGS } from '@/types/domain';
+import { CAT_CARE_AREAS, CAT_HOUSINGS, FAQ_CATEGORIES } from '@/types/domain';
+import type { Faq, FaqCategory } from '@/types/domain';
 import { dateOnly } from '@/lib/format';
 
 /** Balasan cuking-be diterjemahkan ke bentuk domain di sini, jadi komponen tidak tahu asalnya. */
@@ -263,6 +264,7 @@ export function siteFromBe(row: Be): SiteSettings {
     address: str(row.address),
     opening_hours: str(row.opening_hours),
     whatsapp_number: str(row.whatsapp_number),
+    adoption_whatsapp_number: strOrNull(row.adoption_whatsapp_number),
     instagram_handle: strOrNull(row.instagram_handle),
     google_maps_url: strOrNull(row.google_maps_url),
     email_contact: strOrNull(row.email_contact),
@@ -392,6 +394,8 @@ function pathFromSourceId(id: string): string | null {
       return UUID.test(key) ? `/kucing/${key}` : '/kucing';
     case 'cats_summary':
       return '/kucing';
+    case 'faqs':
+      return '/#faq';
     default:
       return null;
   }
@@ -486,6 +490,7 @@ export function ticketFromBe(row: Be): AdoptionApplication {
     user_id: str(row.user_id),
     cat_id: str(row.cat_id),
     cat_name: str(row.cat_name) || str(cat.name),
+    cat_code: str(row.cat_code) || str(cat.cat_code) || undefined,
     preference_id: strOrNull(row.preference_id),
     applicant_name: str(row.applicant_name),
     whatsapp_number: str(row.whatsapp_number),
@@ -521,6 +526,7 @@ export function ticketFromBe(row: Be): AdoptionApplication {
     risk_level: riskLevel(row.risk_level),
     red_flag_reasons: riskReasons(row.red_flag_reasons),
     screening: screeningFromBe(row.preference_summary),
+    whatsapp_confirmation_url: strOrNull(row.whatsapp_confirmation_url) ?? undefined,
     source: 'live',
   };
 }
@@ -552,5 +558,21 @@ export function recommendationFromBe(row: Be): Recommendation {
     rank_order: numOrNull(row.rank_order) ?? 1,
     match_score: percent(row.match_score) ?? 0,
     match_reasons: reasons,
+  };
+}
+
+export function faqFromBe(row: Be): Faq {
+  const category = str(row.category);
+  return {
+    id: str(row.id),
+    question: str(row.question),
+    answer: str(row.answer),
+    category: (FAQ_CATEGORIES as readonly string[]).includes(category)
+      ? (category as FaqCategory)
+      : 'Umum',
+    display_order: numOrNull(row.display_order) ?? 0,
+    is_active: row.is_active !== false,
+    created_at: str(row.created_at),
+    updated_at: str(row.updated_at) || str(row.created_at),
   };
 }

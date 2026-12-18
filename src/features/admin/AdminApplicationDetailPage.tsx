@@ -23,6 +23,7 @@ import { Button, ButtonAnchor, ButtonLink } from '@/components/ui/Button';
 import { FormError, Input, Textarea } from '@/components/ui/Field';
 import { Dialog } from '@/components/ui/Dialog';
 import { cn } from '@/lib/cn';
+import { catPath } from '@/lib/catPath';
 import { ApiError } from '@/types/api';
 import { ErrorState, LoadingState } from '@/components/ui/States';
 import { hariTanggal, jamSingkat, nomorLokal, tanggal, waLink } from '@/lib/format';
@@ -64,13 +65,15 @@ function StatusForm({ row }: { row: AdoptionApplication }) {
   const [confirming, setConfirming] = useState(false);
 
   const changed = status !== row.status;
+  // Catatan boleh disimpan tanpa mengubah status. cuking-be menerima PATCH tanpa status.
+  const notesChanged = notes.trim() !== (row.admin_notes ?? '').trim();
   const scheduling = changed && status === 'Jadwal Wawancara Disepakati';
   const returning = changed && status === 'Dikembalikan';
 
   const update = useMutation({
     mutationFn: () =>
       api.applications.updateStatus(row.id, {
-        status,
+        status: changed ? status : undefined,
         admin_notes: notes,
         return_reason: returning ? reason : undefined,
         scheduled_interview_date: scheduling ? date : undefined,
@@ -78,8 +81,9 @@ function StatusForm({ row }: { row: AdoptionApplication }) {
       }),
     onSuccess: () => {
       setConfirming(false);
-      toast.show('Status pengajuan diperbarui.');
+      toast.show(changed ? 'Status pengajuan diperbarui.' : 'Catatan tersimpan.');
       void queryClient.invalidateQueries({ queryKey: ['applications'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
       void queryClient.invalidateQueries({ queryKey: ['application', row.id] });
     },
     onError: (cause) => {
@@ -106,7 +110,7 @@ function StatusForm({ row }: { row: AdoptionApplication }) {
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          if (status === row.status) return setError('Pilih status berikutnya dulu.');
+          if (!changed && !notesChanged) return setError('Pilih langkah atau ubah catatan dulu.');
           if (returning && reason.trim().length === 0) {
             return setError('Tulis alasan kucing dikembalikan.');
           }
@@ -188,9 +192,13 @@ function StatusForm({ row }: { row: AdoptionApplication }) {
           type="submit"
           variant={status === 'Ditolak' || status === 'Dibatalkan' ? 'danger' : 'primary'}
           busy={update.isPending}
-          disabled={!changed}
+          disabled={!changed && !notesChanged}
         >
-          {changed ? (ACTION_LABEL[status] ?? 'Simpan keputusan') : 'Pilih langkah dulu'}
+          {changed
+            ? (ACTION_LABEL[status] ?? 'Simpan keputusan')
+            : notesChanged
+              ? 'Simpan catatan'
+              : 'Pilih langkah dulu'}
         </Button>
       </form>
       <Dialog
@@ -333,7 +341,7 @@ function RiskPanel({ row }: { row: AdoptionApplication }) {
                 <WarningIcon
                   size={20}
                   weight="fill"
-                  className="mt-0.5 shrink-0 text-tang"
+                  className="mt-0.5 shrink-0 text-amber"
                   aria-hidden
                 />
               )}
@@ -453,7 +461,7 @@ export function AdminApplicationDetailPage() {
               Hubungi lewat WhatsApp
             </ButtonAnchor>
             <Link
-              to={`/kucing/${row.cat_id}`}
+              to={catPath({ id: row.cat_id, name: row.cat_name, cat_code: row.cat_code })}
               className="inline-flex min-h-11 items-center font-semibold text-green underline underline-offset-4"
             >
               Profil {row.cat_name}
