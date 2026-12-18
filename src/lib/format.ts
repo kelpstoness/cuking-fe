@@ -28,13 +28,6 @@ export const tanggalSingkat = (value: string | null) => {
 export const waLink = (number: string, message: string) =>
   `https://wa.me/${number.replace(/[^0-9]/g, '').replace(/^0/, '62')}?text=${encodeURIComponent(message)}`;
 
-export const scoreLabel = (score: number) => {
-  if (score >= 85) return 'Sangat cocok';
-  if (score >= 70) return 'Cocok';
-  if (score >= 55) return 'Cukup cocok';
-  return 'Perlu dipertimbangkan';
-};
-
 export const toParagraphs = (content: string) =>
   content
     .split(/\n{2,}/)

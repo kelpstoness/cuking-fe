@@ -18,6 +18,9 @@ import type {
   Shelter,
   SiteSettings,
   User,
+  ScreeningReview,
+  ServiceState,
+  SystemHealth,
 } from '@/types/domain';
 import { CAT_CARE_AREAS, CAT_HOUSINGS } from '@/types/domain';
 import { dateOnly } from '@/lib/format';
@@ -163,6 +166,7 @@ export function menuFromBe(row: Be): Menu {
     price: numOrNull(row.price) ?? 0,
     is_available: row.is_available !== false,
     description: strOrNull(row.description),
+    image_url: firstImage(row),
     created_at: str(row.created_at),
     updated_at: str(row.updated_at) || str(row.created_at),
   };
@@ -286,6 +290,45 @@ export function feedbackFromBe(row: Be): Feedback {
   };
 }
 
+export function screeningReviewFromBe(row: Be): ScreeningReview {
+  const base = feedbackFromBe(row);
+  return {
+    id: base.id,
+    preference_id: str(row.preference_id),
+    reviewer_name: str(row.reviewer_name) || 'Pengguna',
+    rating: base.rating,
+    comment: base.comment ?? '',
+    sentiment_label: base.sentiment_label,
+    needs_review: Boolean(row.needs_review),
+    created_at: base.created_at,
+  };
+}
+
+const serviceNames: [key: string, name: string][] = [
+  ['database', 'Database'],
+  ['redis', 'Redis'],
+  ['ai_recommendation', 'AI rekomendasi'],
+  ['ai_chatbot', 'AI chatbot'],
+  ['ai_sentiment', 'AI sentimen'],
+  ['whatsapp_webhook', 'Notifikasi WhatsApp'],
+];
+
+export function healthFromBe(row: Be): SystemHealth {
+  const services = (row.services ?? {}) as Be;
+  return {
+    uptime_seconds: numOrNull(row.uptime) ?? 0,
+    services: serviceNames
+      .filter(([key]) => services[key] !== undefined)
+      .map(([key, name]) => {
+        // Database dan Redis berupa teks, layanan lain berupa objek { status }.
+        const value = services[key];
+        const state = typeof value === 'object' && value ? (value as Be).status : value;
+        const known: ServiceState[] = ['connected', 'degraded', 'disconnected', 'unconfigured'];
+        return { name, state: known.find((item) => item === state) ?? 'degraded' };
+      }),
+  };
+}
+
 export function userFromBe(row: Be): User {
   return {
     id: str(row.id),
@@ -345,6 +388,10 @@ function pathFromSourceId(id: string): string | null {
     case 'articles':
       // Halaman artikel menerima id dan mengalihkan ke alamat slug.
       return UUID.test(key) ? `/artikel/${key}` : '/artikel';
+    case 'cats':
+      return UUID.test(key) ? `/kucing/${key}` : '/kucing';
+    case 'cats_summary':
+      return '/kucing';
     default:
       return null;
   }
@@ -504,6 +551,6 @@ export function recommendationFromBe(row: Be): Recommendation {
     },
     rank_order: numOrNull(row.rank_order) ?? 1,
     match_score: percent(row.match_score) ?? 0,
-    match_reason: reasons.join(' '),
+    match_reasons: reasons,
   };
 }

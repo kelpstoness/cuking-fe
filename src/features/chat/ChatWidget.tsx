@@ -74,6 +74,32 @@ const makeId = (prefix: string) => `${prefix}-${Date.now()}-${(nextId += 1)}`;
  * halaman di belakang tetap bisa dibaca dan diklik, Escape menutup panel, dan fokus
  * kembali ke tombol pembuka.
  */
+/**
+ * Tombol mengambang menutupi teks yang sedang dibaca. Selama pengunjung menggulir ke bawah
+ * tombol disembunyikan, lalu muncul lagi saat menggulir ke atas atau berhenti sebentar.
+ */
+function useTuckedWhileScrolling() {
+  const [tucked, setTucked] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    let idle: number | undefined;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y > last + 4) setTucked(true);
+      else if (y < last - 4) setTucked(false);
+      last = y;
+      window.clearTimeout(idle);
+      idle = window.setTimeout(() => setTucked(false), 900);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.clearTimeout(idle);
+    };
+  }, []);
+  return tucked;
+}
+
 export function ChatWidget() {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -85,6 +111,7 @@ export function ChatWidget() {
   const launcherRef = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
   const { data: settings } = useSiteSettings();
+  const tucked = useTuckedWhileScrolling();
 
   useEffect(() => {
     if (open) {
@@ -179,7 +206,8 @@ export function ChatWidget() {
         aria-expanded={open}
         aria-controls="panel-tanya"
         className={cn(
-          'fixed right-4 bottom-4 z-30 inline-flex min-h-12 items-center gap-2 rounded-full bg-green px-4 font-semibold text-white shadow-raised transition-colors hover:bg-green-dark md:right-6 md:bottom-6',
+          'fixed right-4 bottom-4 z-30 inline-flex min-h-12 items-center gap-2 rounded-full bg-green px-4 font-semibold text-white shadow-raised transition-[background-color,translate,opacity] duration-200 hover:bg-green-dark focus-visible:translate-y-0 focus-visible:opacity-100 motion-reduce:transition-none md:right-6 md:bottom-6',
+          tucked && 'pointer-events-none translate-y-[150%] opacity-0',
           open && 'hidden',
         )}
       >

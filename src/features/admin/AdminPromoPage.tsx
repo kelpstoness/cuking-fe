@@ -1,54 +1,44 @@
+import { usePaged } from '@/lib/usePaged';
+import { Pagination } from '@/components/ui/Pagination';
 import { sizedPhoto } from '@/lib/catPhoto';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { PromoForm } from '@/features/admin/PromoForm';
 import { SheetImport } from '@/features/admin/SheetImport';
 import { api } from '@/lib/api';
-import { ConfirmDelete, PageHeader, Panel } from '@/features/admin/AdminUI';
-import { ImageField } from '@/components/ui/ImageField';
+import { ConfirmDelete, DetailDialog, PageHeader, ViewButton } from '@/features/admin/AdminUI';
 import { useToast } from '@/components/ui/Toast';
 import { Button, IconButton } from '@/components/ui/Button';
-import { Checkbox, Input, Switch, Textarea } from '@/components/ui/Field';
+import { Switch } from '@/components/ui/Field';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
-import { TrashIcon } from '@phosphor-icons/react';
+import { PencilSimpleIcon, TrashIcon } from '@phosphor-icons/react';
 import { localDate, tanggal } from '@/lib/format';
 import type { Promo } from '@/types/domain';
+
+const isRunning = (promo: Promo) => {
+  const today = localDate(new Date());
+  return promo.is_active && promo.start_date <= today && promo.end_date >= today;
+};
+
+/** Status yang menjelaskan dampaknya: tampil di situs atau tidak, dan kenapa. */
+function promoState(promo: Promo) {
+  const today = localDate(new Date());
+  if (!promo.is_active) return 'Nonaktif, tidak tampil di situs';
+  if (promo.end_date.slice(0, 10) < today) return 'Sudah berakhir';
+  if (promo.start_date.slice(0, 10) > today) return `Aktif mulai ${tanggal(promo.start_date)}`;
+  return 'Tampil di halaman menu';
+}
 
 export function AdminPromoPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
-  const [title, setTitle] = useState('');
-  const [imageUrl, setImageUrl] = useState('/media/menu/drink-1.webp');
-  const [start, setStart] = useState(() => localDate(new Date()));
-  const [end, setEnd] = useState(() => localDate(new Date(Date.now() + 30 * 86_400_000)));
-  const [description, setDescription] = useState('');
-  const [active, setActive] = useState(false);
-  const [file, setFile] = useState<File | null>(null);
   const [target, setTarget] = useState<Promo | null>(null);
+  const [editing, setEditing] = useState<Promo | 'baru' | null>(null);
+  const [viewing, setViewing] = useState<Promo | null>(null);
 
   const promos = useQuery({ queryKey: ['promos', 'admin'], queryFn: () => api.promos.list(false) });
 
-  const create = useMutation({
-    mutationFn: () =>
-      api.promos.create(
-        {
-          title,
-          image_url: imageUrl,
-          start_date: start,
-          end_date: end,
-          is_active: active,
-          description: description.trim() || null,
-        },
-        file,
-      ),
-    onSuccess: () => {
-      toast.show('Promo disimpan.');
-      setTitle('');
-      setDescription('');
-      setFile(null);
-      void queryClient.invalidateQueries({ queryKey: ['promos'] });
-    },
-    onError: () => toast.show('Gagal menyimpan promo.', 'gagal'),
-  });
+  const paged = usePaged(promos.data ?? [], '', 9);
 
   const toggle = useMutation({
     mutationFn: (row: Promo) => api.promos.update(row.id, { is_active: !row.is_active }),
@@ -70,76 +60,17 @@ export function AdminPromoPage() {
         title="Promo"
         description="Promo hanya tampil di halaman publik kalau statusnya aktif dan tanggal berakhirnya belum lewat."
         action={
-          <SheetImport
-            noun="promo"
-            queryKey="promos"
-            template={() => api.promos.template()}
-            importFile={(file) => api.promos.importFile(file)}
-          />
+          <>
+            <SheetImport
+              noun="promo"
+              queryKey="promos"
+              template={() => api.promos.template()}
+              importFile={(file) => api.promos.importFile(file)}
+            />
+            <Button onClick={() => setEditing('baru')}>Tambah promo</Button>
+          </>
         }
       />
-
-      <Panel className="mb-5">
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (title.trim().length < 4) {
-              toast.show('Judul promo minimal 4 karakter.', 'gagal');
-              return;
-            }
-            if (end < start) {
-              toast.show('Tanggal berakhir tidak boleh sebelum tanggal mulai.', 'gagal');
-              return;
-            }
-            create.mutate();
-          }}
-          className="grid gap-5 sm:grid-cols-2"
-        >
-          <Input
-            label="Judul promo"
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            required
-          />
-          <Textarea
-            className="sm:col-span-2"
-            label="Keterangan"
-            rows={2}
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-            hint="Opsional. Syarat singkat, misalnya berlaku untuk dine in."
-          />
-          <div className="sm:col-span-2 sm:max-w-md">
-            <ImageField
-              label="Gambar promo"
-              url={imageUrl}
-              onUrlChange={setImageUrl}
-              file={file}
-              onFileChange={setFile}
-            />
-          </div>
-          <Input
-            label="Berlaku mulai"
-            type="date"
-            value={start}
-            onChange={(event) => setStart(event.target.value)}
-          />
-          <Input
-            label="Sampai"
-            type="date"
-            value={end}
-            onChange={(event) => setEnd(event.target.value)}
-          />
-          <Checkbox
-            label="Aktifkan sekarang"
-            checked={active}
-            onChange={(event) => setActive(event.target.checked)}
-          />
-          <Button type="submit" busy={create.isPending} className="sm:justify-self-end">
-            Tambah promo
-          </Button>
-        </form>
-      </Panel>
 
       {promos.isPending ? <LoadingState label="Memuat promo" rows={3} /> : null}
       {promos.isError ? (
@@ -153,12 +84,13 @@ export function AdminPromoPage() {
         <EmptyState
           title="Belum ada promo"
           description="Promo yang aktif tampil di atas halaman menu publik."
+          action={<Button onClick={() => setEditing('baru')}>Tambah promo</Button>}
         />
       ) : null}
 
       {promos.data && promos.data.length > 0 ? (
         <ul className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
-          {promos.data.map((row) => (
+          {paged.items.map((row) => (
             <li
               key={row.id}
               className="flex flex-col overflow-hidden rounded-card border border-line bg-white"
@@ -180,7 +112,11 @@ export function AdminPromoPage() {
                   checked={row.is_active}
                   onChange={() => toggle.mutate(row)}
                 />
-                <span className="flex-1">{row.is_active ? 'Aktif' : 'Nonaktif'}</span>
+                <span className="flex-1">{promoState(row)}</span>
+                <ViewButton name={`promo ${row.title}`} onClick={() => setViewing(row)} />
+                <IconButton label={`Ubah promo ${row.title}`} onClick={() => setEditing(row)}>
+                  <PencilSimpleIcon size={18} />
+                </IconButton>
                 <IconButton
                   danger
                   label={`Hapus promo ${row.title}`}
@@ -192,6 +128,26 @@ export function AdminPromoPage() {
             </li>
           ))}
         </ul>
+      ) : null}
+
+      <Pagination {...paged.pagination} />
+
+      {viewing ? (
+        <DetailDialog
+          title={viewing.title}
+          image={viewing.image_url}
+          rows={[
+            ['Berlaku', `${tanggal(viewing.start_date)} sampai ${tanggal(viewing.end_date)}`],
+            ['Status', promoState(viewing)],
+            ['Keterangan', viewing.description || '-'],
+          ]}
+          publicPath={isRunning(viewing) ? '/menu' : undefined}
+          onClose={() => setViewing(null)}
+        />
+      ) : null}
+
+      {editing ? (
+        <PromoForm promo={editing === 'baru' ? null : editing} onClose={() => setEditing(null)} />
       ) : null}
 
       <ConfirmDelete

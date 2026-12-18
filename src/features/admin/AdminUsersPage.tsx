@@ -4,7 +4,16 @@ import { CheckCircleIcon, PencilSimpleIcon, TrashIcon } from '@phosphor-icons/re
 import { api } from '@/lib/api';
 import { ApiError } from '@/types/api';
 import { useAuth } from '@/features/auth/AuthContext';
-import { ConfirmDelete, PageHeader, RowActions, Table, Td, Tr } from '@/features/admin/AdminUI';
+import {
+  ConfirmDelete,
+  DetailDialog,
+  PageHeader,
+  RowActions,
+  Table,
+  Td,
+  Tr,
+  ViewButton,
+} from '@/features/admin/AdminUI';
 import { Button, IconButton } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { FormError, Input, Select } from '@/components/ui/Field';
@@ -143,6 +152,7 @@ export function AdminUsersPage() {
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<User | 'baru' | null>(null);
   const [target, setTarget] = useState<User | null>(null);
+  const [viewing, setViewing] = useState<User | null>(null);
 
   const users = useQuery({
     queryKey: ['users', page],
@@ -221,6 +231,7 @@ export function AdminUsersPage() {
                 <Td className="whitespace-nowrap">{tanggalSingkat(row.created_at)}</Td>
                 <Td>
                   <RowActions>
+                    <ViewButton name={row.full_name} onClick={() => setViewing(row)} />
                     <IconButton label={`Ubah ${row.full_name}`} onClick={() => setEditing(row)}>
                       <PencilSimpleIcon size={18} />
                     </IconButton>
@@ -247,6 +258,20 @@ export function AdminUsersPage() {
         </>
       ) : null}
 
+      {viewing ? (
+        <DetailDialog
+          title={viewing.full_name}
+          rows={[
+            ['Email', viewing.email],
+            ['Status email', viewing.is_email_verified ? 'Terverifikasi' : 'Belum verifikasi'],
+            ['Peran', viewing.role === 'admin' ? 'Admin' : 'Pengguna'],
+            ['WhatsApp', viewing.whatsapp_number ? nomorLokal(viewing.whatsapp_number) : '-'],
+            ['Kota', viewing.city_or_address ?? '-'],
+            ['Bergabung', tanggalSingkat(viewing.created_at)],
+          ]}
+          onClose={() => setViewing(null)}
+        />
+      ) : null}
       {editing ? (
         <UserForm user={editing === 'baru' ? null : editing} onClose={() => setEditing(null)} />
       ) : null}
