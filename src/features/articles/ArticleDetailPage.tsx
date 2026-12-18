@@ -101,7 +101,7 @@ export function ArticleDetailPage() {
               <li key={tag}>
                 <Link
                   to={`/artikel?tag=${encodeURIComponent(tag)}`}
-                  className="inline-flex min-h-9 items-center rounded-control bg-cream px-3 text-sm font-medium text-ink underline-offset-4 hover:underline"
+                  className="inline-flex min-h-11 items-center rounded-control bg-cream px-3 text-sm font-medium text-ink underline-offset-4 hover:underline"
                 >
                   {tag}
                 </Link>

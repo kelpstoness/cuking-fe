@@ -224,6 +224,8 @@ export interface SiteSettings {
   address: string;
   opening_hours: string;
   whatsapp_number: string;
+  /** Nomor khusus urusan adopsi. Kosong berarti memakai nomor kafe. */
+  adoption_whatsapp_number?: string | null;
   instagram_handle: string | null;
   google_maps_url?: string | null;
   email_contact?: string | null;
@@ -298,6 +300,8 @@ export interface AdoptionApplication {
   user_id: string;
   cat_id: string;
   cat_name: string;
+  /** Kode kucing (BK001) untuk alamat profil yang rapi. */
+  cat_code?: string;
   preference_id: string | null;
   applicant_name: string;
   whatsapp_number: string;
@@ -320,6 +324,8 @@ export interface AdoptionApplication {
   financial_readiness?: 'Ya' | 'Tidak' | null;
   existing_cats_sterilized?: 'Sudah' | 'Belum' | 'Tidak punya' | null;
   readiness_level?: string | null;
+  /** Dari POST /adoptions/tickets: tautan wa.me ke nomor adopsi, sudah berisi kode tiket. */
+  whatsapp_confirmation_url?: string;
   proposed_interview_date?: string | null;
   proposed_interview_time?: string | null;
   scheduled_interview_date?: string | null;
@@ -389,6 +395,8 @@ export interface CatQuery {
   sort?: 'terbaru' | 'nama' | 'cocok';
   is_in_cafe?: YesNo;
   shelter_id?: string;
+  /** Hanya untuk admin: ikut tampilkan kucing yang sudah wafat. */
+  include_deceased?: boolean;
   page?: number;
   per_page?: number;
 }
@@ -461,7 +469,16 @@ export interface ReservationQuery {
 }
 
 export type ReservationUpdate = Partial<
-  Pick<Reservation, 'status' | 'table_number' | 'admin_notes'>
+  Pick<
+    Reservation,
+    | 'status'
+    | 'table_number'
+    | 'admin_notes'
+    | 'reservation_date'
+    | 'reservation_time'
+    | 'guest_count'
+    | 'table_area'
+  >
 >;
 
 export const KNOWLEDGE_CATEGORIES = [
@@ -531,7 +548,8 @@ export interface SecuritySummary {
 
 /** Isian admin untuk PATCH /adoptions/tickets/:id. */
 export interface TicketUpdate {
-  status: ApplicationStatus;
+  /** Kosong berarti status tetap, misalnya saat hanya menyimpan catatan. */
+  status?: ApplicationStatus;
   admin_notes?: string;
   return_reason?: string;
   scheduled_interview_date?: string;
@@ -568,3 +586,24 @@ export interface LatestScreening {
   /** Waktu screening disimpan. Null kalau server tidak mengirimnya. */
   screened_at: string | null;
 }
+
+/** Kategori FAQ yang diterima cuking-be (faq.validation.js). */
+export const FAQ_CATEGORIES = ['Umum', 'Adopsi', 'Kafe & Reservasi', 'Catroom'] as const;
+export type FaqCategory = (typeof FAQ_CATEGORIES)[number];
+
+export interface Faq {
+  id: string;
+  question: string;
+  answer: string;
+  category: FaqCategory;
+  /** Urutan tampil, kecil lebih dulu. */
+  display_order: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export type FaqDraft = Pick<
+  Faq,
+  'question' | 'answer' | 'category' | 'display_order' | 'is_active'
+>;

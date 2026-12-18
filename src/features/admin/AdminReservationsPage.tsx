@@ -16,7 +16,8 @@ import {
   ViewButton,
 } from '@/features/admin/AdminUI';
 import { Button, ButtonAnchor, IconButton } from '@/components/ui/Button';
-import { Input, SearchField, Select, Textarea } from '@/components/ui/Field';
+import { FormError, Input, SearchField, Select, Textarea } from '@/components/ui/Field';
+import { withReportCode } from '@/lib/api/errorCodes';
 import { FilterChips } from '@/components/ui/FilterChips';
 import { Pagination } from '@/components/ui/Pagination';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
@@ -34,6 +35,9 @@ import {
 import { RESERVATION_STATUSES } from '@/types/domain';
 import type { Reservation, ReservationStatus } from '@/types/domain';
 
+/** Area meja yang ditawarkan formulir reservasi publik. */
+const TABLE_AREAS = ['Catroom Area', 'Indoor'];
+
 function DetailPanel({
   row,
   onRemoved,
@@ -48,6 +52,11 @@ function DetailPanel({
   const [status, setStatus] = useState<ReservationStatus>(row.status);
   const [table, setTable] = useState(row.table_number ?? '');
   const [notes, setNotes] = useState(row.admin_notes ?? '');
+  const [date, setDate] = useState(row.reservation_date.slice(0, 10));
+  const [time, setTime] = useState(row.reservation_time.slice(0, 5));
+  const [guests, setGuests] = useState(String(row.guest_count));
+  const [area, setArea] = useState(row.table_area ?? '');
+  const [formError, setFormError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
 
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['reservations'] });
@@ -69,12 +78,21 @@ function DetailPanel({
         status,
         table_number: table || null,
         admin_notes: notes || null,
+        // Jadwal hanya dikirim kalau diubah, supaya cek jam buka di server tidak
+        // menolak penyimpanan status untuk reservasi lama.
+        ...(date !== row.reservation_date.slice(0, 10) ? { reservation_date: date } : {}),
+        ...(time !== row.reservation_time.slice(0, 5) ? { reservation_time: time } : {}),
+        ...(Number(guests) !== row.guest_count ? { guest_count: Number(guests) } : {}),
+        ...(area !== (row.table_area ?? '') ? { table_area: area || null } : {}),
       }),
     onSuccess: () => {
       toast.show('Reservasi diperbarui.');
       refresh();
     },
-    onError: () => toast.show('Reservasi gagal diperbarui.', 'gagal'),
+    onError: (cause) =>
+      setFormError(
+        withReportCode('Reservasi gagal diperbarui. Cek jadwal dan jumlah tamu.', cause),
+      ),
   });
   const remove = useMutation({
     mutationFn: () => api.reservations.remove(row.id),
@@ -89,6 +107,7 @@ function DetailPanel({
   const info = [
     ['Pemesan', row.customer_name],
     ['WhatsApp', nomorLokal(row.whatsapp_number)],
+    ['Email', row.customer_email ?? '-'],
     ['Jadwal', `${hariTanggal(row.reservation_date)}, ${jamSingkat(row.reservation_time)}`],
     ['Tamu', `${row.guest_count} orang${row.table_area ? `, ${row.table_area}` : ''}`],
     ['Catatan', row.special_requests ?? '-'],
@@ -113,6 +132,16 @@ function DetailPanel({
         <form
           onSubmit={(event) => {
             event.preventDefault();
+            const count = Number(guests);
+            if (!Number.isInteger(count) || count < 1 || count > 30) {
+              setFormError('Jumlah tamu 1 sampai 30 orang.');
+              return;
+            }
+            if (!date || !time) {
+              setFormError('Isi tanggal dan jam.');
+              return;
+            }
+            setFormError(null);
             update.mutate();
           }}
           className="mt-5 grid gap-4"
@@ -129,6 +158,41 @@ function DetailPanel({
               </option>
             ))}
           </Select>
+          <fieldset className="grid gap-4">
+            <legend className="text-sm font-semibold text-ink">Jadwal dan meja</legend>
+            <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+              <Input
+                label="Tanggal"
+                type="date"
+                value={date}
+                onChange={(event) => setDate(event.target.value)}
+              />
+              <Input
+                label="Jam"
+                type="time"
+                value={time}
+                onChange={(event) => setTime(event.target.value)}
+              />
+              <Input
+                label="Jumlah tamu"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={30}
+                value={guests}
+                onChange={(event) => setGuests(event.target.value)}
+              />
+              <Select label="Area" value={area} onChange={(event) => setArea(event.target.value)}>
+                <option value="">Belum ditentukan</option>
+                {TABLE_AREAS.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+                {area && !TABLE_AREAS.includes(area) ? <option value={area}>{area}</option> : null}
+              </Select>
+            </div>
+          </fieldset>
           <Input
             label="Nomor meja"
             maxLength={20}
@@ -142,6 +206,7 @@ function DetailPanel({
             value={notes}
             onChange={(event) => setNotes(event.target.value)}
           />
+          <FormError>{formError}</FormError>
           <Button type="submit" busy={update.isPending}>
             Simpan perubahan
           </Button>

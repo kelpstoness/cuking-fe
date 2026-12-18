@@ -1,5 +1,9 @@
 import { useState } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '@/lib/api';
+import { LoadingState } from '@/components/ui/States';
+import { SENT_KEY } from '@/features/reservation/sentKey';
 import { CheckIcon, CopyIcon } from '@phosphor-icons/react';
 import { SuccessCheck } from '@/components/ui/SuccessCheck';
 import { ReservationTicket } from '@/features/reservation/ReservationTicket';
@@ -15,9 +19,34 @@ const next = [
 
 export function ReservationSentPage() {
   usePageMeta('Reservasi terkirim, Bilik Kucing', undefined, { index: false });
-  const reservation = useLocation().state as Reservation | null;
+  const state = useLocation().state as Reservation | null;
+  const code = useSearchParams()[0].get('kode') ?? '';
+  const [kept] = useState(() => {
+    try {
+      const row = JSON.parse(sessionStorage.getItem(SENT_KEY) ?? 'null') as Reservation | null;
+      return row && row.reservation_code === code ? row : null;
+    } catch {
+      return null;
+    }
+  });
+  // Cadangan terakhir: ambil dari server lewat kode di URL. Tautan WhatsApp tidak ikut,
+  // jadi tombolnya diganti tautan ke halaman cek reservasi.
+  const fetched = useQuery({
+    queryKey: ['reservation', 'code', code],
+    queryFn: () => api.reservations.getByCode(code),
+    enabled: Boolean(code) && !state && !kept,
+    retry: false,
+  });
+  const reservation = state ?? kept ?? fetched.data ?? null;
   const [copied, setCopied] = useState(false);
 
+  if (!reservation && fetched.isPending && fetched.fetchStatus !== 'idle') {
+    return (
+      <div className="wrap py-16">
+        <LoadingState label="Memuat reservasi" rows={2} />
+      </div>
+    );
+  }
   if (!reservation?.reservation_code) return <Navigate to="/reservasi" replace />;
 
   const copy = async () => {

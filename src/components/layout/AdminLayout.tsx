@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ComponentType } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -8,6 +8,7 @@ import {
   CalendarDotsIcon,
   CatIcon,
   ChatCircleTextIcon,
+  QuestionIcon,
   ClipboardTextIcon,
   CoffeeIcon,
   GearSixIcon,
@@ -26,7 +27,6 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { useNoIndex } from '@/lib/usePageMeta';
 import { initials } from '@/lib/format';
 import { cn } from '@/lib/cn';
-import { ACTIVE_TICKET } from '@/types/domain';
 
 interface Item {
   to: string;
@@ -52,6 +52,7 @@ const groups: { title: string; items: Item[] }[] = [
       { to: '/admin/promo', label: 'Promo', icon: TagIcon },
       { to: '/admin/artikel', label: 'Artikel', icon: ArticleIcon },
       { to: '/admin/ulasan', label: 'Ulasan', icon: ChatCircleTextIcon },
+      { to: '/admin/faq', label: 'FAQ', icon: QuestionIcon },
       { to: '/admin/pengetahuan', label: 'Basis pengetahuan', icon: BooksIcon },
     ],
   },
@@ -66,11 +67,15 @@ const groups: { title: string; items: Item[] }[] = [
 ];
 
 function AdminNav({ label }: { label: string }) {
+  // Ringkasan dashboard sudah menghitung tiket per status, jadi sidebar tidak perlu
+  // mengambil semua tiket di setiap halaman admin.
   const { data } = useQuery({
-    queryKey: ['applications', 'semua'],
-    queryFn: () => api.applications.list('semua'),
+    queryKey: ['dashboard-summary'],
+    queryFn: () => api.dashboard.summary(),
   });
-  const waiting = data?.filter((row) => ACTIVE_TICKET.includes(row.status)).length ?? 0;
+  const waiting = data
+    ? data.adoptions.pending_wa + data.adoptions.scheduled + data.adoptions.interview_done
+    : 0;
   // Kuncinya sama dengan kartu "Menunggu konfirmasi" di halaman Reservasi, jadi angkanya
   // ikut berubah begitu admin mengonfirmasi.
   const reservations = useQuery({
@@ -126,11 +131,35 @@ export function AdminLayout() {
   const { user, loading, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const location = useLocation();
+  const toggleRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     setOpen(false);
     window.scrollTo({ top: 0, behavior: 'instant' });
+    // Halaman admin tidak memanggil usePageMeta, jadi judul tab diambil dari menu
+    // yang paling cocok dengan alamatnya.
+    const match = groups
+      .flatMap((group) => group.items)
+      .filter(
+        (item) =>
+          location.pathname === item.to ||
+          (item.to !== '/admin' && location.pathname.startsWith(`${item.to}/`)),
+      )
+      .sort((a, b) => b.to.length - a.to.length)[0];
+    document.title = `${match?.label ?? 'Admin'}, Admin Bilik Kucing`;
   }, [location.pathname]);
+
+  // Escape menutup menu dan mengembalikan fokus ke tombolnya.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setOpen(false);
+      toggleRef.current?.focus();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open]);
 
   if (loading) {
     return (
@@ -188,6 +217,7 @@ export function AdminLayout() {
         <div className="flex h-16 items-center justify-between px-5 md:px-10">
           {logo}
           <button
+            ref={toggleRef}
             type="button"
             className="inline-flex min-h-11 items-center gap-2 rounded-control border-[1.5px] border-ink px-4 text-[15px] font-semibold"
             aria-expanded={open}
