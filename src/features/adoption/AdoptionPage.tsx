@@ -16,7 +16,8 @@ import { Checkbox, FormError, Input, Select, Textarea } from '@/components/ui/Fi
 import { ErrorState, LoadingState } from '@/components/ui/States';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { onPhotoError, primaryPhoto, sizedPhoto } from '@/lib/catPhoto';
-import { localDate, nomorLokal, waLink } from '@/lib/format';
+import { localDate, nomorLokal, parseDateOnly, waLink } from '@/lib/format';
+import { openingRules } from '@/lib/openingHours';
 import { useNoIndex } from '@/lib/usePageMeta';
 import { ApiError } from '@/types/api';
 import { errorCode, withReportCode } from '@/lib/api/errorCodes';
@@ -27,6 +28,8 @@ import { OCCUPATIONS, OTHER, reasonOptions } from './options';
 import { catPath } from '@/lib/catPath';
 
 const today = localDate(new Date());
+const HARI = ['minggu', 'senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu'];
+const cap = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 const schema = z
   .object({
@@ -104,6 +107,7 @@ export function AdoptionPage() {
     register,
     handleSubmit,
     watch,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -119,13 +123,45 @@ export function AdoptionPage() {
       adoption_reason_other: '',
       readiness_level: 'Sangat siap',
       proposed_interview_date: '',
-      proposed_interview_time: '11:00',
+      // 13.00 masuk jam buka untuk jadwal 10.00 maupun 12.00. Nilai awal di luar jam buka
+      // membuat pemohon mengusulkan jadwal yang pasti ditolak pengelola.
+      proposed_interview_time: '13:00',
       is_commitment_agreed: false as unknown as true,
     },
   });
 
+  const hours = openingRules(settings.data?.opening_hours);
+  const closedName = hours.closedDay >= 0 ? HARI[hours.closedDay] : null;
+  // Diperiksa saat tanggal dipilih, tidak menunggu tombol kirim.
+  const pickedDate = watch('proposed_interview_date');
+  const pickedTime = watch('proposed_interview_time');
+  const dayWarning =
+    pickedDate && parseDateOnly(pickedDate).getDay() === hours.closedDay
+      ? `Kafe tutup setiap ${closedName}. Pilih hari lain.`
+      : undefined;
+  const pickedHour = Number((pickedTime ?? '').slice(0, 2));
+  const timeWarning =
+    pickedTime && (pickedHour < hours.openHour || pickedHour >= hours.closeHour)
+      ? `Pilih jam ${hours.openHour}.00 sampai ${hours.closeHour - 1}.59.`
+      : undefined;
+
   const onSubmit = async (values: FormValues) => {
     setServerError(null);
+    // Wawancara berlangsung di kafe, jadi jadwalnya harus di hari dan jam buka.
+    const day = parseDateOnly(values.proposed_interview_date).getDay();
+    if (day === hours.closedDay) {
+      setError('proposed_interview_date', {
+        message: `Kafe tutup setiap ${closedName}. Pilih hari lain.`,
+      });
+      return;
+    }
+    const hour = Number(values.proposed_interview_time.slice(0, 2));
+    if (hour < hours.openHour || hour >= hours.closeHour) {
+      setError('proposed_interview_time', {
+        message: `Pilih jam ${hours.openHour}.00 sampai ${hours.closeHour - 1}.59.`,
+      });
+      return;
+    }
     try {
       const result = await api.applications.create({
         cat_id: recommendation ? undefined : (catId as string),
@@ -238,7 +274,9 @@ export function AdoptionPage() {
     return (
       <div className="wrap py-14">
         <div className="mx-auto max-w-xl rounded-card border border-line bg-white p-6 shadow-raised sm:p-8">
-          <h1 className="text-3xl leading-tight text-ink">Masuk dulu untuk mengajukan adopsi</h1>
+          <h1 className="text-3xl leading-tight text-ink">
+            Masuk dulu untuk mengajukan adopsi{cat.data ? ` ${cat.data.name}` : ''}
+          </h1>
           <p className="mt-3 leading-relaxed text-body">
             Pengajuan disimpan di akunmu supaya statusnya bisa kamu pantau dan pengelola bisa
             menghubungimu lewat WhatsApp.
@@ -247,7 +285,7 @@ export function AdoptionPage() {
             <ButtonLink to={`/masuk?lanjut=/adopsi/${catId ?? ''}`} size="lg">
               Masuk
             </ButtonLink>
-            <ButtonLink to="/daftar" variant="secondary" size="lg">
+            <ButtonLink to={`/daftar?lanjut=/adopsi/${catId ?? ''}`} variant="secondary" size="lg">
               Buat akun
             </ButtonLink>
           </div>
@@ -371,12 +409,19 @@ export function AdoptionPage() {
             <ButtonLink to="/akun?tab=pengajuan" size="lg">
               Pantau pengajuan
             </ButtonLink>
-            {settings.data ? (
+            {created.whatsapp_confirmation_url || settings.data ? (
               <ButtonAnchor
-                href={waLink(
-                  settings.data.whatsapp_number,
-                  `Halo Bilik Kucing, saya baru mengajukan adopsi ${data.name} lewat website.`,
-                )}
+                // Tautan dari cuking-be sudah berisi kode tiket dan ringkasan form, dan
+                // menuju nomor WhatsApp adopsi. Tautan buatan sendiri hanya cadangan.
+                href={
+                  created.whatsapp_confirmation_url ??
+                  waLink(
+                    settings.data?.adoption_whatsapp_number || settings.data?.whatsapp_number || '',
+                    `Halo Bilik Kucing, saya baru mengajukan adopsi ${data.name} lewat website${
+                      created.ticket_code ? ` (kode ${created.ticket_code})` : ''
+                    }.`,
+                  )
+                }
                 variant="secondary"
                 size="lg"
               >
@@ -522,20 +567,24 @@ export function AdoptionPage() {
               <option value="Masih jauh">Masih jauh</option>
               <option value="Tidak Siap">Belum siap</option>
             </Select>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <Input
                 label="Tanggal wawancara"
                 type="date"
                 required
                 min={today}
-                error={errors.proposed_interview_date?.message}
+                hint={closedName ? `Wawancara di kafe. ${cap(closedName)} tutup.` : undefined}
+                error={errors.proposed_interview_date?.message ?? dayWarning}
                 {...register('proposed_interview_date')}
               />
               <Input
                 label="Jam"
                 type="time"
                 required
-                error={errors.proposed_interview_time?.message}
+                min={`${String(hours.openHour).padStart(2, '0')}:00`}
+                max={`${String(hours.closeHour - 1).padStart(2, '0')}:59`}
+                hint={`Kafe buka ${hours.openHour}.00 sampai ${hours.closeHour}.00.`}
+                error={errors.proposed_interview_time?.message ?? timeWarning}
                 {...register('proposed_interview_time')}
               />
             </div>

@@ -166,11 +166,10 @@ export async function request<T>(
 }
 
 /**
- * Alamat chat. VITE_CHAT_PATH dipakai kalau chat dilewatkan proxy situs langsung ke
- * cuking-ai (mis. /api/chat). Kosong berarti endpoint backend BE-C1.
+ * Alamat chat. Caddy meneruskan /api/chat langsung ke cuking-ai. cuking-be tidak punya
+ * endpoint chat, jadi nilai bawaan tidak boleh jatuh ke BASE_URL.
  */
-const CHAT_URL =
-  (import.meta.env.VITE_CHAT_PATH as string | undefined) || `${BASE_URL}/chatbot/chat`;
+const CHAT_URL = (import.meta.env.VITE_CHAT_PATH as string | undefined) || '/api/chat';
 
 /** cuking-ai sendiri berhenti di 30 detik. Ini batas kalau proxy di depannya tidak menjawab. */
 const CHAT_TIMEOUT_MS = 40_000;
