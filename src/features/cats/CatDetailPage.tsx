@@ -252,7 +252,7 @@ export function CatDetailPage() {
                 {settings ? (
                   <ButtonAnchor
                     href={waLink(
-                      settings.whatsapp_number,
+                      settings.adoption_whatsapp_number || settings.whatsapp_number,
                       `Halo Bilik Kucing, saya mau tanya soal ${data.name}.`,
                     )}
                     variant="ghost"

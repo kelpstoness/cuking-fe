@@ -121,7 +121,7 @@ export function SeoChecklist({ checks }: { checks: SeoCheck[] }) {
               <WarningCircleIcon
                 size={20}
                 weight="fill"
-                className="mt-px shrink-0 text-tang"
+                className="mt-px shrink-0 text-amber"
                 role="img"
                 aria-label="Belum terpenuhi"
               />

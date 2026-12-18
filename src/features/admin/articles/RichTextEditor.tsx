@@ -447,11 +447,16 @@ export function RichTextEditor({
   const words = (editor.storage.characterCount as { words: () => number }).words();
 
   return (
-    <div className="overflow-hidden rounded-control border border-field focus-within:border-green focus-within:ring-1 focus-within:ring-green">
+    // Tanpa overflow-hidden: pembungkus yang memotong isinya mematikan sticky di toolbar.
+    <div className="rounded-control border border-field focus-within:border-green focus-within:ring-1 focus-within:ring-green">
       <div
         role="toolbar"
         aria-label="Format isi artikel"
-        className="sticky top-0 z-10 flex flex-wrap items-center gap-0.5 border-b border-line bg-bone px-1.5 py-1.5"
+        // top-16 di bawah header admin HP. Satu baris yang bisa digeser, supaya tombol
+        // terakhir tidak turun sendirian ke baris kedua. contain:inline-size membuat lebar
+        // tombol tidak ikut dihitung ke lebar halaman; tanpa itu grid induk melebar dan
+        // halaman bisa digeser ke samping (uji FE-19 dan FE-28).
+        className="sticky top-16 z-10 flex items-center gap-0.5 overflow-x-auto rounded-t-control border-b border-line bg-bone px-1.5 py-1.5 [contain:inline-size] lg:top-0"
       >
         <label className="sr-only" htmlFor={`${labelId}-block`}>
           Jenis blok
@@ -599,7 +604,7 @@ export function RichTextEditor({
       <EditorContent editor={editor} className="bg-white" />
 
       <p
-        className="border-t border-line bg-bone px-4 py-2 text-[13px] text-mute"
+        className="rounded-b-control border-t border-line bg-bone px-4 py-2 text-[13px] text-mute"
         aria-live="polite"
       >
         {words} kata

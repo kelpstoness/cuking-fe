@@ -97,7 +97,21 @@ function useTuckedWhileScrolling() {
       window.clearTimeout(idle);
     };
   }, []);
-  return tucked;
+
+  // Di HP, tautan kontak footer ada di sudut yang sama dengan tombol ini. Selama footer
+  // terlihat, tombol ikut bersembunyi.
+  const [atFooter, setAtFooter] = useState(false);
+  useEffect(() => {
+    const footer = document.querySelector('footer');
+    if (!footer || typeof IntersectionObserver === 'undefined') return;
+    const small = window.matchMedia('(max-width: 47.99rem)');
+    const observer = new IntersectionObserver(([entry]) =>
+      setAtFooter(small.matches && entry.isIntersecting),
+    );
+    observer.observe(footer);
+    return () => observer.disconnect();
+  }, []);
+  return tucked || atFooter;
 }
 
 export function ChatWidget() {

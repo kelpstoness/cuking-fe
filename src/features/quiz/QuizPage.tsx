@@ -7,13 +7,19 @@ import { FormError } from '@/components/ui/Field';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { CatIcon, FloppyDiskIcon, ListChecksIcon } from '@phosphor-icons/react';
 import { QuestionCard } from '@/features/quiz/QuestionCard';
-import { quizSteps, toPreferencePayload, type QuizAnswers } from '@/features/quiz/steps';
+import {
+  fromPreferences,
+  quizSteps,
+  toPreferencePayload,
+  type QuizAnswers,
+} from '@/features/quiz/steps';
 import { ScreeningResult } from '@/features/quiz/ScreeningResult';
 import { screeningKey, useScreening } from '@/features/quiz/useScreening';
 import { useAuth } from '@/features/auth/AuthContext';
 import { usePageMeta } from '@/lib/usePageMeta';
 
 const emptyAnswers: QuizAnswers = Object.fromEntries(quizSteps.map((step) => [step.key, []]));
+const Q1_KEY = 'cuking-kuis-q1';
 
 export function QuizPage() {
   usePageMeta(
@@ -22,13 +28,32 @@ export function QuizPage() {
   );
 
   const { user, loading } = useAuth();
-  // Beranda menampilkan pertanyaan pertama. Jawabannya dibawa ke sini lewat state.
-  const prefill = (useLocation().state as { housing_type?: string } | null)?.housing_type;
+  // Beranda menampilkan pertanyaan pertama. Jawabannya dibawa lewat state, dan disimpan di
+  // sessionStorage supaya tidak hilang saat tamu diarahkan masuk atau daftar dulu.
+  const fromHome = (useLocation().state as { housing_type?: string } | null)?.housing_type;
+  const [prefill] = useState(() => {
+    if (fromHome) {
+      sessionStorage.setItem(Q1_KEY, JSON.stringify({ value: fromHome, at: Date.now() }));
+      return fromHome;
+    }
+    // Hanya dipakai kalau baru saja ditinggal untuk masuk atau daftar, supaya jawaban lama
+    // tidak terus membuka form untuk akun yang sudah punya hasil.
+    try {
+      const kept = JSON.parse(sessionStorage.getItem(Q1_KEY) ?? 'null') as {
+        value: string;
+        at: number;
+      } | null;
+      if (kept && Date.now() - kept.at < 30 * 60_000) return kept.value;
+    } catch {
+      // Isian rusak diabaikan.
+    }
+    sessionStorage.removeItem(Q1_KEY);
+    return undefined;
+  });
   const [index, setIndex] = useState(prefill ? 1 : 0);
   const [direction, setDirection] = useState<'next' | 'back'>('next');
-  const [answers, setAnswers] = useState<QuizAnswers>(() =>
-    prefill ? { ...emptyAnswers, housing_type: [prefill] } : emptyAnswers,
-  );
+  // Null berarti belum diubah. Isian awalnya dihitung di bawah setelah screening termuat.
+  const [edited, setAnswers] = useState<QuizAnswers | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
@@ -82,7 +107,7 @@ export function QuizPage() {
             <ButtonLink to="/masuk?lanjut=/kuis" size="lg">
               Masuk
             </ButtonLink>
-            <ButtonLink to="/daftar" variant="secondary" size="lg">
+            <ButtonLink to="/daftar?lanjut=/kuis" variant="secondary" size="lg">
               Buat akun
             </ButtonLink>
           </div>
@@ -139,13 +164,23 @@ export function QuizPage() {
     );
   }
 
+  // "Ubah jawaban" membuka form berisi jawaban terakhir. Jawaban dari beranda menggantikan
+  // pertanyaan pertama saja.
+  const saved =
+    retake && screening.data?.preferences
+      ? fromPreferences(screening.data.preferences)
+      : emptyAnswers;
+  const base = prefill ? { ...saved, housing_type: [prefill] } : saved;
+  const answers = edited ?? base;
+
   const step = quizSteps[index];
   const last = index === quizSteps.length - 1;
   const selected = answers[step.key] ?? [];
 
   const choose = (option: string) => {
     setError(null);
-    setAnswers((prev) => {
+    setAnswers((edits) => {
+      const prev = edits ?? base;
       const current = prev[step.key] ?? [];
       if (!step.multi) return { ...prev, [step.key]: [option] };
       return {
@@ -176,7 +211,8 @@ export function QuizPage() {
       // Ambil ulang dari server supaya tanggal dan status kucing sesuai data tersimpan.
       void queryClient.invalidateQueries({ queryKey: ['screening'] });
       setIndex(0);
-      setAnswers(emptyAnswers);
+      setAnswers(null);
+      sessionStorage.removeItem(Q1_KEY);
       navigate('/kuis', { replace: true });
       window.scrollTo({ top: 0 });
     } catch {

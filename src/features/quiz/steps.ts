@@ -26,6 +26,41 @@ export function toPreferencePayload(answers: QuizAnswers): UserPreferencePayload
   };
 }
 
+/**
+ * Kebalikan toPreferencePayload: jawaban tersimpan dipakai sebagai isian awal
+ * saat pengguna mengubah jawaban, supaya tidak mengulang sepuluh pertanyaan dari nol.
+ */
+export function fromPreferences(
+  p: Partial<Record<keyof UserPreferencePayload, unknown>>,
+): QuizAnswers {
+  const text = (value: unknown) => (value === null || value === undefined ? [] : [String(value)]);
+  const yes = (value: unknown) =>
+    value === null || value === undefined
+      ? []
+      : [value === 1 || value === true || value === '1' ? 'Ya' : 'Tidak'];
+  const care = Array.isArray(p.care_location)
+    ? p.care_location.map(String)
+    : String(p.care_location ?? '')
+        .split(/[;,]/)
+        .map((area) => area.trim())
+        .filter(Boolean);
+  return {
+    housing_type: text(p.housing_type),
+    care_location: care,
+    existing_cat_count: text(p.existing_cat_count),
+    has_children: yes(p.has_children),
+    cat_experience: yes(p.cat_experience),
+    daily_alone_hours: text(p.daily_alone_hours),
+    pref_friendly: text(p.pref_friendly),
+    pref_energy:
+      p.pref_energy === undefined || p.pref_energy === null
+        ? []
+        : [Number(p.pref_energy) === 2 ? 'Aktif' : 'Tenang'],
+    pref_gender: text(p.pref_gender),
+    pref_age: text(p.pref_age),
+  };
+}
+
 export interface QuizStep {
   key: string;
   question: string;

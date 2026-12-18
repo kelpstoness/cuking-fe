@@ -63,13 +63,17 @@ export function MenuPage() {
             {promos.data.map((promo) => (
               <li
                 key={promo.id}
-                className="grid grid-cols-[8rem_1fr] overflow-hidden rounded-card bg-tang sm:grid-cols-[12rem_1fr]"
+                // Di HP kecil gambar di atas teks, supaya judul promo tidak terjepit kolom 8rem.
+                className="grid overflow-hidden rounded-card bg-tang min-[440px]:grid-cols-[9rem_1fr] sm:grid-cols-[12rem_1fr]"
               >
                 <img
                   src={sizedPhoto(promo.image_url, 480)}
                   alt=""
                   onLoad={fadeIn.onLoad}
-                  className={cn(fadeIn.className, 'size-full object-cover')}
+                  className={cn(
+                    fadeIn.className,
+                    'aspect-video w-full object-cover min-[440px]:aspect-auto min-[440px]:h-full',
+                  )}
                 />
                 <div className="self-center p-5">
                   <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink">
