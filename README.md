@@ -14,7 +14,7 @@ frontend website Bilik Kucing: galeri kucing rescue, screening kecocokan, pengaj
 
 frontend untuk capstone Asah 2026 tim A26-CS044, UMKM Bilik Kucing (cat cafe & eatery, Kukusan, Beji, Depok). dua sisi dalam satu aplikasi:
 
-- publik: beranda, galeri kucing dengan filter dan status, profil kucing, reservasi meja dan cek status, akun dengan verifikasi email, screening 10 pertanyaan, hasil saran 3 kucing dengan skor, form pengajuan adopsi, menu dan promo, artikel, halaman tentang dan ulasan.
+- publik: beranda, galeri kucing dengan filter dan status, profil kucing, reservasi meja dan cek status, akun dengan verifikasi email, screening 10 pertanyaan, 3 kucing rekomendasi beserta alasannya, penilaian hasil screening, form pengajuan adopsi, menu dan promo, artikel, halaman tentang dan ulasan.
 - admin: ringkasan antrean pengajuan, kelola kucing, tinjau pengajuan dan ubah status, reservasi, shelter, pengguna, basis pengetahuan chatbot, log keamanan, kelola menu, promo, artikel, ulasan, pengaturan situs.
 
 backend ada di repo terpisah `cuking-be` dan tidak disentuh dari sini.
@@ -61,7 +61,7 @@ mode default `VITE_API_MODE=mock`, jadi aplikasi jalan tanpa backend. akun conto
 
 ## mode data
 
-- `VITE_API_MODE=mock` (default): data dari `src/mocks/`, disimpan di localStorage, reset lewat `localStorage.removeItem('cuking-mock-v1')`.
+- `VITE_API_MODE=mock` (default): data dari `src/mocks/`, disimpan di localStorage, reset lewat `localStorage.removeItem('cuking-mock-v2')`.
 - `VITE_API_MODE=live`: memanggil `VITE_API_URL`. Produksi memakai `/api/v1` dan backend `cuking-be` sudah menyediakan seluruh endpoint yang dipakai aplikasi ini.
 
 ## dokumentasi
