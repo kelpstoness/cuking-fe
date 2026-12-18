@@ -14,6 +14,7 @@ import { AuthCard, MockNote } from '@/features/auth/AuthCard';
 import { authLink } from '@/features/auth/styles';
 import { cn } from '@/lib/cn';
 import { ApiError } from '@/types/api';
+import { errorCode } from '@/lib/api/errorCodes';
 
 const schema = z.object({
   email: z.string().email('Format email belum benar.'),
@@ -53,6 +54,11 @@ export function LoginPage() {
       // 403 dari BE berarti kata sandinya benar, tapi email belum diverifikasi.
       if (cause instanceof ApiError && cause.status === 403) {
         navigate(`/verifikasi-email?email=${encodeURIComponent(values.email)}`);
+        return;
+      }
+      // Akun yang dibuat lewat Google tidak punya kata sandi.
+      if (errorCode(cause) === 'GOOGLE_ONLY_ACCOUNT') {
+        setError('Akun ini terdaftar lewat Google. Masuk dengan tombol Google di bawah.');
         return;
       }
       setError('Email atau kata sandi tidak cocok.');

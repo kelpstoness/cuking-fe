@@ -56,12 +56,12 @@ export const router = createBrowserRouter([
         lazy: async () => {
           const { AdoptionPage } = await import('@/features/adoption/AdoptionPage');
           return {
+            // Tanpa RequireAuth: AdoptionPage menjelaskan sendiri kenapa tamu perlu masuk,
+            // dengan nama kucingnya, alih-alih langsung dilempar ke halaman masuk.
             Component: () => (
-              <RequireAuth>
-                <VisitorOnly to="/admin/pengajuan" label="Buka pengajuan adopsi">
-                  <AdoptionPage />
-                </VisitorOnly>
-              </RequireAuth>
+              <VisitorOnly to="/admin/pengajuan" label="Buka pengajuan adopsi">
+                <AdoptionPage />
+              </VisitorOnly>
             ),
           };
         },
@@ -275,6 +275,12 @@ export const router = createBrowserRouter([
         path: 'pengguna',
         lazy: async () => ({
           Component: (await import('@/features/admin/AdminUsersPage')).AdminUsersPage,
+        }),
+      },
+      {
+        path: 'faq',
+        lazy: async () => ({
+          Component: (await import('@/features/admin/AdminFaqPage')).AdminFaqPage,
         }),
       },
       {

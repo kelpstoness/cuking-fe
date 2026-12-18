@@ -231,8 +231,6 @@ export function ScreeningResult({ screening }: { screening: LatestScreening }) {
         title={`Kenalan dulu dengan ${names}`}
         description="Dipilih dari jawaban screening-mu. Kalau mengajukan adopsi, pengelola akan ngobrol denganmu sebelum ada keputusan."
       />
-      <ScreeningFeedback preferenceId={screening.result.preference_id} />
-
       <section className="mt-12" aria-labelledby="rekomendasi-untukmu">
         <h2 id="rekomendasi-untukmu" className="text-3xl text-ink sm:text-4xl">
           Rekomendasi untukmu
@@ -245,6 +243,9 @@ export function ScreeningResult({ screening }: { screening: LatestScreening }) {
           ))}
         </ol>
       </section>
+
+      {/* Penilaian diminta setelah rekomendasi terbaca, bukan sebelum kartunya terlihat. */}
+      <ScreeningFeedback preferenceId={screening.result.preference_id} />
       <OtherCats exclude={top.map((item) => item.cat.id)} />
       <AnswerSummary screening={screening} />
     </div>

@@ -15,6 +15,7 @@ import type {
   ChatReply,
   DashboardSummary,
   KnowledgeDraft,
+  FaqDraft,
   LatestScreening,
   MenuDraft,
   Paginated,
@@ -46,6 +47,7 @@ import {
   healthFromBe,
   screeningReviewFromBe,
   knowledgeFromBe,
+  faqFromBe,
   chatReplyFromBe,
   menuFromBe,
   promoFromBe,
@@ -206,7 +208,10 @@ export const liveApi = {
     },
     async update(payload_: Partial<SiteSettings>) {
       const body: Be = { ...payload_ };
-      if (payload_.hero_image_url) body.hero_image_urls = [payload_.hero_image_url];
+      // Larik kosong mengosongkan gambar hero di cuking-be. Tanpa kunci, gambar lama tetap.
+      if ('hero_image_url' in payload_) {
+        body.hero_image_urls = payload_.hero_image_url ? [payload_.hero_image_url] : [];
+      }
       const payload = await request<Be>('/site-settings', { method: 'PUT', body });
       return siteFromBe(payload.data as Be);
     },
@@ -233,25 +238,29 @@ export const liveApi = {
         age_category: query.age_category,
         is_in_cafe: query.is_in_cafe,
         shelter_id: query.shelter_id,
+        // Kucing wafat disembunyikan cuking-be secara bawaan. Admin tetap perlu melihatnya.
+        include_deceased: query.include_deceased ? 'true' : undefined,
+        sort_by:
+          query.sort === 'nama' ? 'name' : query.sort === 'terbaru' ? 'created_at' : undefined,
+        sort_order: query.sort === 'terbaru' ? 'desc' : query.sort === 'nama' ? 'asc' : undefined,
       };
-      if (query.sort !== 'nama' && query.sort !== 'terbaru') {
-        const payload = await request<Be[]>('/cats', {
-          query: { ...filters, page: query.page, limit: query.per_page },
-        });
-        return paginated<Cat>(payload, catFromBe);
-      }
-      // cuking-be mengurutkan per kode kucing, jadi urutkan semua hasil lalu potong per halaman.
-      const items = (await listAll('/cats', filters)).map(catFromBe);
-      if (query.sort === 'nama') items.sort((a, b) => a.name.localeCompare(b.name, 'id'));
-      else items.sort((a, b) => b.created_at.localeCompare(a.created_at));
       const perPage = query.per_page ?? 12;
-      const page = query.page ?? 1;
-      return {
-        items: items.slice((page - 1) * perPage, page * perPage),
-        total: items.length,
-        page,
-        per_page: perPage,
-      };
+      // cuking-be membatasi 100 baris per permintaan. Daftar admin yang meminta lebih
+      // mengambil semua halaman lalu memotongnya sendiri.
+      if (perPage > 100) {
+        const items = (await listAll('/cats', filters)).map(catFromBe);
+        const page = query.page ?? 1;
+        return {
+          items: items.slice((page - 1) * perPage, page * perPage),
+          total: items.length,
+          page,
+          per_page: perPage,
+        };
+      }
+      const payload = await request<Be[]>('/cats', {
+        query: { ...filters, page: query.page, limit: perPage },
+      });
+      return paginated<Cat>(payload, catFromBe);
     },
     async get(id: string) {
       const payload = await request<Be>(`/cats/${id}`);
@@ -405,8 +414,13 @@ export const liveApi = {
             ...body,
             cover_image_url: undefined,
             status: body.status ? articleStatusToBe(body.status) : undefined,
+            // Sampul yang dikosongkan dikirim sebagai larik kosong supaya cuking-be ikut menghapusnya.
             image_urls:
-              !file && body.cover_image_url ? [absoluteUrl(body.cover_image_url)] : undefined,
+              file || !('cover_image_url' in body)
+                ? undefined
+                : body.cover_image_url
+                  ? [absoluteUrl(body.cover_image_url)]
+                  : [],
           },
           'images',
           [file],
@@ -460,7 +474,18 @@ export const liveApi = {
           ? (data.recommendations as Be[]).map(recommendationFromBe)
           : [];
         return {
-          preferences: preference ? (preference as unknown as UserPreferencePayload) : null,
+          preferences: preference
+            ? ({
+                ...preference,
+                // cuking-be menyimpan area perawatan sebagai teks "Indoor; Semi-Outdoor".
+                care_location: (Array.isArray(preference.care_location)
+                  ? preference.care_location.map(String)
+                  : String(preference.care_location ?? '').split(/[;,]/)
+                )
+                  .map((area) => area.trim())
+                  .filter(Boolean),
+              } as unknown as UserPreferencePayload)
+            : null,
           result: { preference_id: String(preference?.id ?? ''), recommendations },
           screened_at: preference?.created_at ? String(preference.created_at) : null,
         };
@@ -657,7 +682,16 @@ export const liveApi = {
       const payload = await request<Be>(`/shelters/${id}`, {
         method: 'PUT',
         body: withFiles(
-          { ...body, photo_url: file ? undefined : absoluteUrl(body.photo_url) },
+          {
+            ...body,
+            // String kosong menghapus foto di cuking-be. Tanpa kunci, foto lama tetap.
+            photo_url:
+              file || body.photo_url === undefined
+                ? undefined
+                : body.photo_url
+                  ? absoluteUrl(body.photo_url)
+                  : '',
+          },
           'photos',
           [file],
         ),
@@ -679,6 +713,10 @@ export const liveApi = {
     async list(page = 1, limit = 10) {
       const payload = await request<Be[]>('/users', { query: { page, limit } });
       return paginated<User>(payload, userFromBe);
+    },
+    /** cuking-be belum punya pencarian pengguna, jadi saringan dijalankan di browser. */
+    async all() {
+      return (await listAll('/users')).map(userFromBe);
     },
     async create(body: UserDraft) {
       const payload = await request<Be>('/users', { method: 'POST', body });
@@ -713,6 +751,24 @@ export const liveApi = {
     },
     async remove(id: string) {
       await request<null>(`/rag/knowledge/${id}`, { method: 'DELETE' });
+    },
+  },
+
+  faqs: {
+    /** Tamu hanya menerima FAQ aktif. Admin menerima semuanya. */
+    async list() {
+      return (await listAll('/faqs')).map(faqFromBe);
+    },
+    async create(body: FaqDraft) {
+      const payload = await request<Be>('/faqs', { method: 'POST', body });
+      return faqFromBe(payload.data as Be);
+    },
+    async update(id: string, body: Partial<FaqDraft>) {
+      const payload = await request<Be>(`/faqs/${id}`, { method: 'PUT', body });
+      return faqFromBe(payload.data as Be);
+    },
+    async remove(id: string) {
+      await request<null>(`/faqs/${id}`, { method: 'DELETE' });
     },
   },
 
