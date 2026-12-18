@@ -31,7 +31,8 @@ const tabs = [
   { id: 'profil', label: 'Profil', Icon: UserCircleIcon },
 ] as const;
 
-const STAGES = ['Dikirim', 'Ditinjau', 'Wawancara', 'Keputusan'];
+// Nama tahap kedua sama dengan label status "Menunggu konfirmasi WA" di sebelahnya.
+const STAGES = ['Dikirim', 'Konfirmasi WA', 'Wawancara', 'Keputusan'];
 
 /** Posisi tiket di alur adopsi. Tiket yang berhenti tidak diberi stepper. */
 const stageOf: Partial<Record<ApplicationStatus, number>> = {
@@ -409,7 +410,9 @@ export function AccountPage() {
   const { user, logout } = useAuth();
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
-  const active: Tab = tabs.find((tab) => tab.id === params.get('tab'))?.id ?? 'pengajuan';
+  // Admin tidak mengajukan adopsi atau memesan meja, jadi yang tersisa hanya profilnya.
+  const shown = user?.role === 'admin' ? tabs.filter((tab) => tab.id === 'profil') : tabs;
+  const active: Tab = shown.find((tab) => tab.id === params.get('tab'))?.id ?? shown[0].id;
 
   usePageMeta('Akun saya, Bilik Kucing', undefined, { index: false });
 
@@ -433,7 +436,7 @@ export function AccountPage() {
         aria-label="Bagian akun"
         className="-mx-5 mt-8 flex [scrollbar-width:none] gap-7 overflow-x-auto border-b border-line px-5 md:mx-0 md:px-0"
       >
-        {tabs.map((tab) => (
+        {shown.map((tab) => (
           <button
             key={tab.id}
             type="button"

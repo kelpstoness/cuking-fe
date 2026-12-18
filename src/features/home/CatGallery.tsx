@@ -28,7 +28,10 @@ export function CatGallery({ cats }: { cats: Cat[] }) {
         <div
           key={index}
           className={cn(
-            'flex h-[25rem] flex-col gap-2.5 md:h-[29rem] md:gap-3 lg:h-[31.5rem]',
+            'flex h-[20rem] flex-col gap-2.5 md:h-[29rem] md:gap-3 lg:h-[31.5rem]',
+            // Di HP cukup dua kolom (empat foto). Delapan kucing yang sama sudah tampil
+            // lagi di bagian "Kenalan dulu" tepat di bawahnya.
+            index >= 2 && 'max-md:hidden',
             index === 3 && 'md:max-lg:hidden',
           )}
         >

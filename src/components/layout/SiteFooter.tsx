@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { EnvelopeSimpleIcon, InstagramLogoIcon, WhatsappLogoIcon } from '@phosphor-icons/react';
+import { useIsAdmin } from '@/features/auth/useIsAdmin';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
 import { openingStatus } from '@/lib/openingHours';
 import { waLink } from '@/lib/format';
@@ -41,6 +42,7 @@ function Partner({
 
 export function SiteFooter() {
   const { data: settings } = useSiteSettings();
+  const isAdmin = useIsAdmin();
   const status = openingStatus(settings?.opening_hours);
   const today = status
     ? status.label === 'Tutup hari ini'
@@ -48,8 +50,9 @@ export function SiteFooter() {
       : `Hari ini buka ${status.hours}`
     : settings?.opening_hours;
 
+  // pb-24: ruang bawah supaya tombol "Tanya kafe" tidak menutupi teks footer saat halaman habis.
   return (
-    <footer className="bg-green pb-24 text-cream sm:pb-8">
+    <footer className="bg-green pb-24 text-cream">
       <div className="wrap pt-12 sm:pt-14">
         <div className="flex flex-col justify-between gap-10 lg:flex-row">
           <div>
@@ -72,16 +75,20 @@ export function SiteFooter() {
                   Menu dan promo
                 </Link>
               </li>
-              <li>
-                <Link to="/reservasi" className={linkClass}>
-                  Reservasi meja
-                </Link>
-              </li>
-              <li>
-                <Link to="/reservasi/cek" className={linkClass}>
-                  Cek reservasi
-                </Link>
-              </li>
+              {isAdmin ? null : (
+                <>
+                  <li>
+                    <Link to="/reservasi" className={linkClass}>
+                      Reservasi meja
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/reservasi/cek" className={linkClass}>
+                      Cek reservasi
+                    </Link>
+                  </li>
+                </>
+              )}
               <li>
                 <Link to="/tentang" className={linkClass}>
                   Tentang
@@ -94,16 +101,20 @@ export function SiteFooter() {
                   Galeri
                 </Link>
               </li>
-              <li>
-                <Link to="/kuis" className={linkClass}>
-                  Screening
-                </Link>
-              </li>
-              <li>
-                <Link to="/akun" className={linkClass}>
-                  Pengajuan saya
-                </Link>
-              </li>
+              {isAdmin ? null : (
+                <>
+                  <li>
+                    <Link to="/kuis" className={linkClass}>
+                      Screening
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/akun" className={linkClass}>
+                      Pengajuan saya
+                    </Link>
+                  </li>
+                </>
+              )}
               <li>
                 <Link to="/artikel" className={linkClass}>
                   Artikel

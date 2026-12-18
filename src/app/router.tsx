@@ -3,6 +3,7 @@ import { PublicLayout } from '@/components/layout/PublicLayout';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { HomePage } from '@/features/home/HomePage';
 import { RequireAuth } from '@/app/RequireAuth';
+import { VisitorOnly } from '@/app/VisitorOnly';
 import { RouteError } from '@/app/RouteError';
 import { DefaultMeta, ScrollToTop } from '@/app/RouteEffects';
 
@@ -35,7 +36,16 @@ export const router = createBrowserRouter([
       },
       {
         path: 'kuis',
-        lazy: async () => ({ Component: (await import('@/features/quiz/QuizPage')).QuizPage }),
+        lazy: async () => {
+          const { QuizPage } = await import('@/features/quiz/QuizPage');
+          return {
+            Component: () => (
+              <VisitorOnly to="/admin/pengajuan" label="Buka pengajuan adopsi">
+                <QuizPage />
+              </VisitorOnly>
+            ),
+          };
+        },
       },
       {
         path: 'hasil',
@@ -48,7 +58,9 @@ export const router = createBrowserRouter([
           return {
             Component: () => (
               <RequireAuth>
-                <AdoptionPage />
+                <VisitorOnly to="/admin/pengajuan" label="Buka pengajuan adopsi">
+                  <AdoptionPage />
+                </VisitorOnly>
               </RequireAuth>
             ),
           };
@@ -86,23 +98,44 @@ export const router = createBrowserRouter([
       },
       {
         path: 'reservasi',
-        lazy: async () => ({
-          Component: (await import('@/features/reservation/ReservationPage')).ReservationPage,
-        }),
+        lazy: async () => {
+          const { ReservationPage } = await import('@/features/reservation/ReservationPage');
+          return {
+            Component: () => (
+              <VisitorOnly to="/admin/reservasi" label="Buka reservasi">
+                <ReservationPage />
+              </VisitorOnly>
+            ),
+          };
+        },
       },
       {
         path: 'reservasi/terkirim',
-        lazy: async () => ({
-          Component: (await import('@/features/reservation/ReservationSentPage'))
-            .ReservationSentPage,
-        }),
+        lazy: async () => {
+          const { ReservationSentPage } =
+            await import('@/features/reservation/ReservationSentPage');
+          return {
+            Component: () => (
+              <VisitorOnly to="/admin/reservasi" label="Buka reservasi">
+                <ReservationSentPage />
+              </VisitorOnly>
+            ),
+          };
+        },
       },
       {
         path: 'reservasi/cek',
-        lazy: async () => ({
-          Component: (await import('@/features/reservation/ReservationLookupPage'))
-            .ReservationLookupPage,
-        }),
+        lazy: async () => {
+          const { ReservationLookupPage } =
+            await import('@/features/reservation/ReservationLookupPage');
+          return {
+            Component: () => (
+              <VisitorOnly to="/admin/reservasi" label="Buka reservasi">
+                <ReservationLookupPage />
+              </VisitorOnly>
+            ),
+          };
+        },
       },
       {
         path: 'verifikasi-email',

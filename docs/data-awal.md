@@ -23,7 +23,7 @@ mode `mock` memakai data di `src/mocks/seed.ts`. fungsinya supaya frontend bisa 
 buka konsol browser lalu jalankan:
 
 ```js
-localStorage.removeItem('cuking-mock-v1');
+localStorage.removeItem('cuking-mock-v2');
 location.reload();
 ```
 

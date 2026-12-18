@@ -1,9 +1,14 @@
+import { EyeIcon } from '@phosphor-icons/react';
+import { IconLink } from '@/components/ui/Button';
+import { usePaged } from '@/lib/usePaged';
+import { Pagination } from '@/components/ui/Pagination';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import { PageHeader, Table, Td, Toolbar, Tr } from '@/features/admin/AdminUI';
+import { PageHeader, RowActions, Table, Td, Toolbar, Tr } from '@/features/admin/AdminUI';
 import { StatusTag } from '@/components/ui/StatusTag';
+import { statusLabel } from '@/lib/statusLabel';
 import { FilterChips } from '@/components/ui/FilterChips';
 import { SearchField } from '@/components/ui/Field';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
@@ -45,6 +50,8 @@ export function AdminApplicationsPage() {
   );
   const hasRisk = all.some((row) => row.risk_level);
 
+  const paged = usePaged(rows, `${status}|${risk}|${q}`);
+
   return (
     <div>
       <PageHeader
@@ -58,7 +65,7 @@ export function AdminApplicationsPage() {
             { value: 'semua', label: 'Semua', count: all.length },
             ...statuses.map((value) => ({
               value,
-              label: value,
+              label: statusLabel(value),
               count: all.filter((row) => row.status === value).length,
             })),
           ]}
@@ -74,7 +81,7 @@ export function AdminApplicationsPage() {
               { value: 'semua', label: 'Semua risiko' },
               ...risks.map((value) => ({
                 value,
-                label: value,
+                label: statusLabel(value),
                 count: all.filter((row) => row.risk_level === value).length,
               })),
             ]}
@@ -107,9 +114,9 @@ export function AdminApplicationsPage() {
       {rows.length > 0 ? (
         <Table
           label="Daftar pengajuan adopsi"
-          head={['Pemohon', 'Kucing', 'Tempat tinggal', 'Masuk', 'Risiko', 'Status']}
+          head={['Pemohon', 'Kucing', 'Tempat tinggal', 'Masuk', 'Risiko', 'Status', '']}
         >
-          {rows.map((row) => (
+          {paged.items.map((row) => (
             <Tr key={row.id}>
               <Td>
                 <Link
@@ -143,10 +150,21 @@ export function AdminApplicationsPage() {
               <Td>
                 <StatusTag status={row.status} />
               </Td>
+              <Td>
+                <RowActions>
+                  <IconLink
+                    to={`/admin/pengajuan/${row.id}`}
+                    label={`Lihat pengajuan ${row.applicant_name}`}
+                  >
+                    <EyeIcon size={18} />
+                  </IconLink>
+                </RowActions>
+              </Td>
             </Tr>
           ))}
         </Table>
       ) : null}
+      <Pagination {...paged.pagination} />
     </div>
   );
 }

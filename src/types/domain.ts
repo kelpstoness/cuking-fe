@@ -118,6 +118,7 @@ export interface Menu {
   price: number;
   is_available: boolean;
   description?: string | null;
+  image_url: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -165,6 +166,52 @@ export interface Feedback {
   sentiment_label: SentimentLabel | null;
   is_simulated: boolean;
   created_at: string;
+}
+
+export interface FeedbackSummary {
+  total_reviews: number;
+  average_rating: number;
+  positive_count: number;
+  neutral_count: number;
+  negative_count: number;
+}
+
+/** Penilaian pengguna atas hasil screening. cuking-be menerima satu per sesi screening. */
+export interface ScreeningReview {
+  id: string;
+  preference_id: string;
+  reviewer_name: string;
+  rating: number;
+  comment: string;
+  sentiment_label: SentimentLabel | null;
+  /** AI ragu dengan sentimennya, jadi perlu dibaca pengelola. */
+  needs_review: boolean;
+  created_at: string;
+}
+
+export interface ScreeningReviewSummary extends FeedbackSummary {
+  needs_review_count: number;
+}
+
+export interface ScreeningReviewQuery {
+  page?: number;
+  limit?: number;
+  sentiment_label?: SentimentLabel;
+  needs_review?: boolean;
+  search?: string;
+}
+
+/** Pilihan isian adopsi dari server, supaya nilainya selalu sama dengan validasi cuking-be. */
+export interface AdoptionFormOptions {
+  occupations: string[];
+  adoption_reasons: string[];
+}
+
+export type ServiceState = 'connected' | 'degraded' | 'disconnected' | 'unconfigured';
+
+export interface SystemHealth {
+  uptime_seconds: number;
+  services: { name: string; state: ServiceState }[];
 }
 
 export interface SiteSettings {
@@ -220,7 +267,8 @@ export interface Recommendation {
   cat: RecommendedCat;
   rank_order: number;
   match_score: number;
-  match_reason: string;
+  /** Bisa beberapa kalimat pendek (cuking-be) atau satu paragraf (cuking-ai). */
+  match_reasons: string[];
 }
 
 export interface PreferenceResult {
@@ -346,12 +394,16 @@ export interface CatQuery {
 }
 
 export type CatDraft = Omit<Cat, 'id' | 'created_at' | 'updated_at' | 'photos' | 'shelter'> & {
-  photo_url?: string;
-  /** Berkas foto baru dari form admin. Dikirim sebagai multipart ke cuking-be. */
-  photo_file?: File | null;
+  /** Diisi hanya kalau urutan atau daftar foto berubah. Foto pertama jadi foto utama. */
+  photo_urls?: string[];
+  /** Berkas baru menggantikan semua foto lama; cuking-be tidak bisa menambah satu per satu. */
+  photo_files?: File[];
 };
 
-export type MenuDraft = Pick<Menu, 'name' | 'category' | 'price' | 'is_available' | 'description'>;
+export type MenuDraft = Pick<
+  Menu,
+  'name' | 'category' | 'price' | 'is_available' | 'description' | 'image_url'
+>;
 
 export type PromoDraft = Pick<
   Promo,

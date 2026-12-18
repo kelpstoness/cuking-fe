@@ -23,7 +23,7 @@ import { errorCode, withReportCode } from '@/lib/api/errorCodes';
 import { ACTIVE_TICKET } from '@/types/domain';
 import type { AdoptionApplication, ApplicationStatus } from '@/types/domain';
 import { SuccessCheck } from '@/components/ui/SuccessCheck';
-import { ADOPTION_REASONS, OCCUPATIONS, OTHER } from './options';
+import { OCCUPATIONS, OTHER, reasonOptions } from './options';
 import { catPath } from '@/lib/catPath';
 
 const today = localDate(new Date());
@@ -177,6 +177,14 @@ export function AdoptionPage() {
     }
   };
 
+  const formOptions = useQuery({
+    queryKey: ['adoption-form-options'],
+    queryFn: () => api.applications.formOptions(),
+    staleTime: Infinity,
+  });
+  // Daftar lokal dipakai selama memuat atau kalau server gagal menjawab.
+  const occupations: readonly string[] = formOptions.data?.occupations ?? OCCUPATIONS;
+  const reasons = reasonOptions(formOptions.data?.adoption_reasons);
   const occupation = watch('occupation');
   const reason = watch('adoption_reason');
 
@@ -184,6 +192,43 @@ export function AdoptionPage() {
     return (
       <div className="wrap min-h-dvh py-12">
         <LoadingState label="Memuat data kucing" />
+      </div>
+    );
+  }
+
+  // Dicek sebelum login dan sebelum tiket lain, supaya kucing yang memang tidak dibuka
+  // untuk adopsi tidak meminta login atau dijanjikan "bisa diajukan setelah pengajuan lain selesai".
+  const data = cat.data;
+  if (data && data.status !== 'Tersedia' && !existing && !created) {
+    const closed =
+      data.status === 'Hanya di Kafe'
+        ? {
+            title: `${data.name} tidak dibuka untuk adopsi`,
+            text: `${data.name} penghuni tetap Bilik Kucing. Kamu tetap bisa menemuinya saat datang ke kafe.`,
+          }
+        : data.status === 'Diadopsi'
+          ? {
+              title: `${data.name} sudah diadopsi`,
+              text: `${data.name} sudah pulang ke rumah barunya. Masih ada kucing lain yang menunggu.`,
+            }
+          : {
+              title: `${data.name} sedang dalam proses adopsi`,
+              text: `Ada pengajuan lain untuk ${data.name} yang sedang diproses pengelola. Kalau pengajuan itu batal, statusnya kembali Tersedia.`,
+            };
+    return (
+      <div className="wrap pt-12 pb-24 sm:pt-20 lg:pb-32">
+        <div className="mx-auto max-w-xl animate-rise">
+          <h1 className="text-4xl leading-[1.08] text-ink sm:text-5xl">{closed.title}</h1>
+          <p className="mt-4 text-lg leading-relaxed text-body">{closed.text}</p>
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+            <ButtonLink to="/kucing?status=Tersedia" size="lg">
+              Lihat yang bisa diadopsi
+            </ButtonLink>
+            <ButtonLink to={catPath(data)} variant="secondary" size="lg">
+              Profil {data.name}
+            </ButtonLink>
+          </div>
+        </div>
       </div>
     );
   }
@@ -224,7 +269,8 @@ export function AdoptionPage() {
     );
   }
 
-  const data = cat.data;
+  // Memuat dan galat sudah ditangani di atas, jadi data pasti ada di sini.
+  if (!data) return null;
   const photo = primaryPhoto(data);
 
   if (otherActive && !existing && !created) {
@@ -405,7 +451,7 @@ export function AdoptionPage() {
               {...register('occupation')}
             >
               <option value="">Pilih salah satu</option>
-              {OCCUPATIONS.map((item) => (
+              {occupations.map((item) => (
                 <option key={item} value={item}>
                   {item}
                 </option>
@@ -448,7 +494,7 @@ export function AdoptionPage() {
               {...register('adoption_reason')}
             >
               <option value="">Pilih yang paling dekat</option>
-              {ADOPTION_REASONS.map((item) => (
+              {reasons.map((item) => (
                 <option key={item.value} value={item.value}>
                   {item.label}
                 </option>

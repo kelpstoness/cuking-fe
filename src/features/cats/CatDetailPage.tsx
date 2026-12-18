@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import {
   BookOpenTextIcon,
   FirstAidKitIcon,
@@ -10,13 +10,15 @@ import type { Icon } from '@phosphor-icons/react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useCat, useCats } from '@/features/cats/useCats';
 import { CatCard } from '@/features/cats/CatCard';
+import { PhotoCarousel } from '@/features/cats/PhotoCarousel';
 import { ScoreMeter } from '@/features/cats/ScoreMeter';
 import { BackLink } from '@/components/ui/BackLink';
 import { ButtonAnchor, ButtonLink } from '@/components/ui/Button';
 import { ErrorState, LoadingState } from '@/components/ui/States';
 import { StatusTag } from '@/components/ui/StatusTag';
+import { useIsAdmin } from '@/features/auth/useIsAdmin';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
-import { catPhotoThumb, fadeIn, onPhotoError, primaryPhoto, sizedPhoto } from '@/lib/catPhoto';
+import { primaryPhoto } from '@/lib/catPhoto';
 import { usia, waLink } from '@/lib/format';
 import { usePageMeta } from '@/lib/usePageMeta';
 import { useJsonLd } from '@/lib/useJsonLd';
@@ -40,7 +42,7 @@ export function CatDetailPage() {
       );
     }
   }, [canonicalPath, location.pathname, location.search, location.hash, navigate]);
-  const [photoIndex, setPhotoIndex] = useState(0);
+  const isAdmin = useIsAdmin();
   const { data: settings } = useSiteSettings();
   const others = useCats({ status: 'Tersedia', per_page: 4, sort: 'terbaru' });
 
@@ -92,7 +94,6 @@ export function CatDetailPage() {
   }
 
   const data = cat.data;
-  const photo = data.photos[photoIndex]?.photo_url ?? data.photos[0]?.photo_url;
   const adoptable = data.status === 'Tersedia';
   const copy = {
     Tersedia: {
@@ -145,51 +146,7 @@ export function CatDetailPage() {
 
       <div className="mt-4 grid gap-x-14 gap-y-8 md:grid-cols-2 lg:grid-cols-[1.05fr_1fr]">
         <div className="self-start md:sticky md:top-24">
-          <div className="aspect-square overflow-hidden rounded-photo bg-track lg:aspect-5/6">
-            {photo ? (
-              <img
-                key={photo}
-                src={sizedPhoto(photo, 1100)}
-                alt={`Foto ${data.name}`}
-                onError={onPhotoError}
-                onLoad={fadeIn.onLoad}
-                fetchPriority="high"
-                style={{ viewTransitionName: `kucing-${data.id}` }}
-                className={cn(fadeIn.className, 'size-full object-cover')}
-              />
-            ) : (
-              <span className="grid size-full place-items-center text-mute">
-                Foto belum tersedia
-              </span>
-            )}
-          </div>
-          {data.photos.length > 1 ? (
-            <div className="mt-3 flex flex-wrap gap-2.5">
-              {data.photos.map((item, index) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setPhotoIndex(index)}
-                  aria-label={`Foto ${index + 1} dari ${data.photos.length}`}
-                  aria-pressed={index === photoIndex}
-                  className={cn(
-                    'size-18 overflow-hidden rounded-photo border-2 transition-[border-color,opacity]',
-                    index === photoIndex
-                      ? 'border-green'
-                      : 'border-transparent opacity-75 hover:opacity-100',
-                  )}
-                >
-                  <img
-                    src={sizedPhoto(catPhotoThumb(item.photo_url), 160)}
-                    alt=""
-                    onError={onPhotoError}
-                    loading="lazy"
-                    className="size-full object-cover"
-                  />
-                </button>
-              ))}
-            </div>
-          ) : null}
+          <PhotoCarousel key={data.id} cat={data} />
         </div>
 
         <div className="lg:pt-4">
@@ -267,37 +224,46 @@ export function CatDetailPage() {
             </section>
           ) : null}
 
-          <div className="mt-8 rounded-card bg-green p-5 text-mint sm:p-7">
-            <h2 className="text-2xl text-cream">{copy.title}</h2>
-            <p className="mt-2 leading-relaxed">{copy.text}</p>
-            <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-              {adoptable ? (
-                <ButtonLink to={`/adopsi/${data.id}`} variant="light">
-                  Ajukan adopsi
-                </ButtonLink>
-              ) : data.status === 'Diadopsi' || data.status === 'Dalam proses' ? (
-                <ButtonLink to="/kucing?status=Tersedia" variant="light">
-                  Lihat yang bisa diadopsi
-                </ButtonLink>
-              ) : (
-                <ButtonLink to="/reservasi" variant="light">
-                  Reservasi meja
-                </ButtonLink>
-              )}
-              {settings ? (
-                <ButtonAnchor
-                  href={waLink(
-                    settings.whatsapp_number,
-                    `Halo Bilik Kucing, saya mau tanya soal ${data.name}.`,
-                  )}
-                  variant="ghost"
-                  className="text-white"
-                >
-                  Tanya lewat WhatsApp
-                </ButtonAnchor>
-              ) : null}
+          {isAdmin ? (
+            <div className="mt-8 rounded-card border border-line bg-white p-5 sm:p-7">
+              <p className="text-[15px] text-body">Kamu masuk sebagai admin.</p>
+              <ButtonLink to={`/admin/kucing/${data.id}`} variant="secondary" className="mt-4">
+                Ubah data {data.name}
+              </ButtonLink>
             </div>
-          </div>
+          ) : (
+            <div className="mt-8 rounded-card bg-green p-5 text-mint sm:p-7">
+              <h2 className="text-2xl text-cream">{copy.title}</h2>
+              <p className="mt-2 leading-relaxed">{copy.text}</p>
+              <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                {adoptable ? (
+                  <ButtonLink to={`/adopsi/${data.id}`} variant="light">
+                    Ajukan adopsi
+                  </ButtonLink>
+                ) : data.status === 'Diadopsi' || data.status === 'Dalam proses' ? (
+                  <ButtonLink to="/kucing?status=Tersedia" variant="light">
+                    Lihat yang bisa diadopsi
+                  </ButtonLink>
+                ) : (
+                  <ButtonLink to="/reservasi" variant="light">
+                    Reservasi meja
+                  </ButtonLink>
+                )}
+                {settings ? (
+                  <ButtonAnchor
+                    href={waLink(
+                      settings.whatsapp_number,
+                      `Halo Bilik Kucing, saya mau tanya soal ${data.name}.`,
+                    )}
+                    variant="ghost"
+                    className="text-white"
+                  >
+                    Tanya lewat WhatsApp
+                  </ButtonAnchor>
+                ) : null}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

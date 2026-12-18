@@ -1,25 +1,218 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import {
-  ArrowClockwiseIcon,
-  ArrowRightIcon,
-  ClockCounterClockwiseIcon,
-} from '@phosphor-icons/react';
+import { ArrowRightIcon } from '@phosphor-icons/react';
 import { ButtonLink } from '@/components/ui/Button';
 import { PageHead } from '@/components/ui/PageHead';
+import { CatGridSkeleton, ErrorState } from '@/components/ui/States';
+import { CatCard } from '@/features/cats/CatCard';
+import { useCats } from '@/features/cats/useCats';
+import { ScreeningFeedback } from '@/features/quiz/ScreeningFeedback';
 import { fadeIn, onPhotoError, sizedPhoto } from '@/lib/catPhoto';
-import { scoreLabel, tanggal } from '@/lib/format';
+import { tanggal } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { api } from '@/lib/api';
 import { ACTIVE_TICKET } from '@/types/domain';
-import type { LatestScreening } from '@/types/domain';
+import type { LatestScreening, Recommendation } from '@/types/domain';
+import { topPicks } from '@/lib/topPicks';
 import { catPath } from '@/lib/catPath';
 
+const OTHERS_SHOWN = 9;
+const grid = 'grid gap-5 sm:grid-cols-2 lg:grid-cols-3';
+
+const catCount: Record<string, string> = {
+  '0': 'Belum ada',
+  '1-2': '1 sampai 2 ekor',
+  '3-5': '3 sampai 5 ekor',
+  '>5': 'Lebih dari 5 ekor',
+};
+const careArea: Record<string, string> = {
+  Indoor: 'Di dalam rumah',
+  'Semi-Outdoor': 'Semi luar',
+  Outdoor: 'Luar rumah',
+};
 const yesNo = (value: unknown, yes: string, no: string) => (Number(value) === 1 ? yes : no);
+const hours: Record<string, string> = {
+  '0-4': '0 sampai 4 jam',
+  '5-8': '5 sampai 8 jam',
+  '>8': 'Lebih dari 8 jam',
+};
+
+function Pick({ item, applied }: { item: Recommendation; applied: boolean }) {
+  const { cat, match_reasons: reasons } = item;
+  return (
+    <article className="flex h-full flex-col overflow-hidden rounded-card border-2 border-green bg-white text-body sm:max-lg:flex-row">
+      <img
+        src={sizedPhoto(cat.photo_url ?? '/illustrations/dusty.webp', 720)}
+        alt={`Foto ${cat.name}`}
+        onError={onPhotoError}
+        onLoad={fadeIn.onLoad}
+        className={cn(
+          fadeIn.className,
+          'aspect-4/3 w-full object-cover sm:max-lg:aspect-auto sm:max-lg:w-64 sm:max-lg:shrink-0',
+        )}
+      />
+      <div className="flex flex-1 flex-col items-start p-5 sm:p-6">
+        <h3 className="text-3xl leading-tight text-ink">{cat.name}</h3>
+        <p className="mt-1 text-[15px]">
+          {cat.gender}, {cat.age_category}
+        </p>
+        <div className="mt-3 space-y-1.5 leading-relaxed">
+          {reasons.map((reason) => (
+            <p key={reason}>{reason}</p>
+          ))}
+        </div>
+        {cat.status !== 'Tersedia' && !applied ? (
+          <p className="mt-3 text-[15px] font-semibold text-ink">
+            Sudah tidak bisa diajukan, statusnya sekarang {cat.status.toLowerCase()}.
+          </p>
+        ) : null}
+        <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-5">
+          {applied ? (
+            <ButtonLink to="/akun?tab=pengajuan" variant="secondary">
+              Lihat pengajuanmu
+            </ButtonLink>
+          ) : cat.status === 'Tersedia' ? (
+            <ButtonLink to={`/adopsi/${cat.id}`} aria-label={`Ajukan adopsi ${cat.name}`}>
+              Ajukan adopsi
+            </ButtonLink>
+          ) : null}
+          <Link
+            to={catPath(cat)}
+            aria-label={`Baca profilnya, ${cat.name}`}
+            className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4"
+          >
+            Baca profilnya
+          </Link>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function AnswerSummary({ screening }: { screening: LatestScreening }) {
+  const { preferences: p, screened_at } = screening;
+  const groups: { title: string; rows: [string, string][] }[] = !p
+    ? []
+    : [
+        {
+          title: 'Kondisi rumahmu',
+          rows: [
+            ['Jenis hunian', p.housing_type],
+            [
+              'Ruang gerak kucing',
+              [p.care_location ?? []]
+                .flat()
+                .map((area) => careArea[area] ?? area)
+                .join(', ') || '-',
+            ],
+            [
+              'Kucing yang sudah ada',
+              catCount[p.existing_cat_count] ?? `${p.existing_cat_count} ekor`,
+            ],
+            ['Anak kecil di rumah', yesNo(p.has_children, 'Ada', 'Tidak ada')],
+            ['Pernah pelihara kucing', yesNo(p.cat_experience, 'Sudah', 'Belum')],
+            ['Rumah kosong per hari', hours[p.daily_alone_hours] ?? `${p.daily_alone_hours} jam`],
+          ],
+        },
+        {
+          title: 'Kucing yang kamu cari',
+          rows: [
+            ['Tingkat keramahan', `${p.pref_friendly} dari 5`],
+            ['Pembawaan', Number(p.pref_energy) === 2 ? 'Aktif' : 'Tenang'],
+            ['Jenis kelamin', p.pref_gender === 'Tidak Ada' ? 'Jantan atau betina' : p.pref_gender],
+            ['Umur', p.pref_age === 'Tidak Ada' ? 'Semua umur' : p.pref_age],
+          ],
+        },
+      ];
+
+  return (
+    <section className="mt-16 border-t border-line pt-10 lg:mt-20" aria-labelledby="jawaban">
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+        <div>
+          <h2 id="jawaban" className="text-3xl text-ink sm:text-4xl">
+            Jawabanmu
+          </h2>
+          <p className="mt-2 leading-relaxed text-body">
+            {screened_at ? `Diisi ${tanggal(screened_at)}. ` : ''}Kalau diubah, rekomendasinya ikut
+            berganti.
+          </p>
+        </div>
+        <ButtonLink to="/kuis?ulang=1" variant="secondary">
+          Ubah jawaban
+        </ButtonLink>
+      </div>
+      {groups.length > 0 ? (
+        <div className="grid gap-x-14 gap-y-7 mt-6 lg:grid-cols-2">
+          {groups.map((group) => (
+            <section key={group.title}>
+              <h3 className="text-xl text-ink">{group.title}</h3>
+              <dl className="mt-2 text-[15px]">
+                {group.rows.map(([label, value]) => (
+                  <div
+                    key={label}
+                    className="flex justify-between gap-6 border-t border-line py-2.5 first:border-0"
+                  >
+                    <dt className="text-body">{label}</dt>
+                    <dd className="text-right font-semibold text-ink">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          ))}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function OtherCats({ exclude }: { exclude: string[] }) {
+  // Dengan sort, semua halaman ikut diambil, jadi pengurutan status berlaku untuk seluruh kucing.
+  const cats = useCats({ status: 'semua', sort: 'terbaru', per_page: 100 });
+  const rest = (cats.data?.items ?? [])
+    .filter((cat) => !exclude.includes(cat.id))
+    .sort((a, b) => Number(b.status === 'Tersedia') - Number(a.status === 'Tersedia'));
+
+  if (cats.data && rest.length === 0) return null;
+
+  return (
+    <section className="mt-16 lg:mt-20" aria-labelledby="kucing-lain">
+      <h2 id="kucing-lain" className="text-3xl text-ink sm:text-4xl">
+        Kucing lainnya
+      </h2>
+      <p className="mt-2 max-w-xl leading-relaxed text-body">
+        Tidak masuk rekomendasi dari jawabanmu, tapi tetap boleh kamu kenali.
+      </p>
+      <div className="mt-6">
+        {cats.isPending ? <CatGridSkeleton className={grid} /> : null}
+        {cats.isError ? (
+          <ErrorState
+            description="Kucing lainnya gagal dimuat. Rekomendasimu di atas tetap bisa dibuka."
+            onRetry={() => void cats.refetch()}
+            error={cats.error}
+          />
+        ) : null}
+        {rest.length > 0 ? (
+          <ul className={grid}>
+            {rest.slice(0, OTHERS_SHOWN).map((cat) => (
+              <li key={cat.id}>
+                <CatCard cat={cat} />
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+      {rest.length > OTHERS_SHOWN ? (
+        <ButtonLink to="/kucing" variant="secondary" className="mt-7 gap-2">
+          Lihat semua kucing
+          <ArrowRightIcon size={18} weight="bold" aria-hidden />
+        </ButtonLink>
+      ) : null}
+    </section>
+  );
+}
 
 /** Rekomendasi dan jawaban screening terakhir. Dipakai /kuis setelah akun pernah screening. */
 export function ScreeningResult({ screening }: { screening: LatestScreening }) {
-  const { preferences: p, result, screened_at } = screening;
   // Kunci query sama dengan halaman adopsi, jadi datanya berbagi cache.
   const mine = useQuery({
     queryKey: ['applications', 'mine'],
@@ -29,171 +222,31 @@ export function ScreeningResult({ screening }: { screening: LatestScreening }) {
     (mine.data ?? []).filter((row) => ACTIVE_TICKET.includes(row.status)).map((row) => row.cat_id),
   );
 
-  // Urutan dari server dipertahankan, tapi kucing yang sudah tidak tersedia
-  // sejak screening turun ke belakang supaya tiga teratas masih bisa diajukan.
-  const ranked = [...result.recommendations].sort((a, b) => a.rank_order - b.rank_order);
-  const top = [
-    ...ranked.filter((item) => item.cat.status === 'Tersedia'),
-    ...ranked.filter((item) => item.cat.status !== 'Tersedia'),
-  ].slice(0, 3);
-
-  const answers = !p
-    ? []
-    : [
-        ['Tempat tinggal', p.housing_type],
-        [
-          'Area perawatan',
-          (Array.isArray(p.care_location)
-            ? p.care_location.join(', ')
-            : String(p.care_location ?? '')) || '-',
-        ],
-        ['Kucing lain', p.existing_cat_count === '0' ? 'Belum ada' : p.existing_cat_count],
-        ['Anak kecil', yesNo(p.has_children, 'Ada', 'Tidak ada')],
-        ['Pengalaman', yesNo(p.cat_experience, 'Sudah pernah', 'Belum pernah')],
-        ['Rumah kosong', `${p.daily_alone_hours} jam`],
-        ['Keramahan', `${p.pref_friendly} dari 5`],
-        ['Energi', Number(p.pref_energy) === 2 ? 'Aktif' : 'Tenang'],
-        ['Jenis kelamin', p.pref_gender === 'Tidak Ada' ? 'Bebas' : p.pref_gender],
-        ['Umur', p.pref_age === 'Tidak Ada' ? 'Bebas' : p.pref_age],
-      ];
+  const top = topPicks(screening);
+  const names = new Intl.ListFormat('id').format(top.map((item) => item.cat.name));
 
   return (
     <div className="wrap pt-10 pb-20 sm:pt-14 lg:pb-28">
       <PageHead
-        title={`${top[0].cat.name} paling cocok dengan rumahmu`}
-        description="Dihitung dari sifat, energi, dan kondisi rumahmu. Pengelola tetap akan ngobrol dulu denganmu."
-        aside={
-          <ButtonLink to="/kucing?urut=cocok" variant="secondary" className="gap-2">
-            Lihat urutan semua kucing
-            <ArrowRightIcon size={18} weight="bold" aria-hidden />
-          </ButtonLink>
-        }
+        title={`Kenalan dulu dengan ${names}`}
+        description="Dipilih dari jawaban screening-mu. Kalau mengajukan adopsi, pengelola akan ngobrol denganmu sebelum ada keputusan."
       />
+      <ScreeningFeedback preferenceId={screening.result.preference_id} />
 
-      <ol className="mt-10 grid gap-5">
-        {top.map((item, index) => {
-          const { cat } = item;
-          const first = index === 0;
-          return (
-            <li
-              key={cat.id}
-              className={cn(
-                'grid animate-rise overflow-hidden rounded-card sm:grid-cols-[15rem_1fr]',
-                first
-                  ? 'bg-green text-mint shadow-raised lg:grid-cols-[26rem_1fr]'
-                  : 'border border-line bg-white text-body',
-              )}
-              style={{ animationDelay: `${index * 80}ms` }}
-            >
-              <img
-                src={sizedPhoto(cat.photo_url ?? '/illustrations/dusty.webp', first ? 900 : 600)}
-                alt={`Foto ${cat.name}`}
-                onError={onPhotoError}
-                onLoad={fadeIn.onLoad}
-                className={cn(
-                  fadeIn.className,
-                  'h-56 w-full object-cover sm:h-full',
-                  first ? 'sm:min-h-80' : 'sm:max-h-64',
-                )}
-              />
-              <div className={cn('flex flex-col justify-center p-5 sm:p-7', first && 'lg:px-12')}>
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <h2
-                      className={cn(
-                        'leading-tight',
-                        first ? 'text-4xl text-cream lg:text-5xl' : 'text-3xl text-ink',
-                      )}
-                    >
-                      {cat.name}
-                    </h2>
-                    <p className="mt-1.5 text-[15px]">
-                      {cat.gender}, {cat.age_category}
-                    </p>
-                  </div>
-                  <p
-                    className={cn(
-                      'shrink-0 rounded-lg px-3.5 py-2 text-center text-xs font-semibold',
-                      first ? 'bg-white text-green' : 'bg-green text-white',
-                    )}
-                  >
-                    <span className="block font-display text-2xl leading-tight font-extrabold tabular-nums">
-                      {Math.round(item.match_score)}
-                    </span>
-                    {scoreLabel(item.match_score)}
-                  </p>
-                </div>
-                <p className="mt-4 max-w-xl leading-relaxed">{item.match_reason}</p>
-                {cat.status !== 'Tersedia' && !appliedIds.has(cat.id) ? (
-                  <p
-                    className={cn(
-                      'mt-3 text-[15px] font-semibold',
-                      first ? 'text-cream' : 'text-ink',
-                    )}
-                  >
-                    Sudah tidak bisa diajukan, statusnya sekarang {cat.status.toLowerCase()}.
-                  </p>
-                ) : null}
-                <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
-                  {appliedIds.has(cat.id) ? (
-                    <ButtonLink to="/akun?tab=pengajuan" variant={first ? 'light' : 'secondary'}>
-                      Sudah diajukan, lihat status
-                    </ButtonLink>
-                  ) : cat.status === 'Tersedia' ? (
-                    <ButtonLink to={`/adopsi/${cat.id}`} variant={first ? 'light' : 'secondary'}>
-                      Ajukan adopsi
-                    </ButtonLink>
-                  ) : null}
-                  <Link
-                    to={catPath(cat)}
-                    className={cn(
-                      'inline-flex min-h-11 items-center font-semibold underline underline-offset-4',
-                      first ? 'text-white' : 'text-ink',
-                    )}
-                  >
-                    Baca profilnya
-                  </Link>
-                </div>
-              </div>
+      <section className="mt-12" aria-labelledby="rekomendasi-untukmu">
+        <h2 id="rekomendasi-untukmu" className="text-3xl text-ink sm:text-4xl">
+          Rekomendasi untukmu
+        </h2>
+        <ol className="mt-6 grid gap-5 lg:grid-cols-3">
+          {top.map((item) => (
+            <li key={item.cat.id}>
+              <Pick item={item} applied={appliedIds.has(item.cat.id)} />
             </li>
-          );
-        })}
-      </ol>
-
-      <section className="mt-14" aria-labelledby="riwayat-screening">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2
-              id="riwayat-screening"
-              className="flex items-center gap-2.5 text-2xl text-ink sm:text-3xl"
-            >
-              <ClockCounterClockwiseIcon size={26} className="text-green" aria-hidden />
-              Riwayat screening
-            </h2>
-            <p className="mt-1.5 text-[15px] text-body">
-              {screened_at ? `Diisi ${tanggal(screened_at)}. ` : ''}
-              Screening ulang akan menggantikan jawaban dan urutan ini.
-            </p>
-          </div>
-          <Link
-            to="/kuis?ulang=1"
-            className="inline-flex min-h-11 items-center gap-2 font-semibold text-green underline underline-offset-4"
-          >
-            <ArrowClockwiseIcon size={18} weight="bold" aria-hidden />
-            Ulangi screening
-          </Link>
-        </div>
-        {answers.length > 0 ? (
-          <dl className="mt-4 grid gap-x-10 text-[15px] sm:grid-cols-2 lg:grid-cols-3">
-            {answers.map(([label, value]) => (
-              <div key={label} className="border-t border-line py-3.5">
-                <dt className="text-mute">{label}</dt>
-                <dd className="mt-0.5 font-semibold">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : null}
+          ))}
+        </ol>
       </section>
+      <OtherCats exclude={top.map((item) => item.cat.id)} />
+      <AnswerSummary screening={screening} />
     </div>
   );
 }

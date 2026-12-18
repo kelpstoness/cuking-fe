@@ -20,3 +20,12 @@ export const ADOPTION_REASONS = [
 ] as const;
 
 export const OTHER = 'Lainnya';
+
+/** Nilai dari server, kalimatnya dari sini. Alasan baru di server tampil apa adanya. */
+export const reasonOptions = (
+  values: string[] = ADOPTION_REASONS.map((item) => item.value),
+): { value: string; label: string }[] => {
+  const known = ADOPTION_REASONS.filter((item) => values.includes(item.value));
+  const added = values.filter((value) => !ADOPTION_REASONS.some((item) => item.value === value));
+  return [...known, ...added.map((value) => ({ value, label: value }))];
+};
