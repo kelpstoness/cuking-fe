@@ -1,10 +1,18 @@
+import { usePaged } from '@/lib/usePaged';
+import { Pagination } from '@/components/ui/Pagination';
 import { sizedPhoto } from '@/lib/catPhoto';
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { HouseLineIcon, PencilSimpleIcon, TrashIcon } from '@phosphor-icons/react';
 import { api } from '@/lib/api';
 import { ApiError } from '@/types/api';
-import { ConfirmDelete, PageHeader, Toolbar } from '@/features/admin/AdminUI';
+import {
+  ConfirmDelete,
+  DetailDialog,
+  PageHeader,
+  Toolbar,
+  ViewButton,
+} from '@/features/admin/AdminUI';
 import { Button, IconButton } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { ImageField } from '@/components/ui/ImageField';
@@ -125,11 +133,12 @@ export function AdminSheltersPage() {
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<Shelter | 'baru' | null>(null);
   const [target, setTarget] = useState<Shelter | null>(null);
+  const [viewing, setViewing] = useState<Shelter | null>(null);
 
   const shelters = useQuery({ queryKey: ['shelters'], queryFn: () => api.shelters.list() });
   const cats = useQuery({
     queryKey: ['cats', 'admin-all'],
-    queryFn: () => api.cats.list({ per_page: 100 }),
+    queryFn: () => api.cats.list({ sort: 'terbaru', per_page: 5000 }),
   });
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['shelters'] });
 
@@ -175,6 +184,7 @@ export function AdminSheltersPage() {
       (filter === 'semua' || row.is_active === (filter === 'aktif')) &&
       row.name.toLowerCase().includes(search.trim().toLowerCase()),
   );
+  const paged = usePaged(rows, `${filter}|${search}`, 9);
   const activeCount = all.filter((row) => row.is_active).length;
 
   return (
@@ -245,7 +255,7 @@ export function AdminSheltersPage() {
       ) : null}
 
       <ul className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
-        {rows.map((row) => (
+        {paged.items.map((row) => (
           <li
             key={row.id}
             className="flex flex-col overflow-hidden rounded-card border border-line bg-white"
@@ -281,6 +291,7 @@ export function AdminSheltersPage() {
                 disabled={toggle.isPending}
                 onChange={() => toggle.mutate(row)}
               />
+              <ViewButton name={row.name} onClick={() => setViewing(row)} />
               <IconButton label={`Ubah ${row.name}`} onClick={() => setEditing(row)}>
                 <PencilSimpleIcon size={18} />
               </IconButton>
@@ -292,6 +303,21 @@ export function AdminSheltersPage() {
         ))}
       </ul>
 
+      <Pagination {...paged.pagination} />
+
+      {viewing ? (
+        <DetailDialog
+          title={viewing.name}
+          image={viewing.photo_url}
+          rows={[
+            ['Status', viewing.is_active ? 'Aktif' : 'Nonaktif'],
+            ['Kontak', viewing.contact_info || '-'],
+            ['Cerita', viewing.story],
+          ]}
+          publicPath={viewing.is_active ? '/tentang' : undefined}
+          onClose={() => setViewing(null)}
+        />
+      ) : null}
       {editing ? (
         <ShelterForm
           shelter={editing === 'baru' ? null : editing}

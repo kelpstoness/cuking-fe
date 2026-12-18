@@ -119,13 +119,21 @@ export function IconLink({
   label,
   children,
   to,
+  newTab,
 }: {
   label: string;
   children: ReactNode;
   to: string;
+  newTab?: boolean;
 }) {
   return (
-    <Link to={to} aria-label={label} title={label} className={iconButtonClass()}>
+    <Link
+      to={to}
+      target={newTab ? '_blank' : undefined}
+      aria-label={label}
+      title={label}
+      className={iconButtonClass()}
+    >
       {children}
     </Link>
   );

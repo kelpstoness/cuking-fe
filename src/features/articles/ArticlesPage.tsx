@@ -1,30 +1,64 @@
 import { sizedPhoto } from '@/lib/catPhoto';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useUrlSearch } from '@/lib/useUrlSearch';
+import { Link } from 'react-router-dom';
 import { useArticles } from '@/features/articles/useArticles';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
-import { ButtonLink } from '@/components/ui/Button';
+import { Button } from '@/components/ui/Button';
+import { Input, Select } from '@/components/ui/Field';
+import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react';
+import { cn } from '@/lib/cn';
+import type { Article } from '@/types/domain';
 import { PageHead } from '@/components/ui/PageHead';
 import { tanggal } from '@/lib/format';
 import { usePageMeta } from '@/lib/usePageMeta';
 import pageMeta from '@/seo/pages.json';
 
+/** Tag diketik bebas oleh admin, jadi "Adopsi" dan "adopsi" dihitung satu topik. */
+function topicsOf(articles: Article[]) {
+  const topics = new Map<string, { key: string; label: string; count: number }>();
+  articles.forEach((article) => {
+    new Map(article.tags.map((label) => [label.toLowerCase(), label])).forEach((label, key) => {
+      const seen = topics.get(key);
+      if (seen) seen.count += 1;
+      else topics.set(key, { key, label, count: 1 });
+    });
+  });
+  return [...topics.values()].sort((a, b) => a.label.localeCompare(b.label, 'id'));
+}
+
 export function ArticlesPage() {
-  const [params] = useSearchParams();
+  const { params, q, typed, search, write, reset } = useUrlSearch();
   const tag = params.get('tag')?.trim() || null;
-  // Daftar per tag isinya sedikit dan mirip daftar utama, jadi tidak diajukan ke mesin pencari.
+  const filtered = Boolean(tag || q.trim());
+  // Daftar hasil saringan isinya sedikit dan mirip daftar utama, jadi tidak diajukan ke mesin pencari.
   usePageMeta(
     tag ? `Artikel tentang ${tag} | Bilik Kucing` : pageMeta['/artikel'].title,
     pageMeta['/artikel'].description,
-    { index: !tag },
+    { index: !filtered },
   );
 
   const articles = useArticles();
-  const shown = tag
-    ? articles.data?.filter((article) =>
-        article.tags.some((item) => item.toLowerCase() === tag.toLowerCase()),
-      )
-    : articles.data;
-  const [featured, ...rest] = shown ?? [];
+  const all = articles.data ?? [];
+  const topics = topicsOf(all);
+  const topic = tag ? topics.find((item) => item.key === tag.toLowerCase()) : undefined;
+  const needle = q.trim().toLowerCase();
+  const shown = all.filter(
+    (article) =>
+      (!tag || article.tags.some((item) => item.toLowerCase() === tag.toLowerCase())) &&
+      [article.title, article.excerpt ?? '', ...article.tags].some((text) =>
+        text.toLowerCase().includes(needle),
+      ),
+  );
+  // Sorotan artikel terbaru hanya untuk daftar utuh; hasil saringan tampil sebagai daftar biasa.
+  const featured = filtered ? undefined : shown[0];
+  const rest = filtered ? shown : shown.slice(1);
+
+  const pickTopic = (value: string) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set('tag', value);
+    else next.delete('tag');
+    write(next);
+  };
 
   return (
     <div className="wrap pt-10 pb-20 sm:pt-14 lg:pb-28">
@@ -32,15 +66,49 @@ export function ArticlesPage() {
         title={tag ? `Artikel tentang ${tag}` : 'Catatan dari kafe'}
         description="Tulisan pengelola soal kucing rescue, adopsi, dan keseharian di Kukusan."
       />
-      {tag ? (
-        <p className="mt-4">
-          <Link to="/artikel" className="font-semibold text-green underline underline-offset-4">
-            Lihat semua artikel
-          </Link>
-        </p>
+      {all.length > 0 ? (
+        <>
+          <div className="mt-9 flex flex-col gap-4 sm:flex-row sm:items-end">
+            <Input
+              className="sm:w-80"
+              label="Cari artikel"
+              type="search"
+              icon={<MagnifyingGlassIcon size={18} />}
+              value={typed}
+              onChange={(event) => search(event.target.value)}
+            />
+            {topics.length > 0 ? (
+              <Select
+                className="sm:w-64"
+                label="Topik"
+                value={topic?.label ?? tag ?? ''}
+                onChange={(event) => pickTopic(event.target.value)}
+              >
+                <option value="">Semua topik</option>
+                {tag && !topic ? <option value={tag}>{tag}</option> : null}
+                {topics.map((item) => (
+                  <option key={item.key} value={item.label}>
+                    {item.label} ({item.count})
+                  </option>
+                ))}
+              </Select>
+            ) : null}
+          </div>
+          <div className="mt-4 flex min-h-11 flex-wrap items-center justify-between gap-x-4">
+            <p className="text-[15px] text-body" aria-live="polite">
+              {filtered ? `${shown.length} artikel ditemukan` : `${all.length} artikel`}
+            </p>
+            {filtered ? (
+              <Button variant="ghost" className="gap-1.5 px-0!" onClick={reset}>
+                <XIcon size={16} weight="bold" aria-hidden />
+                Hapus saringan
+              </Button>
+            ) : null}
+          </div>
+        </>
       ) : null}
 
-      <div className="mt-10">
+      <div className="mt-6">
         {articles.isPending ? <LoadingState label="Memuat artikel" /> : null}
         {articles.isError ? (
           <ErrorState
@@ -50,17 +118,21 @@ export function ArticlesPage() {
             error={articles.error}
           />
         ) : null}
-        {articles.data && !featured && !tag ? (
+        {articles.data && all.length === 0 ? (
           <EmptyState
             title="Belum ada tulisan"
             description="Kabar terbaru kafe ada di Instagram @bilik.kucing."
           />
         ) : null}
-        {articles.data && !featured && tag ? (
+        {all.length > 0 && shown.length === 0 ? (
           <EmptyState
-            title={`Belum ada artikel tentang ${tag}`}
-            description="Topik ini belum dipakai di artikel yang sudah terbit."
-            action={<ButtonLink to="/artikel">Lihat semua artikel</ButtonLink>}
+            title="Tidak ada artikel yang cocok"
+            description="Coba kata lain, atau pilih semua topik."
+            action={
+              <Button variant="secondary" onClick={reset}>
+                Hapus saringan
+              </Button>
+            }
           />
         ) : null}
 
@@ -96,7 +168,7 @@ export function ArticlesPage() {
         ) : null}
 
         {rest.length > 0 ? (
-          <ul className="mt-14 border-b border-line">
+          <ul className={cn('border-b border-line', featured && 'mt-14')}>
             {rest.map((article) => (
               <li
                 key={article.id}

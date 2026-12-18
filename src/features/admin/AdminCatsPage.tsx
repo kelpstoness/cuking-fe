@@ -1,7 +1,11 @@
+import { catPath } from '@/lib/catPath';
+import { usePaged } from '@/lib/usePaged';
+import { useDebounced } from '@/lib/useDebounced';
+import { Pagination } from '@/components/ui/Pagination';
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import { PencilSimpleIcon, TrashIcon } from '@phosphor-icons/react';
+import { CaretDownIcon, PencilSimpleIcon, TrashIcon } from '@phosphor-icons/react';
 import {
   ConfirmDelete,
   PageHeader,
@@ -10,9 +14,9 @@ import {
   Td,
   Toolbar,
   Tr,
+  ViewLink,
 } from '@/features/admin/AdminUI';
 import { useToast } from '@/components/ui/Toast';
-import { StatusTag } from '@/components/ui/StatusTag';
 import { ButtonLink, IconButton, IconLink } from '@/components/ui/Button';
 import { SearchField } from '@/components/ui/Field';
 import { FilterChips } from '@/components/ui/FilterChips';
@@ -21,9 +25,13 @@ import { catPhotoThumb, primaryPhoto, sizedPhoto } from '@/lib/catPhoto';
 import { tanggalSingkat, usia } from '@/lib/format';
 import { ApiError } from '@/types/api';
 import type { Cat, CatStatus } from '@/types/domain';
+import { statusLabel } from '@/lib/statusLabel';
+
+const statuses: CatStatus[] = ['Tersedia', 'Dalam proses', 'Hanya di Kafe', 'Diadopsi'];
 
 export function AdminCatsPage() {
-  const [q, setQ] = useState('');
+  const [search, setSearch] = useState('');
+  const q = useDebounced(search.trim());
   const [status, setStatus] = useState<CatStatus | 'semua'>('semua');
   const [target, setTarget] = useState<Cat | null>(null);
   const queryClient = useQueryClient();
@@ -31,7 +39,19 @@ export function AdminCatsPage() {
 
   const cats = useQuery({
     queryKey: ['cats', 'admin', q, status],
-    queryFn: () => api.cats.list({ q, status, per_page: 100 }),
+    // Dengan sort, liveApi mengambil semua halaman, jadi tidak terpotong di 100 kucing.
+    queryFn: () => api.cats.list({ q, status, sort: 'terbaru', per_page: 5000 }),
+    placeholderData: keepPreviousData,
+  });
+  const paged = usePaged(cats.data?.items ?? [], `${status}|${q}`);
+
+  const changeStatus = useMutation({
+    mutationFn: ({ cat, next }: { cat: Cat; next: CatStatus }) => api.cats.setStatus(cat.id, next),
+    onSuccess: (_, { cat, next }) => {
+      toast.show(`Status ${cat.name} jadi ${statusLabel(next).toLowerCase()}.`);
+      void queryClient.invalidateQueries({ queryKey: ['cats'] });
+    },
+    onError: () => toast.show('Status gagal diubah.', 'gagal'),
   });
 
   const remove = useMutation({
@@ -69,7 +89,7 @@ export function AdminCatsPage() {
             { value: 'semua', label: 'Semua' },
             { value: 'Tersedia', label: 'Tersedia' },
             { value: 'Dalam proses', label: 'Dalam proses' },
-            { value: 'Hanya di Kafe', label: 'Hanya di kafe' },
+            { value: 'Hanya di Kafe', label: 'Penghuni kafe' },
             { value: 'Diadopsi', label: 'Diadopsi' },
           ]}
           value={status}
@@ -77,8 +97,8 @@ export function AdminCatsPage() {
         />
         <SearchField
           label="Cari nama atau sifat"
-          value={q}
-          onChange={(event) => setQ(event.target.value)}
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
         />
       </Toolbar>
 
@@ -99,7 +119,7 @@ export function AdminCatsPage() {
 
       {cats.data && cats.data.items.length > 0 ? (
         <Table label="Daftar kucing" head={['Nama', 'Status', 'Usia', 'Energi', 'Diperbarui', '']}>
-          {cats.data.items.map((cat) => {
+          {paged.items.map((cat) => {
             const photo = primaryPhoto(cat);
             return (
               <Tr key={cat.id}>
@@ -123,7 +143,29 @@ export function AdminCatsPage() {
                   </div>
                 </Td>
                 <Td>
-                  <StatusTag status={cat.status} />
+                  {/* Gaya sama dengan Select di formulir: tanpa tampilan bawaan browser. */}
+                  <div className="relative inline-block">
+                    <select
+                      aria-label={`Ubah status ${cat.name}`}
+                      value={cat.status}
+                      disabled={changeStatus.isPending}
+                      onChange={(event) =>
+                        changeStatus.mutate({ cat, next: event.target.value as CatStatus })
+                      }
+                      className="min-h-11 appearance-none rounded-control border border-field bg-white py-2 pr-9 pl-3 text-sm text-ink focus:border-green focus:ring-1 focus:ring-green focus:outline-none disabled:bg-track disabled:text-mute sm:min-h-9"
+                    >
+                      {statuses.map((value) => (
+                        <option key={value} value={value}>
+                          {statusLabel(value)}
+                        </option>
+                      ))}
+                    </select>
+                    <CaretDownIcon
+                      size={14}
+                      aria-hidden
+                      className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-mute"
+                    />
+                  </div>
                 </Td>
                 <Td className="whitespace-nowrap">
                   {usia(cat.age_months)
@@ -137,6 +179,7 @@ export function AdminCatsPage() {
                 <Td className="whitespace-nowrap">{tanggalSingkat(cat.updated_at)}</Td>
                 <Td>
                   <RowActions>
+                    <ViewLink to={catPath(cat)} name={cat.name} />
                     <IconLink to={`/admin/kucing/${cat.id}`} label={`Ubah ${cat.name}`}>
                       <PencilSimpleIcon size={18} />
                     </IconLink>
@@ -150,6 +193,8 @@ export function AdminCatsPage() {
           })}
         </Table>
       ) : null}
+
+      <Pagination {...paged.pagination} />
 
       <ConfirmDelete
         open={Boolean(target)}

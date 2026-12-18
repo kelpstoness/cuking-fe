@@ -16,50 +16,30 @@ error:
 
 autentikasi memakai JWT Bearer. token disimpan di localStorage pada kunci `cuking.token`.
 
-## sudah ada di cuking-be
+## endpoint yang dipakai
 
-| metode | path | catatan |
-| --- | --- | --- |
-| POST | `/api/v1/auth/register` | body `full_name`, `email`, `password`, `whatsapp_number?`, `city_or_address?` |
-| POST | `/api/v1/auth/login` | body `email`, `password`, kembalikan `user` dan `token` |
-| POST | `/api/v1/auth/google` | body `id_token` dari Google Identity Services |
-| GET | `/api/v1/auth/me` | butuh Bearer |
-| PUT | `/api/v1/auth/profile` | `full_name`, `whatsapp_number`, `city_or_address`, `avatar_url` |
-| PUT | `/api/v1/auth/change-password` | `old_password`, `new_password` |
-| POST | `/api/v1/auth/logout` | |
-| GET | `/api/v1/health` | status server, postgres, redis |
+semua path di bawah `/api/v1`. pemanggilannya ada di `src/lib/api/liveApi.ts`, perubahan bentuk data di `src/lib/api/adapters.ts`.
 
-## usulan endpoint (belum ada di BE)
+| kelompok | path |
+| --- | --- |
+| akun | `/auth/register`, `/auth/login`, `/auth/google`, `/auth/google/link`, `/auth/refresh`, `/auth/me`, `/auth/logout`, `/auth/verify-email`, `/auth/resend-verification`, `/auth/forgot-password`, `/auth/reset-password`, `/auth/set-password`, `/auth/change-password` |
+| profil dan pengguna | `/users/me`, `/users/me/avatar`, `/users`, `/users/:id` |
+| kucing | `/cats`, `/cats/:id`, `/cats/:id/status` |
+| screening | `/adoptions/preferences`, `/adoptions/recommendations/me` |
+| penilaian hasil screening | `/adoptions/reviews`, `/adoptions/reviews/me`, `/adoptions/reviews/summary`, `/adoptions/reviews/:id`, `/adoptions/reviews/:id/analyze` |
+| pengajuan adopsi | `/adoptions/form-options`, `/adoptions/tickets`, `/adoptions/tickets/:id`, `/adoptions/tickets/:id/cancel` |
+| reservasi | `/reservations`, `/reservations/me`, `/reservations/code/:code`, `/reservations/:id`, `/reservations/:id/cancel` |
+| ulasan kafe | `/feedbacks`, `/feedbacks/summary`, `/feedbacks/:id`, `/feedbacks/:id/analyze`, `/feedbacks/:id/sentiment` |
+| konten | `/menus`, `/promos`, `/articles`, `/articles/content-images`, `/shelters`, `/site-settings`, `/site-settings/logo`, `/site-settings/hero-images` |
+| admin | `/dashboard/summary`, `/rag/knowledge`, `/security/logs`, `/security/summary`, `/health` |
 
-mengikuti tabel pada `Bilik Kucing.sql`. frontend sudah memanggil path ini di mode live, jadi BE cukup menyesuaikan.
+## endpoint yang tidak dipakai
 
-| metode | path | data |
-| --- | --- | --- |
-| GET | `/site-settings` | satu baris `site_settings` |
-| PUT | `/site-settings` | ubah pengaturan, admin |
-| GET | `/cats` | query `q`, `status`, `gender`, `age_category`, `personality`, `sort`, `page`, `per_page` |
-| GET | `/cats/:id` | satu kucing plus `photos` dan `shelter` |
-| POST, PUT, DELETE | `/cats`, `/cats/:id` | admin |
-| GET | `/menus` | semua menu |
-| POST, PUT, DELETE | `/menus`, `/menus/:id` | admin |
-| GET | `/promos?active=1` | promo aktif dan belum kedaluwarsa |
-| POST, PUT, DELETE | `/promos`, `/promos/:id` | admin |
-| GET | `/articles?status=Terbit` | artikel publik |
-| GET | `/articles/:slug` | satu artikel |
-| POST, PUT, DELETE | `/articles`, `/articles/:id` | admin |
-| POST | `/recommendations` | body preferensi, balas `preference_id` dan 3 rekomendasi dengan `match_score` dan `match_reason` |
-| POST | `/adoption-applications` | body form adopsi, butuh login |
-| GET | `/adoption-applications?status=` | admin |
-| GET | `/adoption-applications/mine` | pengajuan milik user |
-| PATCH | `/adoption-applications/:id/status` | body `status`, `admin_notes` |
-| POST | `/feedbacks` | body `customer_name`, `rating`, `comment` |
-| GET | `/feedbacks` | admin |
-| POST | `/chat` | body `message`, `history`, balas `answer` |
+- `/cats/ai-feed`, `/rag/documents`, `/adoptions/training-pairs`: untuk layanan AI, bukan untuk browser.
+- endpoint khusus foto per modul, `/adoptions/preferences/me`, dan `GET /users/me`: datanya sudah tercakup endpoint di atas.
 
-## catatan untuk tim BE
+## pemetaan
 
-- `users.role` di SQL berisi `adopter | admin | owner`, sedangkan validasi register di BE memakai `user | admin`. perlu disamakan.
-- `cats.personality_tags` berupa jsonb array, frontend mengirim dan menerima array string.
-- `cats.status` memakai label Indonesia: `Tersedia`, `Hanya di Kafe`, `Diadopsi`.
-- `adoption_applications.status`: `Baru`, `Ditinjau`, `Diterima`, `Ditolak`, `Dikembalikan`.
-- unggah foto kucing belum ada. frontend sementara memakai `photo_url` berupa path aset atau URL gambar.
+- status kucing `Tidak Tersedia` di BE tampil sebagai `Hanya di Kafe`. tiga lainnya sama: `Tersedia`, `Dalam proses`, `Diadopsi`.
+- satu screening hanya bisa dinilai satu kali. kiriman kedua dibalas 409 `DUPLICATE_MODEL_REVIEW`.
+- `/cats` dibatasi 100 baris per halaman. daftar admin mengambil semua halaman lalu dipotong di klien.

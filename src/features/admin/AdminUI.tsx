@@ -1,7 +1,10 @@
-import type { ReactNode } from 'react';
+import { EyeIcon } from '@phosphor-icons/react';
+import { Children, cloneElement, createContext, isValidElement, use } from 'react';
+import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Dialog } from '@/components/ui/Dialog';
-import { Button } from '@/components/ui/Button';
+import { Button, ButtonLink, IconButton, IconLink } from '@/components/ui/Button';
+import { sizedPhoto } from '@/lib/catPhoto';
 import { cn } from '@/lib/cn';
 
 export function PageHeader({
@@ -111,6 +114,9 @@ export function StatTiles({
 }
 
 /** Tabel digeser di bingkainya sendiri; bingkai bisa difokus untuk pengguna keyboard. */
+/** Judul kolom dibagikan ke tiap sel supaya di HP baris bisa tampil sebagai kartu berlabel. */
+const HeadContext = createContext<ReactNode[]>([]);
+
 export function Table({
   head,
   minWidth = '44rem',
@@ -127,15 +133,23 @@ export function Table({
       role="region"
       aria-label={label}
       tabIndex={0}
-      className="overflow-x-auto rounded-card border border-line bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green"
+      className="rounded-card border border-line bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green sm:overflow-x-auto"
     >
-      <table className="w-full border-collapse text-sm" style={{ minWidth }}>
-        <thead className="bg-bone">
-          <tr>
+      {/* Di bawah 640 px tabel lebar membuat kolom status dan tombol tersembunyi di kanan,
+          jadi tiap baris ditumpuk menjadi kartu dengan label kolom di kiri. */}
+      {/* Peran tabel ditulis eksplisit: Safari membuang semantik tabel saat display diubah. */}
+      <table
+        role="table"
+        className="w-full border-collapse text-sm max-sm:block sm:min-w-(--table-min)"
+        style={{ '--table-min': minWidth } as CSSProperties}
+      >
+        <thead className="bg-bone max-sm:sr-only">
+          <tr role="row">
             {head.map((cell, index) => (
               <th
                 key={index}
                 scope="col"
+                role="columnheader"
                 className="px-4 py-3 text-left text-[13px] font-semibold whitespace-nowrap text-mute first:pl-5 last:pr-5"
               >
                 {cell}
@@ -143,19 +157,74 @@ export function Table({
             ))}
           </tr>
         </thead>
-        <tbody>{children}</tbody>
+        <tbody role="rowgroup" className="max-sm:block">
+          <HeadContext value={head}>{children}</HeadContext>
+        </tbody>
       </table>
     </div>
   );
 }
 
 export function Tr({ selected, children }: { selected?: boolean; children: ReactNode }) {
-  return <tr className={cn('border-t border-line', selected && 'bg-track')}>{children}</tr>;
+  const head = use(HeadContext);
+  const cells = Children.toArray(children).map((child, index) =>
+    isValidElement(child)
+      ? cloneElement(child as ReactElement<{ label?: ReactNode; first?: boolean }>, {
+          label: head[index],
+          first: index === 0,
+        })
+      : child,
+  );
+  return (
+    <tr
+      role="row"
+      className={cn(
+        'border-t border-line max-sm:block max-sm:px-4 max-sm:py-3 max-sm:first:border-t-0',
+        selected && 'bg-track',
+      )}
+    >
+      {cells}
+    </tr>
+  );
 }
 
-export function Td({ children, className }: { children: ReactNode; className?: string }) {
+export function Td({
+  children,
+  className,
+  label,
+  first,
+}: {
+  children: ReactNode;
+  className?: string;
+  /** Diisi Tr dari judul kolom. */
+  label?: ReactNode;
+  first?: boolean;
+}) {
+  // Sel pertama jadi judul kartu, sel tanpa judul kolom (tombol aksi) rata kanan.
+  const showLabel = !first && Boolean(label);
   return (
-    <td className={cn('px-4 py-3 align-middle first:pl-5 last:pr-5', className)}>{children}</td>
+    <td
+      role="cell"
+      className={cn(
+        'px-4 py-3 align-middle first:pl-5 last:pr-5 max-sm:px-0 max-sm:first:pl-0 max-sm:last:pr-0',
+        first
+          ? 'max-sm:block max-sm:pt-0 max-sm:pb-2'
+          : cn(
+              'max-sm:flex max-sm:items-center max-sm:gap-4',
+              label
+                ? 'max-sm:justify-between max-sm:py-1.5'
+                : 'max-sm:justify-end max-sm:pt-2 max-sm:pb-0',
+            ),
+        className,
+      )}
+    >
+      {showLabel ? (
+        <span className="shrink-0 text-[13px] text-mute sm:hidden" aria-hidden>
+          {label}
+        </span>
+      ) : null}
+      {showLabel ? <div className="min-w-0 text-right sm:text-left">{children}</div> : children}
+    </td>
   );
 }
 
@@ -195,5 +264,81 @@ export function ConfirmDelete({
         </>
       }
     />
+  );
+}
+
+/** Membuka halaman publiknya di tab baru supaya posisi di panel tidak hilang. */
+export function ViewLink({ to, name }: { to: string; name: string }) {
+  return (
+    <IconLink to={to} newTab label={`Lihat ${name} di situs`}>
+      <EyeIcon size={18} />
+    </IconLink>
+  );
+}
+
+export function ViewButton({ name, onClick }: { name: string; onClick: () => void }) {
+  return (
+    <IconButton label={`Lihat ${name}`} onClick={onClick}>
+      <EyeIcon size={18} />
+    </IconButton>
+  );
+}
+
+/** Isi lengkap satu baris tanpa masuk ke mode ubah. */
+export function DetailDialog({
+  title,
+  image,
+  rows = [],
+  publicPath,
+  onClose,
+  children,
+}: {
+  title: string;
+  image?: string | null;
+  rows?: [label: string, value: ReactNode][];
+  /** Halaman situs tempat data ini tampil. Kosongkan kalau belum tampil di publik. */
+  publicPath?: string;
+  onClose: () => void;
+  children?: ReactNode;
+}) {
+  return (
+    <Dialog
+      open
+      size="md"
+      onClose={onClose}
+      title={title}
+      footer={
+        <>
+          {publicPath ? (
+            <ButtonLink to={publicPath} target="_blank" variant="secondary">
+              Buka di situs
+            </ButtonLink>
+          ) : null}
+          <Button onClick={onClose}>Tutup</Button>
+        </>
+      }
+    >
+      {image ? (
+        <img
+          src={sizedPhoto(image, 900)}
+          alt=""
+          className="mb-5 max-h-80 w-full rounded-photo bg-track object-cover"
+        />
+      ) : null}
+      {rows.length > 0 ? (
+        <dl className="text-[15px]">
+          {rows.map(([label, value]) => (
+            <div
+              key={label}
+              className="grid gap-x-4 gap-y-0.5 border-t border-line py-3 first:border-0 first:pt-0 sm:grid-cols-[9rem_1fr]"
+            >
+              <dt className="text-mute">{label}</dt>
+              <dd className="font-medium break-words whitespace-pre-line">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      {children}
+    </Dialog>
   );
 }
