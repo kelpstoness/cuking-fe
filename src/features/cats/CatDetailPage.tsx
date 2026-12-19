@@ -115,8 +115,8 @@ export function CatDetailPage() {
   }[data.status];
   const rest = others.data?.items.filter((item) => item.id !== data.id).slice(0, 3) ?? [];
 
-  type Fact = { label: string; value: string; Icon: Icon; done?: boolean };
-  const facts = [
+  type Fact = { label: string; value: string; Icon: Icon; done?: boolean; to?: string };
+  const rawFacts: (Fact | null)[] = [
     data.is_vaccinated != null
       ? {
           label: 'Vaksin',
@@ -137,8 +137,10 @@ export function CatDetailPage() {
       label: 'Asal',
       value: data.shelter?.name ?? data.shelter_name ?? 'Bilik Kucing',
       Icon: HouseLineIcon,
+      to: data.shelter_id ? `/tentang#shelter-${data.shelter_id}` : undefined,
     },
-  ].filter((fact): fact is Fact => fact !== null);
+  ];
+  const facts = rawFacts.filter((fact): fact is Fact => fact !== null);
 
   return (
     <div className="wrap pt-6 pb-20 sm:pt-8 lg:pb-28">
@@ -200,7 +202,18 @@ export function CatDetailPage() {
                   </span>
                   {fact.label}
                 </dt>
-                <dd className="mt-0.5 font-semibold">{fact.value}</dd>
+                <dd className="mt-0.5 font-semibold">
+                  {fact.to ? (
+                    <Link
+                      to={fact.to}
+                      className="text-green underline underline-offset-4 hover:decoration-2"
+                    >
+                      {fact.value}
+                    </Link>
+                  ) : (
+                    fact.value
+                  )}
+                </dd>
               </div>
             ))}
           </dl>

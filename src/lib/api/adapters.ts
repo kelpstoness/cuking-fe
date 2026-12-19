@@ -18,6 +18,7 @@ import type {
   RiskReason,
   ScreeningSummary,
   Shelter,
+  ShelterDonationAccount,
   SiteSettings,
   User,
   ScreeningReview,
@@ -244,6 +245,31 @@ export function articleFromBe(row: Be): Article {
 export const articleStatusToBe = (status: Article['status']) =>
   status === 'Draf' ? 'Draft' : 'Published';
 
+function donationAccountsFromBe(value: unknown): ShelterDonationAccount[] {
+  let raw = value;
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return [];
+    try {
+      raw = JSON.parse(trimmed);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(raw)) return [];
+  const accounts: ShelterDonationAccount[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object') continue;
+    const item = entry as Be;
+    const bank_name = str(item.bank_name).trim();
+    const account_number = str(item.account_number).trim();
+    const account_name = str(item.account_name).trim();
+    if (!bank_name || !account_number || !account_name) continue;
+    accounts.push({ bank_name, account_number, account_name });
+  }
+  return accounts;
+}
+
 export function shelterFromBe(row: Be): Shelter {
   return {
     id: str(row.id),
@@ -251,6 +277,9 @@ export function shelterFromBe(row: Be): Shelter {
     story: str(row.story),
     photo_url: strOrNull(row.photo_url) ?? firstImage(row),
     contact_info: strOrNull(row.contact_info),
+    address: strOrNull(row.address),
+    google_maps_url: strOrNull(row.google_maps_url),
+    donation_accounts: donationAccountsFromBe(row.donation_accounts),
     is_active: row.is_active !== false,
   };
 }

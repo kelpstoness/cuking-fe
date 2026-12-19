@@ -3,7 +3,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { sizedPhoto } from '@/lib/catPhoto';
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { HouseLineIcon, PencilSimpleIcon, TrashIcon } from '@phosphor-icons/react';
+import { HouseLineIcon, PencilSimpleIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react';
 import { api } from '@/lib/api';
 import { ApiError } from '@/types/api';
 import {
@@ -20,7 +20,7 @@ import { Checkbox, FormError, Input, SearchField, Switch, Textarea } from '@/com
 import { FilterChips } from '@/components/ui/FilterChips';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { useToast } from '@/components/ui/Toast';
-import type { Shelter, ShelterDraft } from '@/types/domain';
+import type { Shelter, ShelterDonationAccount, ShelterDraft } from '@/types/domain';
 
 type Filter = 'semua' | 'aktif' | 'nonaktif';
 
@@ -28,24 +28,64 @@ const empty: ShelterDraft = {
   name: '',
   story: '',
   contact_info: '',
+  address: '',
+  google_maps_url: '',
+  donation_accounts: [],
   photo_url: '',
   is_active: true,
 };
 
+const emptyAccount: ShelterDonationAccount = {
+  bank_name: '',
+  account_number: '',
+  account_name: '',
+};
+
+function isValidHttpUrl(value: string) {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 function ShelterForm({ shelter, onClose }: { shelter: Shelter | null; onClose: () => void }) {
   const queryClient = useQueryClient();
   const toast = useToast();
-  const [draft, setDraft] = useState<ShelterDraft>(shelter ?? empty);
+  const [draft, setDraft] = useState<ShelterDraft>(
+    shelter
+      ? {
+          ...shelter,
+          donation_accounts: structuredClone(shelter.donation_accounts ?? []),
+        }
+      : empty,
+  );
   const [error, setError] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const set = (patch: Partial<ShelterDraft>) => setDraft((prev) => ({ ...prev, ...patch }));
+  const setAccount = (index: number, patch: Partial<ShelterDonationAccount>) =>
+    setDraft((prev) => ({
+      ...prev,
+      donation_accounts: prev.donation_accounts.map((row, idx) =>
+        idx === index ? { ...row, ...patch } : row,
+      ),
+    }));
 
   const save = useMutation({
     mutationFn: () => {
+      const accounts = draft.donation_accounts.map((acc) => ({
+        bank_name: acc.bank_name.trim(),
+        account_number: acc.account_number.trim(),
+        account_name: acc.account_name.trim(),
+      }));
       const body: ShelterDraft = {
         name: draft.name.trim(),
         story: draft.story.trim(),
-        contact_info: draft.contact_info || null,
+        contact_info: draft.contact_info?.trim() || null,
+        address: draft.address?.trim() || null,
+        google_maps_url: draft.google_maps_url?.trim() || null,
+        donation_accounts: accounts,
         photo_url: draft.photo_url || null,
         is_active: draft.is_active,
       };
@@ -75,6 +115,22 @@ function ShelterForm({ shelter, onClose }: { shelter: Shelter | null; onClose: (
           event.preventDefault();
           if (draft.name.trim().length < 2) return setError('Nama minimal 2 karakter.');
           if (draft.story.trim().length < 10) return setError('Cerita minimal 10 karakter.');
+          const mapsUrl = draft.google_maps_url?.trim() ?? '';
+          if (mapsUrl && !isValidHttpUrl(mapsUrl)) {
+            return setError('Tautan Google Maps harus diawali http:// atau https://.');
+          }
+          for (let i = 0; i < draft.donation_accounts.length; i += 1) {
+            const acc = draft.donation_accounts[i];
+            if (acc.bank_name.trim().length < 2) {
+              return setError(`Rekening #${i + 1}: nama bank atau e-wallet minimal 2 karakter.`);
+            }
+            if (acc.account_number.trim().length < 4) {
+              return setError(`Rekening #${i + 1}: nomor rekening minimal 4 karakter.`);
+            }
+            if (acc.account_name.trim().length < 2) {
+              return setError(`Rekening #${i + 1}: nama pemilik rekening minimal 2 karakter.`);
+            }
+          }
           setError(null);
           save.mutate();
         }}
@@ -99,6 +155,86 @@ function ShelterForm({ shelter, onClose }: { shelter: Shelter | null; onClose: (
           value={draft.contact_info ?? ''}
           onChange={(event) => set({ contact_info: event.target.value })}
         />
+        <Textarea
+          label="Alamat"
+          maxLength={500}
+          value={draft.address ?? ''}
+          onChange={(event) => set({ address: event.target.value })}
+        />
+        <Input
+          label="Tautan Google Maps"
+          type="url"
+          maxLength={500}
+          placeholder="https://maps.google.com/..."
+          value={draft.google_maps_url ?? ''}
+          onChange={(event) => set({ google_maps_url: event.target.value })}
+        />
+
+        <fieldset className="grid gap-3 rounded-control border border-line bg-cream/60 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <legend className="text-sm font-semibold text-ink">Rekening donasi</legend>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={draft.donation_accounts.length >= 10}
+              onClick={() =>
+                set({ donation_accounts: [...draft.donation_accounts, { ...emptyAccount }] })
+              }
+            >
+              <PlusIcon size={15} weight="bold" aria-hidden />
+              Tambah rekening
+            </Button>
+          </div>
+          {draft.donation_accounts.length === 0 ? (
+            <p className="text-xs text-mute">
+              Opsional. Maksimal 10 rekening bank atau e-wallet untuk donasi langsung.
+            </p>
+          ) : (
+            <ul className="grid gap-3">
+              {draft.donation_accounts.map((acc, index) => (
+                <li
+                  key={index}
+                  className="grid gap-3 rounded-control border border-line bg-white p-3 sm:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end"
+                >
+                  <Input
+                    label="Bank / E-wallet"
+                    maxLength={50}
+                    placeholder="BCA, GoPay"
+                    value={acc.bank_name}
+                    onChange={(event) => setAccount(index, { bank_name: event.target.value })}
+                  />
+                  <Input
+                    label="Nomor rekening"
+                    maxLength={50}
+                    value={acc.account_number}
+                    onChange={(event) => setAccount(index, { account_number: event.target.value })}
+                  />
+                  <Input
+                    label="Atas nama"
+                    maxLength={100}
+                    value={acc.account_name}
+                    onChange={(event) => setAccount(index, { account_name: event.target.value })}
+                  />
+                  <IconButton
+                    danger
+                    label={`Hapus rekening ${index + 1}`}
+                    onClick={() =>
+                      set({
+                        donation_accounts: draft.donation_accounts.filter(
+                          (_, idx) => idx !== index,
+                        ),
+                      })
+                    }
+                  >
+                    <TrashIcon size={18} />
+                  </IconButton>
+                </li>
+              ))}
+            </ul>
+          )}
+        </fieldset>
+
         <ImageField
           label="Foto shelter"
           url={draft.photo_url ?? ''}
@@ -279,7 +415,15 @@ export function AdminSheltersPage() {
               {row.contact_info ? (
                 <p className="mt-1 text-[13px] break-words text-mute">{row.contact_info}</p>
               ) : null}
+              {row.address ? (
+                <p className="mt-1 line-clamp-1 text-[13px] text-mute">{row.address}</p>
+              ) : null}
               <p className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-body">{row.story}</p>
+              {(row.donation_accounts?.length ?? 0) > 0 ? (
+                <p className="mt-3 text-xs font-semibold text-green tabular-nums">
+                  {row.donation_accounts.length} rekening donasi
+                </p>
+              ) : null}
             </div>
             <div className="flex items-center gap-2 border-t border-line px-5 py-3">
               <p className="flex-1 text-sm font-semibold">
@@ -312,9 +456,19 @@ export function AdminSheltersPage() {
           rows={[
             ['Status', viewing.is_active ? 'Aktif' : 'Nonaktif'],
             ['Kontak', viewing.contact_info || '-'],
+            ['Alamat', viewing.address || '-'],
+            ['Google Maps', viewing.google_maps_url || '-'],
+            [
+              'Rekening donasi',
+              (viewing.donation_accounts?.length ?? 0) > 0
+                ? (viewing.donation_accounts ?? [])
+                    .map((acc) => `${acc.bank_name} ${acc.account_number} a.n. ${acc.account_name}`)
+                    .join('\n')
+                : '-',
+            ],
             ['Cerita', viewing.story],
           ]}
-          publicPath={viewing.is_active ? '/tentang' : undefined}
+          publicPath={viewing.is_active ? `/tentang#shelter-${viewing.id}` : undefined}
           onClose={() => setViewing(null)}
         />
       ) : null}

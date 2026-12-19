@@ -42,12 +42,21 @@ export type UserDraft = Pick<User, 'full_name' | 'email' | 'role'> & {
   password?: string;
 };
 
+export interface ShelterDonationAccount {
+  bank_name: string;
+  account_number: string;
+  account_name: string;
+}
+
 export interface Shelter {
   id: string;
   name: string;
   story: string;
   photo_url: string | null;
   contact_info: string | null;
+  address: string | null;
+  google_maps_url: string | null;
+  donation_accounts: ShelterDonationAccount[];
   is_active: boolean;
 }
 

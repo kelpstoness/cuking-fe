@@ -688,7 +688,13 @@ export const liveApi = {
       const payload = await request<Be>('/shelters', {
         method: 'POST',
         body: withFiles(
-          { ...body, photo_url: file ? undefined : absoluteUrl(body.photo_url) },
+          {
+            ...body,
+            address: body.address ?? '',
+            google_maps_url: body.google_maps_url ?? '',
+            donation_accounts: body.donation_accounts ?? [],
+            photo_url: file ? undefined : absoluteUrl(body.photo_url),
+          },
           'photos',
           [file],
         ),
@@ -701,6 +707,10 @@ export const liveApi = {
         body: withFiles(
           {
             ...body,
+            address: body.address === undefined ? undefined : (body.address ?? ''),
+            google_maps_url:
+              body.google_maps_url === undefined ? undefined : (body.google_maps_url ?? ''),
+            donation_accounts: body.donation_accounts,
             // String kosong menghapus foto di cuking-be. Tanpa kunci, foto lama tetap.
             photo_url:
               file || body.photo_url === undefined
