@@ -62,6 +62,7 @@ export function CatGallery({ cats, loading = false }: { cats: Cat[]; loading?: b
     : buildLiveTiles(cats);
 
   const showSkeleton = !isMockMode && loading && tiles.length === 0;
+  if (!isMockMode && !loading && tiles.length === 0) return null;
   const columns = ratios.map((ratio, column) => ({
     ratio,
     items: showSkeleton
