@@ -1,3 +1,5 @@
+import axios from 'axios';
+import type { AxiosRequestConfig, AxiosResponse } from 'axios';
 import { ApiError } from '@/types/api';
 import type { ApiEnvelope } from '@/types/api';
 
@@ -14,6 +16,38 @@ export const tokenStore = {
   clear: () => localStorage.removeItem(TOKEN_KEY),
 };
 
+/**
+ * Semua panggilan jaringan lewat satu instance Axios. Status error diperiksa sendiri
+ * (validateStatus selalu true) dan isi balasan dibaca sebagai teks, supaya amplop
+ * backend, kode error, dan request_id tetap terbaca walau balasannya halaman HTML proxy.
+ */
+const client = axios.create({
+  withCredentials: true,
+  validateStatus: () => true,
+  responseType: 'text',
+  transformResponse: [(data: unknown) => data],
+});
+
+type RawResponse = AxiosResponse<string>;
+
+const isOk = (response: { status: number }) => response.status >= 200 && response.status < 300;
+
+function headerOf(response: RawResponse, name: string): string | null {
+  const value: unknown = response.headers[name.toLowerCase()];
+  return typeof value === 'string' && value ? value : null;
+}
+
+function parseJson<T>(text: string | null | undefined): T | null {
+  if (!text) return null;
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    // Balasan non-JSON (misalnya halaman error HTML dari proxy) tidak boleh
+    // membuat aplikasi melempar SyntaxError yang tidak terbaca pengguna.
+    return null;
+  }
+}
+
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
@@ -26,13 +60,11 @@ let refreshInFlight: Promise<string | null> | null = null;
 
 async function callRefresh(): Promise<string | null> {
   try {
-    const response = await fetch(`${BASE_URL}/auth/refresh`, {
-      method: 'POST',
-      credentials: 'include',
+    const response = await client.post<string>(`${BASE_URL}/auth/refresh`, undefined, {
       headers: { 'Content-Type': 'application/json' },
     });
-    if (!response.ok) return null;
-    const payload = (await response.json()) as ApiEnvelope<{ token?: string }>;
+    if (!isOk(response)) return null;
+    const payload = parseJson<ApiEnvelope<{ token?: string }>>(response.data);
     const token = payload?.data?.token;
     if (typeof token === 'string' && token) {
       tokenStore.set(token);
@@ -71,8 +103,8 @@ function expireSession() {
   window.dispatchEvent(new Event('cuking:unauthorized'));
 }
 
-async function send(url: string, init: RequestInit): Promise<Response> {
-  return fetch(url, init);
+function send(url: string, config: AxiosRequestConfig): Promise<RawResponse> {
+  return client.request<string>({ url, ...config });
 }
 
 interface ErrorBody {
@@ -82,11 +114,11 @@ interface ErrorBody {
   request_id?: unknown;
 }
 
-function toApiError(response: Response, payload: unknown): ApiError {
+function toApiError(response: RawResponse, payload: unknown): ApiError {
   const body = (payload ?? {}) as ErrorBody;
   const requestId =
     (typeof body.request_id === 'string' && body.request_id) ||
-    response.headers.get('X-Request-Id') ||
+    headerOf(response, 'X-Request-Id') ||
     null;
   return new ApiError(
     body.message ?? `Permintaan gagal (${response.status}).`,
@@ -112,48 +144,37 @@ export async function request<T>(
     });
   }
 
-  const buildInit = (token: string | null): RequestInit => ({
+  const buildConfig = (token: string | null): AxiosRequestConfig => ({
     method,
     signal,
-    credentials: 'include',
     headers: {
       // Browser yang mengisi boundary untuk FormData, jadi jangan ditimpa.
       ...(isForm ? {} : { 'Content-Type': 'application/json' }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-    body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
+    data: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
   });
 
   let token = tokenStore.get();
-  let response = await send(url.toString(), buildInit(token));
+  let response = await send(url.toString(), buildConfig(token));
 
   const canRefresh = path !== '/auth/refresh' && path !== '/auth/login' && path !== '/auth/google';
   if (response.status === 401 && token && canRefresh) {
     const fresh = await refreshAccessToken(token);
     if (fresh) {
       token = fresh;
-      response = await send(url.toString(), buildInit(token));
+      response = await send(url.toString(), buildConfig(token));
     }
   }
 
-  const text = await response.text();
-  let payload: ApiEnvelope<T> | null = null;
-  if (text) {
-    try {
-      payload = JSON.parse(text) as ApiEnvelope<T>;
-    } catch {
-      // Balasan non-JSON (misalnya halaman error HTML dari proxy) tidak boleh
-      // membuat aplikasi melempar SyntaxError yang tidak terbaca pengguna.
-      payload = null;
-    }
-  }
+  const payload = parseJson<ApiEnvelope<T>>(response.data);
 
   if (response.status === 401 && token && path !== '/auth/login' && path !== '/auth/refresh') {
     // Refresh ikut ditolak: sesi memang sudah berakhir.
     expireSession();
   }
 
-  if (!response.ok) throw toApiError(response, payload);
+  if (!isOk(response)) throw toApiError(response, payload);
 
   // DELETE dan logout boleh membalas 204 tanpa isi. Itu tetap berhasil.
   if (!payload) {
@@ -188,37 +209,35 @@ function chatErrorCode(status: number, code: string | null): string {
  * CHATBOT_* supaya tidak memicu logout.
  */
 export async function postChat(body: unknown): Promise<unknown> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), CHAT_TIMEOUT_MS);
-  let response: Response;
+  let response: RawResponse;
   try {
-    response = await fetch(new URL(CHAT_URL, window.location.origin).toString(), {
-      method: 'POST',
-      credentials: 'omit',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    });
+    response = await client.post<string>(
+      new URL(CHAT_URL, window.location.origin).toString(),
+      JSON.stringify(body),
+      {
+        // XHR selalu mengirim cookie ke origin yang sama. Adapter fetch dengan
+        // credentials 'omit' menjamin cookie login tidak ikut ke layanan chat.
+        adapter: 'fetch',
+        fetchOptions: { credentials: 'omit' },
+        withCredentials: false,
+        timeout: CHAT_TIMEOUT_MS,
+        headers: { 'Content-Type': 'application/json' },
+      },
+    );
   } catch (error) {
-    const timedOut = error instanceof DOMException && error.name === 'AbortError';
+    const timedOut =
+      axios.isAxiosError(error) && (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT');
     throw new ApiError(
       timedOut ? 'Jawaban terlalu lama.' : 'Chatbot tidak bisa dihubungi.',
       timedOut ? 504 : 503,
       null,
       timedOut ? 'CHATBOT_TIMEOUT' : 'CHATBOT_UNAVAILABLE',
     );
-  } finally {
-    clearTimeout(timer);
   }
 
-  const text = await response.text();
-  let payload: Record<string, unknown> | null = null;
-  try {
-    const parsed: unknown = text ? JSON.parse(text) : null;
-    if (parsed && typeof parsed === 'object') payload = parsed as Record<string, unknown>;
-  } catch {
-    // Halaman error HTML dari nginx atau Caddy.
-  }
+  // Halaman error HTML dari nginx atau Caddy menghasilkan null.
+  const parsed = parseJson<unknown>(response.data);
+  const payload = parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null;
 
   const nested = payload?.error as { code?: unknown; message?: unknown } | undefined;
   const rawCode =
@@ -226,12 +245,12 @@ export async function postChat(body: unknown): Promise<unknown> {
     (typeof nested?.code === 'string' && nested.code) ||
     null;
 
-  if (!response.ok || payload?.success === false) {
+  if (!isOk(response) || payload?.success === false) {
     const requestId =
       (typeof payload?.request_id === 'string' && payload.request_id) ||
-      response.headers.get('X-Request-Id') ||
+      headerOf(response, 'X-Request-Id') ||
       null;
-    const status = response.ok ? 500 : response.status;
+    const status = isOk(response) ? 500 : response.status;
     throw new ApiError(
       `Chat gagal (${status}).`,
       status,
@@ -249,12 +268,12 @@ export async function postChat(body: unknown): Promise<unknown> {
 
 export async function download(path: string): Promise<Blob> {
   const token = tokenStore.get();
-  const response = await fetch(`${BASE_URL}${path}`, {
-    credentials: 'include',
+  const response = await client.get<Blob>(`${BASE_URL}${path}`, {
+    responseType: 'blob',
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
-  if (!response.ok) {
+  if (!isOk(response)) {
     throw new ApiError(`Unduhan gagal (${response.status}).`, response.status);
   }
-  return response.blob();
+  return response.data;
 }
