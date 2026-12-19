@@ -236,7 +236,11 @@ export function AdoptionPage() {
             <ButtonLink to={`/masuk?lanjut=/adopsi/${catId ?? ''}/ajukan`} size="lg">
               Masuk
             </ButtonLink>
-            <ButtonLink to={`/daftar?lanjut=/adopsi/${catId ?? ''}/ajukan`} variant="secondary" size="lg">
+            <ButtonLink
+              to={`/daftar?lanjut=/adopsi/${catId ?? ''}/ajukan`}
+              variant="secondary"
+              size="lg"
+            >
               Buat akun
             </ButtonLink>
           </div>
