@@ -260,7 +260,7 @@ export function HomePage() {
           </FeatureCard>
 
           <FeatureCard
-            title="Adopsi lewat obrolan"
+            title="Temukan Kucing yang Cocok denganmu"
             text="Kirim pengajuan dari profil kucing. Pengelola membacanya dulu, lalu menghubungimu lewat WhatsApp."
           >
             <Link to="/tentang#alur" className={cardLink}>
