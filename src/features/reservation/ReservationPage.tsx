@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
   ArmchairIcon,
+  CaretDownIcon,
   CaretLeftIcon,
   CaretRightIcon,
   CatIcon,
@@ -443,29 +444,48 @@ export function ReservationPage() {
                   <p className="font-semibold text-ink">
                     HTM Catroom Area{htm.priceLabel ? `: ${htm.priceLabel}` : ''}
                   </p>
-                  <ul className="mt-1.5 space-y-1.5">
-                    {htm.promos.map((promo, index) => {
-                      const extra = [
-                        promo.includes.length > 0 ? promo.includes.join(' + ') : null,
-                        promo.savingsLabel,
-                        promo.note,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ');
-                      return (
-                        <li key={`${promo.title}-${index}`} className="tabular-nums">
-                          <span className="font-medium text-ink">{promo.title}</span>
-                          {promo.priceLabel ? `: ${promo.priceLabel}` : ''}
-                          {promo.normalPriceLabel ? (
-                            <span className="ml-1.5 text-xs text-mute line-through">
-                              {promo.normalPriceLabel}
-                            </span>
-                          ) : null}
-                          {extra ? <span className="block text-xs text-mute">{extra}</span> : null}
-                        </li>
-                      );
-                    })}
-                  </ul>
+                  <details open={htm.promos.length <= 2} className="group mt-1">
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-green [&::-webkit-details-marker]:hidden sm:min-h-9">
+                      Tersedia {htm.promos.length} paket hemat
+                      <CaretDownIcon
+                        size={16}
+                        weight="bold"
+                        aria-hidden
+                        className="shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                      />
+                    </summary>
+                    <ul className="mt-1.5 space-y-1.5">
+                      {htm.promos.map((promo, index) => {
+                        const extra = [
+                          promo.includes.length > 0 ? promo.includes.join(' + ') : null,
+                          promo.savingsLabel,
+                          promo.note,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ');
+                        return (
+                          <li key={`${promo.title}-${index}`} className="tabular-nums">
+                            <span className="font-medium text-ink">{promo.title}</span>
+                            {promo.priceLabel ? `: ${promo.priceLabel}` : ''}
+                            {promo.normalPriceLabel ? (
+                              <span className="ml-1.5 text-xs text-mute line-through">
+                                {promo.normalPriceLabel}
+                              </span>
+                            ) : null}
+                            {extra ? (
+                              <span className="block text-xs text-mute">{extra}</span>
+                            ) : null}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    <Link
+                      to="/menu#htm"
+                      className="mt-2 inline-flex min-h-11 items-center font-semibold text-green underline underline-offset-4 hover:decoration-2 sm:min-h-8"
+                    >
+                      Lihat detail paket di Menu
+                    </Link>
+                  </details>
                   <p className="mt-1.5 text-mute">
                     {htm.note ? `${htm.note} ` : ''}Dibayar langsung di kasir.
                   </p>

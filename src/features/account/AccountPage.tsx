@@ -161,7 +161,7 @@ function Applications() {
               <CatThumb name={item.cat_name} />
               <div className="min-w-0 flex-1 basis-60">
                 <Link
-                  to={`/kucing/${item.cat_id}`}
+                  to={`/adopsi/${item.cat_id}`}
                   className="font-display text-2xl font-extrabold underline-offset-4 hover:underline"
                 >
                   {item.cat_name}

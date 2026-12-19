@@ -26,6 +26,7 @@ import { ButtonAnchor, ButtonLink } from '@/components/ui/Button';
 import { usePageMeta } from '@/lib/usePageMeta';
 import pageMeta from '@/seo/pages.json';
 import { catPhotoThumb, fadeIn, onPhotoError, primaryPhoto, sizedPhoto } from '@/lib/catPhoto';
+import { parseCatAreaHtm } from '@/lib/catAreaHtm';
 import { mapsLink, rupiah, waLink } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { catPath } from '@/lib/catPath';
@@ -103,6 +104,7 @@ export function HomePage() {
       ? 'Kopi, teh, makanan, sampai waffle. Harganya sama dengan papan menu di kafe.'
       : null);
   const showVisitPhoto = isMockMode || Boolean(settings?.hero_image_url);
+  const htm = parseCatAreaHtm(settings);
 
   return (
     <>
@@ -425,6 +427,25 @@ export function HomePage() {
                 {settings?.instagram_handle ? `, ${settings.instagram_handle}` : ''}
               </dd>
             </div>
+            {htm ? (
+              <div className="border-t border-line pt-3 sm:col-span-2">
+                <dt className="font-semibold">HTM Catroom Area</dt>
+                <dd className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 leading-relaxed text-body">
+                  {htm.priceLabel ? (
+                    <span className="font-semibold text-ink tabular-nums">{htm.priceLabel}</span>
+                  ) : null}
+                  {htm.promos.length > 0 ? (
+                    <Link
+                      to="/menu#htm"
+                      className="inline-flex min-h-11 items-center gap-1 font-semibold text-green underline underline-offset-4 hover:decoration-2 sm:min-h-8"
+                    >
+                      Tersedia {htm.promos.length} paket hemat
+                    </Link>
+                  ) : null}
+                  {htm.note && htm.promos.length === 0 ? <span>{htm.note}</span> : null}
+                </dd>
+              </div>
+            ) : null}
           </dl>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
             {isAdmin ? null : <ButtonLink to="/reservasi">Reservasi meja</ButtonLink>}
