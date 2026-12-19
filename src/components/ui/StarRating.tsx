@@ -54,9 +54,7 @@ export function StarRating({
         {labels ? (
           <p className="text-[15px] text-body" aria-live="polite">
             {value > 0 ? (
-              <span className="font-semibold text-ink">
-                {labels[value - 1]}
-              </span>
+              <span className="font-semibold text-ink">{labels[value - 1]}</span>
             ) : (
               `1 ${labels[0].toLowerCase()}, 5 ${labels[4].toLowerCase()}`
             )}

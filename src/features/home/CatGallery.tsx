@@ -90,10 +90,7 @@ export function CatGallery({ cats, loading = false }: { cats: Cat[]; loading?: b
                   <div
                     key={item.key}
                     aria-hidden
-                    className={cn(
-                      'shimmer min-h-0 basis-0 rounded-photo',
-                      column.ratio[row],
-                    )}
+                    className={cn('shimmer min-h-0 basis-0 rounded-photo', column.ratio[row])}
                   />
                 );
               })

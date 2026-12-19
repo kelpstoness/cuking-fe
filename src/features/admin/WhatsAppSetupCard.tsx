@@ -39,8 +39,7 @@ export function WhatsAppSetupCard({ defaultNumber }: { defaultNumber?: string })
     queryKey: ['whatsapp', 'status'],
     queryFn: () => api.whatsapp.status(),
     retry: false,
-    refetchInterval: (query) =>
-      query.state.data && !query.state.data.ready ? 4000 : false,
+    refetchInterval: (query) => (query.state.data && !query.state.data.ready ? 4000 : false),
   });
 
   const reset = useMutation({

@@ -40,7 +40,8 @@ interface PromoFieldError {
 const MAX_HTM_PRICE = 10_000_000;
 const MAX_HTM_PROMOS = 20;
 const MAX_PROMO_ITEMS = 20;
-const makeId = (prefix: string) => `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+const makeId = (prefix: string) =>
+  `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
 export function AdminSettingsPage() {
   const settings = useSiteSettings();
@@ -72,8 +73,7 @@ export function AdminSettingsPage() {
           id: `htm-promo-${index}-${item.title}`,
           title: item.title,
           htm_quantity: String(item.htm_quantity || 1),
-          price:
-            item.price !== null && item.price !== undefined ? item.price : null,
+          price: item.price !== null && item.price !== undefined ? item.price : null,
           note: item.note ?? '',
           items: (item.items ?? []).map((entry, itemIndex) => ({
             id: `htm-item-${index}-${itemIndex}-${entry.menu_id}`,
@@ -368,7 +368,9 @@ export function AdminSettingsPage() {
                     : 0;
                   const itemsTotal = item.items.reduce((sum, entry) => {
                     const unit = menuPriceMap.get(entry.menu_id) ?? 0;
-                    const q = /^\d+$/.test(entry.quantity.trim()) ? Number(entry.quantity.trim()) : 0;
+                    const q = /^\d+$/.test(entry.quantity.trim())
+                      ? Number(entry.quantity.trim())
+                      : 0;
                     return sum + unit * q;
                   }, 0);
                   const normalTotal =
@@ -379,7 +381,9 @@ export function AdminSettingsPage() {
                     normalTotal !== null && item.price !== null && normalTotal > item.price
                       ? normalTotal - item.price
                       : 0;
-                  const usedMenuIds = new Set(item.items.map((entry) => entry.menu_id).filter(Boolean));
+                  const usedMenuIds = new Set(
+                    item.items.map((entry) => entry.menu_id).filter(Boolean),
+                  );
 
                   return (
                     <li
@@ -526,7 +530,8 @@ export function AdminSettingsPage() {
                         ) : null}
                         {normalTotal !== null ? (
                           <p className="text-sm text-body tabular-nums">
-                            Total normal: <span className="font-semibold text-ink">{rupiah(normalTotal)}</span>
+                            Total normal:{' '}
+                            <span className="font-semibold text-ink">{rupiah(normalTotal)}</span>
                             {savings > 0 ? (
                               <span className="font-semibold text-green">
                                 {' '}
