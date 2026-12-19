@@ -88,7 +88,7 @@ export function ButtonAnchor({
 
 const iconButtonClass = (danger?: boolean) =>
   cn(
-    'grid size-11 shrink-0 place-items-center rounded-lg border border-line bg-white transition-colors hover:bg-track sm:size-9',
+    'grid size-11 shrink-0 place-items-center rounded-lg border border-field bg-white transition-colors hover:bg-track sm:size-9',
     danger ? 'text-brick' : 'text-body',
   );
 

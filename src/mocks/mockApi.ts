@@ -20,6 +20,8 @@ import type {
   Feedback,
   Knowledge,
   KnowledgeDraft,
+  Faq,
+  FaqDraft,
   LatestScreening,
   MenuDraft,
   PromoDraft,
@@ -59,6 +61,7 @@ import {
   settingsSeed,
   sheltersSeed,
   userSeed,
+  faqSeed,
 } from '@/mocks/seed';
 import { hariTanggal, jamSingkat, waLink } from '@/lib/format';
 
@@ -74,6 +77,7 @@ interface MockState {
   shelters: Shelter[];
   reservations: Reservation[];
   knowledge: Knowledge[];
+  faqs: Faq[];
   /** password kosong berarti akun Google yang belum membuat kata sandi. */
   users: (User & { password: string })[];
   session: string | null;
@@ -99,6 +103,7 @@ const freshState = (): MockState => ({
   shelters: structuredClone(sheltersSeed),
   reservations: reservationSeed(),
   knowledge: structuredClone(knowledgeSeed),
+  faqs: structuredClone(faqSeed),
   users: [
     ...structuredClone(userSeed).map((u) => ({
       ...u,
@@ -1120,8 +1125,6 @@ export const mockApi = {
         financial_readiness: payload.financial_readiness,
         existing_cats_sterilized: payload.existing_cats_sterilized,
         readiness_level: payload.readiness_level,
-        proposed_interview_date: payload.proposed_interview_date,
-        proposed_interview_time: payload.proposed_interview_time,
         source: 'live',
       };
       state.applications.unshift(row);
@@ -1157,23 +1160,26 @@ export const mockApi = {
       const index = state.applications.findIndex((row) => row.id === id);
       if (index < 0) throw new ApiError('Pengajuan tidak ditemukan.', 404);
       const current = state.applications[index];
+      const next = update.status ?? current.status;
       const allowed = TICKET_TRANSITIONS[current.status];
-      if (allowed && !allowed.includes(update.status)) {
+      if (next !== current.status && allowed && !allowed.includes(next)) {
         throw new ApiError(
-          `Cannot change status from ${current.status} to ${update.status}`,
+          `Cannot change status from ${current.status} to ${next}`,
           400,
           null,
           'INVALID_TRANSITION',
         );
       }
-      syncCatStatus(current.cat_id, update.status, current.id);
+      if (next !== current.status) syncCatStatus(current.cat_id, next, current.id);
       state.applications[index] = {
         ...state.applications[index],
-        status: update.status,
+        status: next,
         admin_notes: update.admin_notes ?? state.applications[index].admin_notes,
         return_reason: update.return_reason ?? state.applications[index].return_reason,
-        scheduled_interview_date: update.scheduled_interview_date ?? null,
-        scheduled_interview_time: update.scheduled_interview_time ?? null,
+        scheduled_interview_date:
+          update.scheduled_interview_date ?? current.scheduled_interview_date ?? null,
+        scheduled_interview_time:
+          update.scheduled_interview_time ?? current.scheduled_interview_time ?? null,
         reviewed_at: nowIso(),
         updated_at: nowIso(),
       };
@@ -1496,6 +1502,11 @@ export const mockApi = {
         per_page: limit,
       };
     },
+    async all(): Promise<User[]> {
+      await wait(240);
+      if (shouldFail()) throw serverError('Pengguna gagal dimuat.');
+      return state.users.map(publicUser);
+    },
     async create(payload: UserDraft): Promise<User> {
       await wait(280);
       if (state.users.some((u) => u.email.toLowerCase() === payload.email.toLowerCase())) {
@@ -1529,6 +1540,41 @@ export const mockApi = {
     async remove(id: string) {
       await wait(220);
       state.users = state.users.filter((row) => row.id !== id);
+      save();
+    },
+  },
+
+  faqs: {
+    async list(): Promise<Faq[]> {
+      await wait(200);
+      const admin = currentUser()?.role === 'admin';
+      return structuredClone(
+        state.faqs
+          .filter((row) => admin || row.is_active)
+          .sort((a, b) => a.display_order - b.display_order),
+      );
+    },
+    async create(input: FaqDraft): Promise<Faq> {
+      await wait(240);
+      if (currentUser()?.role !== 'admin') throw new ApiError('Akses ditolak.', 403);
+      const row = { ...input, id: uid('faq'), created_at: nowIso(), updated_at: nowIso() };
+      state.faqs.push(row);
+      save();
+      return structuredClone(row);
+    },
+    async update(id: string, input: Partial<FaqDraft>): Promise<Faq> {
+      await wait(220);
+      if (currentUser()?.role !== 'admin') throw new ApiError('Akses ditolak.', 403);
+      const row = state.faqs.find((item) => item.id === id);
+      if (!row) throw new ApiError('FAQ tidak ditemukan.', 404);
+      Object.assign(row, input, { updated_at: nowIso() });
+      save();
+      return structuredClone(row);
+    },
+    async remove(id: string) {
+      await wait(200);
+      if (currentUser()?.role !== 'admin') throw new ApiError('Akses ditolak.', 403);
+      state.faqs = state.faqs.filter((row) => row.id !== id);
       save();
     },
   },

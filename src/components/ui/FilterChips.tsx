@@ -37,8 +37,8 @@ export function FilterChips<T extends string>({
             className={cn(
               'inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-colors sm:min-h-9',
               active
-                ? 'border-green bg-primary text-ink'
-                : 'border-line bg-white text-body hover:border-field',
+                ? 'border-green bg-green text-white'
+                : 'border-field bg-white text-body hover:border-ink',
             )}
           >
             {option.icon ? (

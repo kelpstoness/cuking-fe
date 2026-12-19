@@ -190,7 +190,7 @@ function TagsField({
                 type="button"
                 aria-label={`Hapus tag ${tag}`}
                 onClick={() => onChange(tags.filter((item) => item !== tag))}
-                className="grid size-9 place-items-center rounded-control text-body hover:bg-track"
+                className="grid size-11 place-items-center rounded-control text-body hover:bg-track sm:size-9"
               >
                 <XIcon size={14} aria-hidden />
               </button>
