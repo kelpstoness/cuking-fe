@@ -205,15 +205,15 @@ export function MenuPage() {
             className="hidden aspect-4/5 w-full rounded-photo object-cover lg:block"
           />
           {isAdmin ? null : (
-            <div className="relative rounded-card bg-green p-5 sm:p-7 lg:mt-5">
+            <div className="relative rounded-card bg-primary p-5 sm:p-7 lg:mt-5">
               <img
                 src="/illustrations/tuna.webp"
                 alt=""
                 loading="lazy"
                 className="absolute right-4 bottom-full w-36 translate-y-[14%]"
               />
-              <h2 className="text-2xl text-cream">Datang rombongan?</h2>
-              <p className="mt-2 leading-relaxed text-mint">
+              <h2 className="text-2xl text-ink">Datang rombongan?</h2>
+              <p className="mt-2 leading-relaxed text-body">
                 Pesan meja dulu untuk sampai 30 orang, lalu konfirmasi ke admin lewat WhatsApp.
               </p>
               <ButtonLink to="/reservasi" variant="light" className="mt-5">

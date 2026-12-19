@@ -69,7 +69,7 @@ function Stepper({ status }: { status: ApplicationStatus }) {
             <span
               className={cn(
                 'relative grid size-6 place-items-center rounded-full border-2 text-[11px] font-bold transition-colors',
-                done && 'border-green bg-green text-white',
+                done && 'border-green bg-primary text-ink',
                 current && 'border-green bg-white text-green',
                 !done && !current && 'border-line bg-white text-mute',
               )}

@@ -37,18 +37,18 @@ export function FilterChips<T extends string>({
             className={cn(
               'inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-colors sm:min-h-9',
               active
-                ? 'border-green bg-green text-white'
+                ? 'border-green bg-primary text-ink'
                 : 'border-line bg-white text-body hover:border-field',
             )}
           >
             {option.icon ? (
-              <span aria-hidden className={active ? 'text-mint' : 'text-mute'}>
+              <span aria-hidden className={active ? 'text-body' : 'text-mute'}>
                 {option.icon}
               </span>
             ) : null}
             {option.label}
             {option.count !== undefined ? (
-              <span className={cn('tabular-nums', active ? 'text-mint' : 'text-mute')}>
+              <span className={cn('tabular-nums', active ? 'text-body' : 'text-mute')}>
                 {option.count}
               </span>
             ) : null}

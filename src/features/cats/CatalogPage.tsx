@@ -146,7 +146,7 @@ export function CatalogPage() {
       {!isAdmin && !screening.data && !screening.isLoading ? (
         <section
           aria-labelledby="ajakan-screening"
-          className="relative mt-24 flex flex-col justify-between gap-x-12 gap-y-5 rounded-card bg-green p-5 text-mint shadow-raised sm:p-8 lg:mt-10 lg:flex-row lg:items-center lg:pl-52"
+          className="relative mt-24 flex flex-col justify-between gap-x-12 gap-y-5 rounded-card bg-primary p-5 text-body shadow-raised sm:p-8 lg:mt-10 lg:flex-row lg:items-center lg:pl-52"
         >
           <img
             src="/illustrations/dusty.webp"
@@ -154,7 +154,7 @@ export function CatalogPage() {
             className="absolute right-5 bottom-full w-24 translate-y-[18%] lg:right-auto lg:bottom-0 lg:left-8 lg:w-36 lg:translate-y-0"
           />
           <div className="max-w-xl">
-            <h2 id="ajakan-screening" className="text-2xl leading-tight text-cream sm:text-3xl">
+            <h2 id="ajakan-screening" className="text-2xl leading-tight text-ink sm:text-3xl">
               Cari yang paling cocok dengan rumahmu
             </h2>
             <p className="mt-2 leading-relaxed">

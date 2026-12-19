@@ -70,7 +70,7 @@ function Step({
         <span
           className={cn(
             'grid size-8 shrink-0 place-items-center rounded-full border-[1.5px] font-sans text-sm font-semibold tracking-normal transition-colors',
-            done ? 'border-green bg-green text-white' : 'border-ink',
+            done ? 'border-green bg-primary text-ink' : 'border-ink',
           )}
         >
           {done ? (
@@ -90,7 +90,7 @@ function Step({
 const choice = (selected: boolean) =>
   cn(
     'rounded-control border transition-colors',
-    selected ? 'border-green bg-green text-white' : 'border-field bg-white text-ink hover:bg-track',
+    selected ? 'border-green bg-primary text-ink' : 'border-field bg-white text-ink hover:bg-track',
     'disabled:border-transparent disabled:bg-track disabled:text-mute disabled:line-through',
   );
 

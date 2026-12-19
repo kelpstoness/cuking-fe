@@ -14,11 +14,14 @@
   --color-field: #8e7e78;
   --color-track: #f1ece8;
 
-  /* Diturunkan dari hijau logo (#85C98E) supaya teks putih lolos AA. */
-  --color-green: #2e6b47;
-  --color-green-dark: #255a3b;
-  --color-mint: #d9ebdd;
-  --color-leaf: #85c98e;
+  /* Primary dari Design Guideline Digital 2024: Main Tosca (#9FD5C7) untuk permukaan/tombol dengan teks ink,
+     Secondary Tosca Gelap (#24564C) untuk teks, ikon, dan garis di latar terang agar lolos AA. */
+  --color-primary: #9fd5c7;
+  --color-primary-dark: #82c2b2;
+  --color-green: #24564c;
+  --color-green-dark: #1c453d;
+  --color-mint: #e4f4ef;
+  --color-leaf: #9fd5c7;
   --color-tang: #f9af56;
   --color-cream: #f4f1e5;
   --color-brick: #a3352a;

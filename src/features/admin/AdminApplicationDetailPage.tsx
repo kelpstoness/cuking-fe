@@ -139,7 +139,7 @@ function StatusForm({ row }: { row: AdoptionApplication }) {
                     picked
                       ? danger
                         ? 'border-brick bg-brick text-white'
-                        : 'border-green bg-green text-white'
+                        : 'border-green bg-primary text-ink'
                       : danger
                         ? 'border-field bg-white text-brick hover:border-brick'
                         : 'border-field bg-white text-ink hover:border-green',
