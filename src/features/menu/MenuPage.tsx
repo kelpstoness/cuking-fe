@@ -75,7 +75,9 @@ export function MenuPage() {
             title,
             items: rows
               .filter((row) => row.category === title)
-              .sort((a, b) => Number(Boolean(b.is_best_seller)) - Number(Boolean(a.is_best_seller))),
+              .sort(
+                (a, b) => Number(Boolean(b.is_best_seller)) - Number(Boolean(a.is_best_seller)),
+              ),
           }));
 
   return (
@@ -197,7 +199,10 @@ export function MenuPage() {
 
       {bestSellers.length > 0 ? (
         <section className="mt-10" aria-labelledby="judul-best-seller">
-          <h2 id="judul-best-seller" className="flex items-center gap-3 text-2xl text-ink sm:text-3xl">
+          <h2
+            id="judul-best-seller"
+            className="flex items-center gap-3 text-2xl text-ink sm:text-3xl"
+          >
             <span className="grid size-10 shrink-0 place-items-center rounded-full bg-tang text-ink">
               <StarIcon size={20} weight="fill" aria-hidden />
             </span>
@@ -220,7 +225,9 @@ export function MenuPage() {
               >
                 <div className="relative aspect-4/3 w-full overflow-hidden bg-track">
                   <img
-                    src={row.image_url ? sizedPhoto(row.image_url, 640) : '/media/menu/drink-2.webp'}
+                    src={
+                      row.image_url ? sizedPhoto(row.image_url, 640) : '/media/menu/drink-2.webp'
+                    }
                     alt={`Foto ${row.name}`}
                     width={640}
                     height={480}
@@ -279,24 +286,22 @@ export function MenuPage() {
               <div className="sticky top-18 z-20 -mx-5 bg-bone/95 px-5 py-2 backdrop-blur-sm sm:mx-0 sm:px-0">
                 <FilterChips
                   label="Kategori menu"
-                  options={[
-                    'Semua',
-                    ...(hasBestSellers ? ['Best seller'] : []),
-                    ...categories,
-                  ].map((item) => {
-                    const CategoryIcon = item === 'Best seller' ? StarIcon : categoryIcon(item);
-                    return {
-                      value: item,
-                      label: item,
-                      icon:
-                        item === 'Semua' ? undefined : (
-                          <CategoryIcon
-                            size={16}
-                            weight={item === 'Best seller' ? 'fill' : 'regular'}
-                          />
-                        ),
-                    };
-                  })}
+                  options={['Semua', ...(hasBestSellers ? ['Best seller'] : []), ...categories].map(
+                    (item) => {
+                      const CategoryIcon = item === 'Best seller' ? StarIcon : categoryIcon(item);
+                      return {
+                        value: item,
+                        label: item,
+                        icon:
+                          item === 'Semua' ? undefined : (
+                            <CategoryIcon
+                              size={16}
+                              weight={item === 'Best seller' ? 'fill' : 'regular'}
+                            />
+                          ),
+                      };
+                    },
+                  )}
                   value={category}
                   onChange={(value) => {
                     setCategory(value);

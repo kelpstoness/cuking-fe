@@ -408,10 +408,7 @@ export function CatalogPage() {
             {adoptionSteps.map((step, index) => {
               const isLast = index === adoptionSteps.length - 1;
               return (
-                <li
-                  key={step.judul}
-                  className="grid grid-cols-[2.5rem_1fr] gap-x-5 sm:gap-x-6"
-                >
+                <li key={step.judul} className="grid grid-cols-[2.5rem_1fr] gap-x-5 sm:gap-x-6">
                   <div className="flex flex-col items-center">
                     <span
                       className={cn(
