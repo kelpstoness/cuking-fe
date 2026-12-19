@@ -62,11 +62,11 @@ export function HomePage() {
 
   const navigate = useNavigate();
   const isAdmin = useIsAdmin();
-  const { data: settings } = useSiteSettings();
+  const settingsQuery = useSiteSettings();
+  const settings = settingsQuery.data;
   useJsonLd('kafe', settings ? cafeSchema(settings) : null);
   const screening = useScreening().data;
   const topPick = screening?.result.recommendations.find((item) => item.cat.status === 'Tersedia');
-  // Hanya untuk menautkan foto galeri ke profil. Fotonya sendiri dari repo.
   const cats = useCats({ per_page: 50 });
   const menus = useMenus();
 
@@ -88,7 +88,15 @@ export function HomePage() {
     null;
   const featuredPhoto = featuredMenu?.image_url
     ? sizedPhoto(featuredMenu.image_url, 960)
-    : '/media/menu/drink-2.webp';
+    : isMockMode
+      ? '/media/menu/drink-2.webp'
+      : null;
+  const featuredDescription =
+    featuredMenu?.description ??
+    (isMockMode
+      ? 'Kopi, teh, makanan, sampai waffle. Harganya sama dengan papan menu di kafe.'
+      : null);
+  const showVisitPhoto = isMockMode || Boolean(settings?.hero_image_url);
 
   return (
     <>
@@ -106,11 +114,20 @@ export function HomePage() {
             <RotatingWord />
           </span>
         </h1>
-        <p className="mt-6 max-w-xl text-lg leading-relaxed text-body lg:text-xl">
-          {!isMockMode && settings?.tagline
-            ? settings.tagline
-            : 'Kafe kucing di Kukusan, Depok. Datang untuk kopi, duduk bareng kucingnya, dan sebagian dari mereka bisa kamu adopsi.'}
-        </p>
+        {!isMockMode ? (
+          settingsQuery.isPending ? (
+            <div aria-hidden className="shimmer mt-6 h-7 max-w-xl rounded-control" />
+          ) : settings?.tagline ? (
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-body lg:text-xl">
+              {settings.tagline}
+            </p>
+          ) : null
+        ) : (
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-body lg:text-xl">
+            {settings?.tagline ||
+              'Kafe kucing di Kukusan, Depok. Datang untuk kopi, duduk bareng kucingnya, dan sebagian dari mereka bisa kamu adopsi.'}
+          </p>
+        )}
         <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
           <ButtonLink to="/adopsi" size="lg">
             Cari teman baru
@@ -134,21 +151,23 @@ export function HomePage() {
           ) : null}
         </div>
 
-        <div className="relative mt-20 sm:mt-24">
-          <img
-            src="/illustrations/cat-face.webp"
-            alt=""
-            className="absolute right-4 bottom-full -z-10 w-24 translate-y-[38%] sm:right-12 sm:w-32 lg:right-36 lg:w-40"
-          />
-          <div className="rounded-card border border-line bg-white p-2.5 shadow-raised md:p-4">
-            <CatGallery cats={items} loading={cats.isPending} />
+        {isMockMode || cats.isPending || items.length > 0 ? (
+          <div className="relative mt-20 sm:mt-24">
+            <img
+              src="/illustrations/cat-face.webp"
+              alt=""
+              className="absolute right-4 bottom-full -z-10 w-24 translate-y-[38%] sm:right-12 sm:w-32 lg:right-36 lg:w-40"
+            />
+            <div className="rounded-card border border-line bg-white p-2.5 shadow-raised md:p-4">
+              <CatGallery cats={items} loading={cats.isPending} />
+            </div>
+            <img
+              src="/illustrations/boncil.webp"
+              alt=""
+              className="absolute -bottom-7 -left-27 hidden w-35 min-[100rem]:block"
+            />
           </div>
-          <img
-            src="/illustrations/boncil.webp"
-            alt=""
-            className="absolute -bottom-7 -left-27 hidden w-35 min-[100rem]:block"
-          />
-        </div>
+        ) : null}
       </section>
 
       <RevealSection className="wrap pt-24 lg:pt-36">
@@ -158,66 +177,91 @@ export function HomePage() {
 
         <div className="mt-8 grid gap-5 lg:mt-10 lg:grid-cols-[1.4fr_1fr]">
           <article className="group relative flex min-h-[26rem] flex-col justify-between overflow-hidden rounded-card bg-ink shadow-raised sm:min-h-[30rem] lg:row-span-2 lg:min-h-full">
-            <img
-              src={featuredPhoto}
-              alt={featuredMenu ? `Foto ${featuredMenu.name}` : 'Kopi di Bilik Kucing'}
-              width={960}
-              height={720}
-              loading="lazy"
-              onLoad={fadeIn.onLoad}
-              onError={(event) => {
-                event.currentTarget.src = '/media/menu/drink-2.webp';
-              }}
-              className={cn(
-                fadeIn.className,
-                'absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100',
-              )}
-            />
-            <div
-              aria-hidden
-              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/95 via-ink/45 to-ink/20"
-            />
-            <div className="relative z-10 flex items-start justify-between gap-3 p-5 sm:p-7">
-              {featuredMenu?.is_best_seller ? (
-                <span className="inline-flex items-center gap-1.5 rounded-control bg-tang px-3 py-1.5 text-sm font-semibold text-ink shadow-raised">
-                  <StarIcon size={15} weight="fill" aria-hidden />
-                  Best seller
-                </span>
-              ) : (
-                <span />
-              )}
-              {featuredMenu ? (
-                <p className="rounded-control bg-white/95 px-3.5 py-1.5 font-display text-xl font-extrabold text-ink tabular-nums shadow-raised sm:text-2xl">
-                  {rupiah(featuredMenu.price)}
-                </p>
-              ) : null}
-            </div>
-            <div className="relative z-10 mt-auto p-5 pt-16 sm:p-7">
-              <h3 className="text-3xl leading-[1.05] tracking-tight text-white sm:text-4xl lg:text-[2.75rem]">
-                {featuredMenu ? featuredMenu.name : 'Ngopi dulu'}
-              </h3>
-              <p className="mt-2.5 max-w-md text-[15px] leading-relaxed text-cream/85 sm:text-base">
-                {featuredMenu?.description ||
-                  'Kopi, teh, makanan, sampai waffle. Harganya sama dengan papan menu di kafe.'}
-              </p>
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-white/20 pt-4">
-                <Link
-                  to="/menu"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-control bg-white px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-cream"
-                >
-                  Semua menu dan promo
-                  <ArrowRightIcon
-                    size={16}
-                    weight="bold"
-                    aria-hidden
-                    className="transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
-                  />
-                </Link>
-                {featuredMenu ? (
-                  <span className="text-sm font-medium text-cream/80">{featuredMenu.category}</span>
-                ) : null}
+            {!isMockMode && menus.isPending ? (
+              <div className="flex flex-1 flex-col justify-between p-5 sm:p-7" aria-hidden>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="h-8 w-28 rounded-control bg-white/10" />
+                  <div className="h-9 w-24 rounded-control bg-white/10" />
+                </div>
+                <div className="mt-auto space-y-3 pt-16">
+                  <div className="h-10 w-2/3 rounded-control bg-white/15" />
+                  <div className="h-5 w-full max-w-md rounded-control bg-white/10" />
+                  <div className="h-11 w-48 rounded-control bg-white/15" />
+                </div>
               </div>
-            </div>
+            ) : (
+              <>
+                {featuredPhoto ? (
+                  <img
+                    src={featuredPhoto}
+                    alt={featuredMenu ? `Foto ${featuredMenu.name}` : 'Kopi di Bilik Kucing'}
+                    width={960}
+                    height={720}
+                    loading="lazy"
+                    onLoad={fadeIn.onLoad}
+                    onError={(event) => {
+                      if (isMockMode) {
+                        event.currentTarget.src = '/media/menu/drink-2.webp';
+                      } else {
+                        event.currentTarget.style.display = 'none';
+                      }
+                    }}
+                    className={cn(
+                      fadeIn.className,
+                      'absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100',
+                    )}
+                  />
+                ) : null}
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/95 via-ink/45 to-ink/20"
+                />
+                <div className="relative z-10 flex items-start justify-between gap-3 p-5 sm:p-7">
+                  {featuredMenu?.is_best_seller ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-control bg-tang px-3 py-1.5 text-sm font-semibold text-ink shadow-raised">
+                      <StarIcon size={15} weight="fill" aria-hidden />
+                      Best seller
+                    </span>
+                  ) : (
+                    <span />
+                  )}
+                  {featuredMenu ? (
+                    <p className="rounded-control bg-white/95 px-3.5 py-1.5 font-display text-xl font-extrabold text-ink tabular-nums shadow-raised sm:text-2xl">
+                      {rupiah(featuredMenu.price)}
+                    </p>
+                  ) : null}
+                </div>
+                <div className="relative z-10 mt-auto p-5 pt-16 sm:p-7">
+                  <h3 className="text-3xl leading-[1.05] tracking-tight text-white sm:text-4xl lg:text-[2.75rem]">
+                    {featuredMenu ? featuredMenu.name : isMockMode ? 'Ngopi dulu' : 'Menu kafe'}
+                  </h3>
+                  {featuredDescription ? (
+                    <p className="mt-2.5 max-w-md text-[15px] leading-relaxed text-cream/85 sm:text-base">
+                      {featuredDescription}
+                    </p>
+                  ) : null}
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-white/20 pt-4">
+                    <Link
+                      to="/menu"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-control bg-white px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-cream"
+                    >
+                      Semua menu dan promo
+                      <ArrowRightIcon
+                        size={16}
+                        weight="bold"
+                        aria-hidden
+                        className="transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+                      />
+                    </Link>
+                    {featuredMenu ? (
+                      <span className="text-sm font-medium text-cream/80">
+                        {featuredMenu.category}
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
+              </>
+            )}
           </article>
 
           <FeatureCard
@@ -332,11 +376,23 @@ export function HomePage() {
 
       <LatestArticles />
 
-      <RevealSection className="wrap grid items-center gap-x-16 gap-y-28 pt-24 pb-20 lg:grid-cols-2 lg:pt-36 lg:pb-32">
+      <RevealSection
+        className={cn(
+          'wrap grid items-center gap-x-16 gap-y-28 pt-24 pb-20 lg:pt-36 lg:pb-32',
+          showVisitPhoto && 'lg:grid-cols-2',
+        )}
+      >
         <div>
-          <h2 className="text-3xl leading-[1.12] text-ink sm:text-4xl lg:text-[2.75rem]">
-            {settings?.opening_hours ?? 'Selasa sampai Minggu, 12.00 sampai 21.00'}
-          </h2>
+          {!isMockMode && settingsQuery.isPending ? (
+            <div aria-hidden className="shimmer h-10 max-w-md rounded-control" />
+          ) : (
+            <h2 className="text-3xl leading-[1.12] text-ink sm:text-4xl lg:text-[2.75rem]">
+              {settings?.opening_hours ||
+                (isMockMode
+                  ? 'Selasa sampai Minggu, 12.00 sampai 21.00'
+                  : settings?.cafe_name || 'Kunjungi kami')}
+            </h2>
+          )}
           <p className="mt-4 max-w-lg leading-relaxed text-body lg:text-lg">
             Bisa langsung datang, atau pesan meja dulu. Kode reservasi muncul setelah formulir
             terkirim.
@@ -372,34 +428,36 @@ export function HomePage() {
             ) : null}
           </div>
         </div>
-        <div className="relative">
-          <img
-            src="/illustrations/petsy.webp"
-            alt=""
-            loading="lazy"
-            className="absolute right-8 bottom-full z-10 w-20 translate-y-[18%] lg:w-28"
-          />
-          {!isMockMode && settings?.hero_image_url ? (
+        {showVisitPhoto ? (
+          <div className="relative">
             <img
-              src={sizedPhoto(settings.hero_image_url, 960)}
-              alt={`Suasana ${settings.cafe_name}`}
+              src="/illustrations/petsy.webp"
+              alt=""
               loading="lazy"
-              onError={(event) => {
-                event.currentTarget.src = '/media/cafe/hero-people-960.webp';
-              }}
-              className="aspect-3/2 w-full rounded-photo object-cover object-[50%_30%] shadow-raised"
+              className="absolute right-8 bottom-full z-10 w-20 translate-y-[18%] lg:w-28"
             />
-          ) : (
-            <img
-              src="/media/cafe/hero-people-960.webp"
-              srcSet="/media/cafe/hero-people-480.webp 480w, /media/cafe/hero-people-960.webp 960w"
-              sizes="(min-width: 1024px) 600px, 100vw"
-              alt="Pengunjung memangku kucing di Bilik Kucing"
-              loading="lazy"
-              className="aspect-3/2 w-full rounded-photo object-cover object-[50%_30%] shadow-raised"
-            />
-          )}
-        </div>
+            {!isMockMode && settings?.hero_image_url ? (
+              <img
+                src={sizedPhoto(settings.hero_image_url, 960)}
+                alt={`Suasana ${settings.cafe_name}`}
+                loading="lazy"
+                onError={(event) => {
+                  event.currentTarget.style.display = 'none';
+                }}
+                className="aspect-3/2 w-full rounded-photo object-cover object-[50%_30%] shadow-raised"
+              />
+            ) : (
+              <img
+                src="/media/cafe/hero-people-960.webp"
+                srcSet="/media/cafe/hero-people-480.webp 480w, /media/cafe/hero-people-960.webp 960w"
+                sizes="(min-width: 1024px) 600px, 100vw"
+                alt="Pengunjung memangku kucing di Bilik Kucing"
+                loading="lazy"
+                className="aspect-3/2 w-full rounded-photo object-cover object-[50%_30%] shadow-raised"
+              />
+            )}
+          </div>
+        ) : null}
       </RevealSection>
 
       <Faq settings={settings} />

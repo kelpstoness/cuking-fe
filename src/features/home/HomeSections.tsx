@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { api } from '@/lib/api';
+import { api, isMockMode } from '@/lib/api';
 import {
   ArrowRightIcon,
   CaretDownIcon,
@@ -225,16 +225,17 @@ function faqItems(settings: SiteSettings | undefined) {
 }
 
 export function Faq({ settings }: { settings: SiteSettings | undefined }) {
-  // FAQ dikelola admin di /admin/faq. Daftar bawaan dipakai kalau server kosong atau gagal,
-  // supaya bagian ini tidak pernah hilang dari beranda.
+  // FAQ dikelola admin di /admin/faq. Mode live hanya memakai data dari server;
+  // daftar bawaan hanya dipakai di mode mock ketika server kosong atau gagal.
   const faqs = useQuery({ queryKey: ['faqs', 'public'], queryFn: () => api.faqs.list() });
   const fromServer = (faqs.data ?? [])
     .filter((row) => row.is_active)
     .sort((a, b) => a.display_order - b.display_order)
     .map(({ question, answer }) => ({ question, answer }));
-  const items = fromServer.length > 0 ? fromServer : faqItems(settings);
+  const items = isMockMode ? (fromServer.length > 0 ? fromServer : faqItems(settings)) : fromServer;
   const ready = Boolean(settings) && !faqs.isPending;
-  useJsonLd('faq', ready ? faqSchema(items) : null);
+  useJsonLd('faq', ready && items.length > 0 ? faqSchema(items) : null);
+  if (!isMockMode && (faqs.isPending || items.length === 0)) return null;
   return (
     <RevealSection
       id="faq"
