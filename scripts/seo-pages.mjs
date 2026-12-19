@@ -224,20 +224,20 @@ try {
   ]);
 
   out.push([
-    '/kucing',
+    '/adopsi',
     render(template, {
-      path: '/kucing',
-      ...meta('/kucing'),
+      path: '/adopsi',
+      ...meta('/adopsi'),
       image: og,
       jsonLd: [
         breadcrumb([
           ['Beranda', '/'],
-          ['Kucing', '/kucing'],
+          ['Adopsi', '/adopsi'],
         ]),
       ],
       body: section(
-        meta('/kucing').heading,
-        para(meta('/kucing').description) +
+        meta('/adopsi').heading,
+        para(meta('/adopsi').description) +
           links(
             catList.map((cat) => [
               catPath(cat),
@@ -305,7 +305,7 @@ try {
         jsonLd: [
           breadcrumb([
             ['Beranda', '/'],
-            ['Kucing', '/kucing'],
+            ['Adopsi', '/adopsi'],
             [cat.name, path],
           ]),
         ],

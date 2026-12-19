@@ -95,10 +95,10 @@ export function SiteFooter() {
                 </Link>
               </li>
             </Column>
-            <Column title="Kucing">
+            <Column title="Adopsi">
               <li>
-                <Link to="/kucing" className={linkClass}>
-                  Galeri
+                <Link to="/adopsi" className={linkClass}>
+                  Adopsi
                 </Link>
               </li>
               {isAdmin ? null : (

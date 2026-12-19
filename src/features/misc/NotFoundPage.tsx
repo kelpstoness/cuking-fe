@@ -19,7 +19,7 @@ export function NotFoundPage() {
           yang sama.
         </p>
         <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-          <ButtonLink to="/kucing" size="lg">
+          <ButtonLink to="/adopsi" size="lg">
             Lihat galeri kucing
           </ButtonLink>
           <ButtonLink to="/" variant="secondary" size="lg">

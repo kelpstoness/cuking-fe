@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { PublicLayout } from '@/components/layout/PublicLayout';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { HomePage } from '@/features/home/HomePage';
@@ -23,10 +23,14 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <HomePage /> },
       {
-        path: 'kucing',
+        path: 'adopsi',
         lazy: async () => ({
           Component: (await import('@/features/cats/CatalogPage')).CatalogPage,
         }),
+      },
+      {
+        path: 'kucing',
+        element: <Navigate to="/adopsi" replace />,
       },
       {
         path: 'kucing/:catId',

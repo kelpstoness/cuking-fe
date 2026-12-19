@@ -62,7 +62,7 @@ export function CatDetailPage() {
     cat.data
       ? breadcrumbSchema([
           { name: 'Beranda', path: '/' },
-          { name: 'Kucing', path: '/kucing' },
+          { name: 'Adopsi', path: '/adopsi' },
           { name: cat.data.name, path: catPath(cat.data) },
         ])
       : null,
@@ -87,7 +87,7 @@ export function CatDetailPage() {
           error={cat.error}
         />
         <div className="mt-5 text-center">
-          <BackLink to="/kucing">Galeri kucing</BackLink>
+          <BackLink to="/adopsi">Adopsi</BackLink>
         </div>
       </div>
     );
@@ -142,7 +142,7 @@ export function CatDetailPage() {
 
   return (
     <div className="wrap pt-6 pb-20 sm:pt-8 lg:pb-28">
-      <BackLink to="/kucing">Galeri kucing</BackLink>
+      <BackLink to="/adopsi">Adopsi</BackLink>
 
       <div className="mt-4 grid gap-x-14 gap-y-8 md:grid-cols-2 lg:grid-cols-[1.05fr_1fr]">
         <div className="self-start md:sticky md:top-24">
@@ -241,7 +241,7 @@ export function CatDetailPage() {
                     Ajukan adopsi
                   </ButtonLink>
                 ) : data.status === 'Diadopsi' || data.status === 'Dalam proses' ? (
-                  <ButtonLink to="/kucing?status=Tersedia" variant="light">
+                  <ButtonLink to="/adopsi?status=Tersedia" variant="light">
                     Lihat yang bisa diadopsi
                   </ButtonLink>
                 ) : (
@@ -272,7 +272,7 @@ export function CatDetailPage() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2 className="text-3xl text-ink sm:text-4xl">Yang juga mencari rumah</h2>
             <Link
-              to="/kucing?status=Tersedia"
+              to="/adopsi?status=Tersedia"
               className="inline-flex min-h-11 items-center font-semibold text-green underline underline-offset-4"
             >
               Lihat semua

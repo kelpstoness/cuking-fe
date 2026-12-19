@@ -49,7 +49,7 @@ export function MeetTheCats({ cats }: { cats: Cat[] }) {
       <SectionHead
         title="Kenalan dulu dengan kucingnya"
         text="Tiap kucing punya profil sendiri: umur, sifat, vaksin, dan steril. Yang berstatus Tersedia bisa kamu ajukan untuk diadopsi."
-        link={{ to: '/kucing', label: 'Lihat semua kucing' }}
+        link={{ to: '/adopsi', label: 'Lihat semua kucing' }}
       />
       {/* Digeser ke samping di ponsel supaya beranda tidak jadi daftar panjang. */}
       <ul className="-mx-5 mt-10 flex snap-x snap-mandatory scroll-px-5 gap-5 overflow-x-auto px-5 pb-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
