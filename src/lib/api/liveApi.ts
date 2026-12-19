@@ -331,6 +331,13 @@ export const liveApi = {
       await request<null>(`/menus/${id}`, { method: 'DELETE' });
       return { ok: true };
     },
+    async toggleBestSeller(id: string, is_best_seller?: boolean) {
+      const payload = await request<Be>(`/menus/${id}/best-seller`, {
+        method: 'PATCH',
+        body: is_best_seller === undefined ? {} : { is_best_seller },
+      });
+      return menuFromBe(payload.data as Be);
+    },
     async template() {
       return { blob: await download('/menus/import/template'), name: 'template-menu.xlsx' };
     },

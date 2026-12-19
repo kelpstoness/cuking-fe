@@ -41,10 +41,14 @@ export function AdminMenuPage() {
   const menus = useQuery({ queryKey: ['menus'], queryFn: () => api.menus.list() });
   const all = menus.data ?? [];
   const used = [...new Set(all.map((row) => row.category))].filter(Boolean);
+  const bestSellerCount = all.filter((row) => row.is_best_seller).length;
   const needle = q.trim().toLowerCase();
   const rows = all.filter(
     (row) =>
-      (category === 'semua' || row.category === category) &&
+      (category === 'semua' ||
+        (category === '__best_seller__'
+          ? Boolean(row.is_best_seller)
+          : row.category === category)) &&
       [row.name, row.description ?? ''].some((text) => text.toLowerCase().includes(needle)),
   );
   // Menu kafe jarang lebih dari 50 item. Satu halaman penuh memudahkan menandai menu habis.
@@ -52,6 +56,11 @@ export function AdminMenuPage() {
 
   const toggle = useMutation({
     mutationFn: (row: Menu) => api.menus.update(row.id, { is_available: !row.is_available }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['menus'] }),
+  });
+
+  const toggleBestSeller = useMutation({
+    mutationFn: (row: Menu) => api.menus.toggleBestSeller(row.id, !row.is_best_seller),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['menus'] }),
   });
 
@@ -88,6 +97,9 @@ export function AdminMenuPage() {
             label="Kategori menu"
             options={[
               { value: 'semua', label: 'Semua', count: all.length },
+              ...(bestSellerCount > 0
+                ? [{ value: '__best_seller__', label: 'Best seller', count: bestSellerCount }]
+                : []),
               ...used.map((value) => ({
                 value,
                 label: value,
@@ -127,8 +139,8 @@ export function AdminMenuPage() {
       {rows.length > 0 ? (
         <Table
           label="Daftar menu"
-          head={['Nama', 'Kategori', 'Harga', 'Tersedia', '']}
-          minWidth="38rem"
+          head={['Nama', 'Kategori', 'Harga', 'Best seller', 'Tersedia', '']}
+          minWidth="44rem"
         >
           {paged.items.map((row) => (
             <Tr key={row.id}>
@@ -161,6 +173,13 @@ export function AdminMenuPage() {
               <Td className="whitespace-nowrap tabular-nums">{rupiah(row.price)}</Td>
               <Td>
                 <Switch
+                  label={`${row.name} best seller`}
+                  checked={Boolean(row.is_best_seller)}
+                  onChange={() => toggleBestSeller.mutate(row)}
+                />
+              </Td>
+              <Td>
+                <Switch
                   label={`${row.name} tersedia`}
                   checked={row.is_available}
                   onChange={() => toggle.mutate(row)}
@@ -191,6 +210,7 @@ export function AdminMenuPage() {
           rows={[
             ['Kategori', viewing.category],
             ['Harga', rupiah(viewing.price)],
+            ['Best seller', viewing.is_best_seller ? 'Ya' : 'Tidak'],
             ['Status', viewing.is_available ? 'Tersedia' : 'Habis'],
             ['Keterangan', viewing.description || '-'],
           ]}

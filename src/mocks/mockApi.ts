@@ -919,6 +919,7 @@ export const mockApi = {
       await wait(280);
       const row: Menu = {
         ...payload,
+        is_best_seller: Boolean(payload.is_best_seller),
         image_url: fileUrl(file) ?? payload.image_url,
         id: uid('mn'),
         created_at: nowIso(),
@@ -946,6 +947,17 @@ export const mockApi = {
       state.menus = state.menus.filter((row) => row.id !== id);
       save();
       return { ok: true };
+    },
+    async toggleBestSeller(id: string, is_best_seller?: boolean) {
+      await wait(220);
+      const index = state.menus.findIndex((row) => row.id === id);
+      if (index < 0) throw new ApiError('Menu tidak ditemukan.', 404);
+      const current = state.menus[index];
+      const nextValue =
+        typeof is_best_seller === 'boolean' ? is_best_seller : !current.is_best_seller;
+      state.menus[index] = { ...current, is_best_seller: nextValue, updated_at: nowIso() };
+      save();
+      return structuredClone(state.menus[index]);
     },
     async template(): Promise<{ blob: Blob; name: string }> {
       return onlyLive();
