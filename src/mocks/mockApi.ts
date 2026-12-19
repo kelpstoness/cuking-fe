@@ -44,6 +44,7 @@ import type {
   SiteSettings,
   User,
   UserDraft,
+  WhatsAppStatus,
 } from '@/types/domain';
 import type { AdoptionApplicationPayload, UserPreferencePayload } from '@/types/domain';
 import { ApiError } from '@/types/api';
@@ -1878,6 +1879,66 @@ export const mockApi = {
       return answerChat(message.trim());
     },
   },
+
+  whatsapp: {
+    async status(): Promise<WhatsAppStatus> {
+      await wait(220);
+      if (shouldFail()) throw serverError('Gagal memeriksa status WhatsApp.');
+      return structuredClone(mockWaStatus);
+    },
+    async reset(): Promise<WhatsAppStatus> {
+      await wait(320);
+      if (shouldFail()) throw serverError('Gagal mereset sesi WhatsApp.');
+      mockWaStatus = {
+        state: 'qr_ready',
+        ready: false,
+        has_qr: true,
+        qr_data_url: MOCK_WA_QR_SVG,
+        qr_generated_at: new Date().toISOString(),
+        connected_number: null,
+        pending_queue_count: 0,
+        last_error: null,
+      };
+      return structuredClone(mockWaStatus);
+    },
+    async sendTest(body?: { to?: string; message?: string }) {
+      await wait(300);
+      if (shouldFail()) throw serverError('Gagal mengirim pesan tes.');
+      if (!mockWaStatus.ready) {
+        throw new ApiError(`WhatsApp client belum siap (state: ${mockWaStatus.state})`, 503);
+      }
+      return {
+        to: body?.to?.trim() || state.settings.whatsapp_number,
+        sent: true,
+      };
+    },
+  },
+};
+
+const MOCK_WA_QR_SVG =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="#2c1d18">' +
+      '<rect width="120" height="120" fill="#ffffff"/>' +
+      '<rect x="10" y="10" width="32" height="32" rx="3"/><rect x="16" y="16" width="20" height="20" fill="#fff"/><rect x="21" y="21" width="10" height="10"/>' +
+      '<rect x="78" y="10" width="32" height="32" rx="3"/><rect x="84" y="16" width="20" height="20" fill="#fff"/><rect x="89" y="21" width="10" height="10"/>' +
+      '<rect x="10" y="78" width="32" height="32" rx="3"/><rect x="16" y="84" width="20" height="20" fill="#fff"/><rect x="21" y="89" width="10" height="10"/>' +
+      '<rect x="52" y="16" width="10" height="10"/><rect x="52" y="34" width="10" height="10"/><rect x="64" y="25" width="8" height="8"/>' +
+      '<rect x="16" y="52" width="10" height="10"/><rect x="34" y="52" width="10" height="10"/><rect x="52" y="52" width="16" height="16"/>' +
+      '<rect x="78" y="52" width="12" height="12"/><rect x="98" y="52" width="12" height="12"/><rect x="52" y="78" width="10" height="10"/>' +
+      '<rect x="72" y="78" width="18" height="10"/><rect x="96" y="78" width="14" height="14"/><rect x="60" y="96" width="18" height="14"/><rect x="86" y="98" width="24" height="12"/>' +
+      '</svg>',
+  );
+
+let mockWaStatus: WhatsAppStatus = {
+  state: 'ready',
+  ready: true,
+  has_qr: false,
+  qr_data_url: null,
+  qr_generated_at: null,
+  connected_number: state.settings.whatsapp_number,
+  pending_queue_count: 0,
+  last_error: null,
 };
 
 export type MockApi = typeof mockApi;
