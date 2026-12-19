@@ -44,16 +44,16 @@ function FeatureCard({
   children: ReactNode;
 }) {
   return (
-    <div className={cn('relative rounded-card bg-green p-5 shadow-raised sm:p-7', className)}>
-      <h3 className="text-2xl leading-tight text-cream sm:text-[1.75rem]">{title}</h3>
-      <p className="mt-2.5 max-w-xl leading-relaxed text-mint">{text}</p>
+    <div className={cn('relative rounded-card bg-primary p-5 shadow-raised sm:p-7', className)}>
+      <h3 className="text-2xl leading-tight text-ink sm:text-[1.75rem]">{title}</h3>
+      <p className="mt-2.5 max-w-xl leading-relaxed text-body">{text}</p>
       {children}
     </div>
   );
 }
 
 const cardLink =
-  'mt-4 inline-flex min-h-11 items-center font-semibold text-white underline underline-offset-4 hover:decoration-2';
+  'mt-4 inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4 hover:decoration-2';
 
 export function HomePage() {
   usePageMeta(pageMeta['/'].title, pageMeta['/'].description, { path: '/' });
@@ -219,9 +219,9 @@ export function HomePage() {
 
       {isAdmin ? null : screening && topPick ? (
         <RevealSection className="wrap pt-24 lg:pt-36">
-          <div className="flex flex-col justify-between gap-x-12 gap-y-6 rounded-card bg-green p-6 text-mint sm:p-10 lg:flex-row lg:items-center">
+          <div className="flex flex-col justify-between gap-x-12 gap-y-6 rounded-card bg-primary p-6 text-body sm:p-10 lg:flex-row lg:items-center">
             <div className="max-w-2xl">
-              <h2 className="text-3xl leading-[1.1] text-cream sm:text-4xl">
+              <h2 className="text-3xl leading-[1.1] text-ink sm:text-4xl">
                 {topPick.cat.name} paling mendekati jawabanmu
               </h2>
               <p className="mt-3 leading-relaxed lg:text-lg">
@@ -235,7 +235,7 @@ export function HomePage() {
               </ButtonLink>
               <Link
                 to="/kucing?urut=cocok"
-                className="inline-flex min-h-11 items-center justify-center font-semibold text-white underline underline-offset-4"
+                className="inline-flex min-h-11 items-center justify-center font-semibold text-ink underline underline-offset-4"
               >
                 Urutkan galeri
               </Link>

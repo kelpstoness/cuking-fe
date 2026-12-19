@@ -96,23 +96,30 @@ function AdminNav({ label }: { label: string }) {
                 cn(
                   'flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] lg:min-h-10',
                   isActive
-                    ? 'bg-green font-semibold text-white'
+                    ? 'bg-primary font-semibold text-ink'
                     : 'font-medium text-body hover:bg-track',
                 )
               }
             >
-              <item.icon size={20} aria-hidden />
-              <span className="flex-1">{item.label}</span>
-              {counts[item.to] ? (
-                <span
-                  // key berubah ikut angkanya, jadi lencana memantul sekali saat ada yang baru.
-                  key={counts[item.to]}
-                  className="animate-bump rounded-full bg-tang px-2 text-xs leading-5 font-semibold text-ink tabular-nums"
-                  aria-label={`${counts[item.to]} menunggu`}
-                >
-                  {counts[item.to]}
-                </span>
-              ) : null}
+              {({ isActive }) => (
+                <>
+                  <item.icon size={20} aria-hidden />
+                  <span className="flex-1">{item.label}</span>
+                  {counts[item.to] ? (
+                    <span
+                      // key berubah ikut angkanya, jadi lencana memantul sekali saat ada yang baru.
+                      key={counts[item.to]}
+                      className={cn(
+                        'animate-bump rounded-full px-2 text-xs leading-5 font-semibold text-ink tabular-nums',
+                        isActive ? 'bg-white' : 'bg-tang',
+                      )}
+                      aria-label={`${counts[item.to]} menunggu`}
+                    >
+                      {counts[item.to]}
+                    </span>
+                  ) : null}
+                </>
+              )}
             </NavLink>
           ))}
         </div>

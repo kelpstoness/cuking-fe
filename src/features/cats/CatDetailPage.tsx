@@ -232,8 +232,8 @@ export function CatDetailPage() {
               </ButtonLink>
             </div>
           ) : (
-            <div className="mt-8 rounded-card bg-green p-5 text-mint sm:p-7">
-              <h2 className="text-2xl text-cream">{copy.title}</h2>
+            <div className="mt-8 rounded-card bg-primary p-5 text-body sm:p-7">
+              <h2 className="text-2xl text-ink">{copy.title}</h2>
               <p className="mt-2 leading-relaxed">{copy.text}</p>
               <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                 {adoptable ? (
@@ -256,7 +256,7 @@ export function CatDetailPage() {
                       `Halo Bilik Kucing, saya mau tanya soal ${data.name}.`,
                     )}
                     variant="ghost"
-                    className="text-white"
+                    className="text-ink"
                   >
                     Tanya lewat WhatsApp
                   </ButtonAnchor>

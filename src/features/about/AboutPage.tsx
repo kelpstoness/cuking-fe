@@ -170,11 +170,11 @@ export function AboutPage() {
       <section id="alur" className="wrap scroll-mt-20 pt-20 lg:pt-28">
         <div
           ref={flowRef}
-          className="reveal grid gap-x-16 gap-y-8 rounded-card bg-green p-5 sm:p-10 lg:grid-cols-[1fr_1.5fr] lg:p-14"
+          className="reveal grid gap-x-16 gap-y-8 rounded-card bg-primary p-5 sm:p-10 lg:grid-cols-[1fr_1.5fr] lg:p-14"
         >
           <div className="flex flex-col items-start">
-            <h2 className="text-3xl leading-[1.1] text-cream sm:text-4xl">Alur adopsi</h2>
-            <p className="mt-3 max-w-sm leading-relaxed text-mint">
+            <h2 className="text-3xl leading-[1.1] text-ink sm:text-4xl">Alur adopsi</h2>
+            <p className="mt-3 max-w-sm leading-relaxed text-body">
               Pengajuan dibaca orang, tidak disetujui otomatis.
             </p>
             {isAdmin ? null : (
@@ -193,19 +193,19 @@ export function AboutPage() {
             {adoptionSteps.map((step, index) => (
               <li
                 key={step.judul}
-                className="grid grid-cols-[2.75rem_1fr] gap-x-4 border-t border-white/25 py-4 first:border-0 first:pt-0 last:pb-0"
+                className="grid grid-cols-[2.75rem_1fr] gap-x-4 border-t border-ink/15 py-4 first:border-0 first:pt-0 last:pb-0"
               >
-                <span className="grid size-11 place-items-center rounded-full bg-white/10 text-tang">
+                <span className="grid size-11 place-items-center rounded-full bg-white/75 text-green">
                   <step.Icon size={22} aria-hidden />
                 </span>
                 <div>
-                  <h3 className="text-xl text-cream">
-                    <span className="mr-2 font-sans text-sm font-semibold tracking-normal text-mint tabular-nums">
+                  <h3 className="text-xl text-ink">
+                    <span className="mr-2 font-sans text-sm font-semibold tracking-normal text-body tabular-nums">
                       {index + 1}.
                     </span>
                     {step.judul}
                   </h3>
-                  <p className="mt-1 leading-relaxed text-mint">{step.isi}</p>
+                  <p className="mt-1 leading-relaxed text-body">{step.isi}</p>
                 </div>
               </li>
             ))}

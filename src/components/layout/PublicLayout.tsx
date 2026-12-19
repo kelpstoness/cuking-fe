@@ -9,7 +9,7 @@ export function PublicLayout() {
     <div className="flex min-h-dvh flex-col overflow-x-clip">
       <a
         href="#konten"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-control focus:bg-green focus:px-4 focus:py-3 focus:font-semibold focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-control focus:bg-primary focus:px-4 focus:py-3 focus:font-semibold focus:text-ink"
       >
         Lewati ke konten
       </a>

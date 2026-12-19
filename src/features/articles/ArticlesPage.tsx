@@ -148,7 +148,7 @@ export function ArticlesPage() {
                 className="aspect-3/2 w-full rounded-photo object-cover"
               />
             ) : (
-              <div className="grid aspect-3/2 place-items-center rounded-photo bg-green">
+              <div className="grid aspect-3/2 place-items-center rounded-photo bg-primary">
                 <img src="/illustrations/maya.webp" alt="" className="h-3/5 w-auto" />
               </div>
             )}
