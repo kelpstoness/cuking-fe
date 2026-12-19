@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
@@ -8,18 +7,22 @@ import {
   ArrowRightIcon,
   ArrowUpRightIcon,
   ChatsCircleIcon,
+  CheckIcon,
   ClockIcon,
+  CopyIcon,
   EyeSlashIcon,
+  HandHeartIcon,
   HouseLineIcon,
   MapPinIcon,
   TicketIcon,
   WalletIcon,
 } from '@phosphor-icons/react';
-import { Button, ButtonAnchor } from '@/components/ui/Button';
+import { Button, ButtonAnchor, ButtonLink } from '@/components/ui/Button';
 import { FormError, Input, Textarea } from '@/components/ui/Field';
 import { StarRating } from '@/components/ui/StarRating';
 import { PageHead } from '@/components/ui/PageHead';
 import { parseCatAreaHtm } from '@/lib/catAreaHtm';
+import { sizedPhoto } from '@/lib/catPhoto';
 import { cn } from '@/lib/cn';
 import { mapsEmbedUrl, mapsLink, waLink } from '@/lib/format';
 import { usePageMeta } from '@/lib/usePageMeta';
@@ -58,10 +61,24 @@ export function AboutPage() {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [copiedAccount, setCopiedAccount] = useState<string | null>(null);
 
+  const shelterRef = useReveal<HTMLElement>();
   const contactRef = useReveal<HTMLDivElement>();
   const shelters = useQuery({ queryKey: ['shelters'], queryFn: () => api.shelters.list() });
   const activeShelters = (shelters.data ?? []).filter((row) => row.is_active);
+
+  const copyAccount = async (key: string, accountNumber: string) => {
+    try {
+      await navigator.clipboard.writeText(accountNumber);
+      setCopiedAccount(key);
+      window.setTimeout(() => {
+        setCopiedAccount((current) => (current === key ? null : current));
+      }, 2000);
+    } catch {
+      // Abaikan jika browser memblokir clipboard API.
+    }
+  };
 
   const sendFeedback = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -124,31 +141,18 @@ export function AboutPage() {
             Sebagian tinggal permanen di kafe.
           </p>
           {activeShelters.length > 0 ? (
-            <ul className="mt-5 grid max-w-lg gap-5">
-              {activeShelters.map((row) => (
-                <li key={row.id} className="flex gap-4">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-mint text-green">
-                    <HouseLineIcon size={20} aria-hidden />
-                  </span>
-                  <div className="min-w-0">
-                    <h3 className="text-lg font-semibold text-ink">{row.name}</h3>
-                    <p className="mt-1 leading-[1.75] text-body">{row.story}</p>
-                    <Link
-                      to={`/adopsi?shelter=${row.id}`}
-                      className="group mt-1 inline-flex min-h-11 items-center gap-1.5 font-semibold text-green underline underline-offset-4"
-                    >
-                      Kucing dari {row.name}
-                      <ArrowRightIcon
-                        size={16}
-                        weight="bold"
-                        aria-hidden
-                        className="transition-transform group-hover:translate-x-0.5"
-                      />
-                    </Link>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <a
+              href="#shelter"
+              className="group mt-4 inline-flex min-h-11 items-center gap-1.5 font-semibold text-green underline underline-offset-4 hover:decoration-2"
+            >
+              Kenali {activeShelters.length} mitra shelter
+              <ArrowRightIcon
+                size={16}
+                weight="bold"
+                aria-hidden
+                className="transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+              />
+            </a>
           ) : null}
         </div>
         <aside className="self-start rounded-card border border-line bg-white p-5 sm:p-7 md:sticky md:top-28">
@@ -170,6 +174,165 @@ export function AboutPage() {
           </ul>
         </aside>
       </section>
+
+      {activeShelters.length > 0 ? (
+        <section
+          id="shelter"
+          ref={shelterRef}
+          aria-labelledby="judul-shelter"
+          className="reveal wrap scroll-mt-24 pt-20 lg:pt-28"
+        >
+          <div className="max-w-2xl">
+            <h2
+              id="judul-shelter"
+              className="text-3xl leading-[1.08] text-ink sm:text-4xl lg:text-[2.75rem]"
+            >
+              Mitra shelter
+            </h2>
+            <p className="mt-3 leading-relaxed text-body lg:text-lg">
+              Kucing rescue di sini dirawat dulu oleh para pengelola shelter sebelum bertemu pemilik
+              baru. Baca ceritanya atau bantu operasional mereka lewat donasi langsung.
+            </p>
+          </div>
+
+          <div className="mt-10 grid gap-8">
+            {activeShelters.map((row) => (
+              <article
+                key={row.id}
+                id={`shelter-${row.id}`}
+                className="grid scroll-mt-28 overflow-hidden rounded-card border border-line bg-white shadow-raised lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.4fr)]"
+              >
+                {row.photo_url ? (
+                  <div className="relative bg-track">
+                    <img
+                      src={sizedPhoto(row.photo_url, 960)}
+                      alt={`Foto ${row.name}`}
+                      loading="lazy"
+                      onError={(event) => {
+                        event.currentTarget.style.display = 'none';
+                      }}
+                      className="aspect-4/3 h-full w-full object-cover lg:aspect-auto"
+                    />
+                  </div>
+                ) : (
+                  <div className="flex min-h-56 flex-col items-center justify-center gap-3 bg-primary/35 p-8 text-center lg:min-h-full">
+                    <span className="grid size-16 place-items-center rounded-full bg-white text-green shadow-xs">
+                      <HouseLineIcon size={32} weight="duotone" aria-hidden />
+                    </span>
+                    <p className="max-w-[16ch] font-display text-xl font-extrabold leading-tight text-ink">
+                      {row.name}
+                    </p>
+                  </div>
+                )}
+
+                <div className="flex flex-col p-6 sm:p-8 lg:p-10">
+                  <h3 className="text-2xl leading-tight text-ink sm:text-3xl">{row.name}</h3>
+                  <p className="mt-3 max-w-prose leading-[1.75] text-body">{row.story}</p>
+
+                  {row.address || row.google_maps_url || row.contact_info ? (
+                    <dl className="mt-6 grid gap-4 border-t border-line pt-5 text-sm sm:grid-cols-2">
+                      {row.address || row.google_maps_url ? (
+                        <div>
+                          <dt className="flex items-center gap-1.5 text-mute">
+                            <MapPinIcon size={16} className="text-green" aria-hidden />
+                            Lokasi
+                          </dt>
+                          <dd className="mt-1 space-y-1 text-ink">
+                            {row.address ? (
+                              <p className="leading-relaxed font-medium">{row.address}</p>
+                            ) : null}
+                            {row.google_maps_url ? (
+                              <a
+                                href={row.google_maps_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex min-h-11 items-center gap-1 font-semibold text-green underline-offset-4 hover:underline sm:min-h-8"
+                              >
+                                Buka di Google Maps
+                                <ArrowUpRightIcon size={14} weight="bold" aria-hidden />
+                              </a>
+                            ) : null}
+                          </dd>
+                        </div>
+                      ) : null}
+                      {row.contact_info ? (
+                        <div>
+                          <dt className="flex items-center gap-1.5 text-mute">
+                            <ChatsCircleIcon size={16} className="text-green" aria-hidden />
+                            Kontak
+                          </dt>
+                          <dd className="mt-1 leading-relaxed font-medium break-words text-ink">
+                            {row.contact_info}
+                          </dd>
+                        </div>
+                      ) : null}
+                    </dl>
+                  ) : null}
+
+                  {(row.donation_accounts?.length ?? 0) > 0 ? (
+                    <div className="mt-6 border-t border-line pt-5">
+                      <p className="flex items-center gap-2 font-semibold text-ink">
+                        <HandHeartIcon size={20} weight="duotone" className="text-green" aria-hidden />
+                        Donasi langsung ke shelter
+                      </p>
+                      <ul className="mt-3 grid gap-2.5">
+                        {(row.donation_accounts ?? []).map((acc, index) => {
+                          const key = `${row.id}-${index}`;
+                          const copied = copiedAccount === key;
+                          return (
+                            <li
+                              key={key}
+                              className="flex flex-wrap items-center justify-between gap-3 rounded-control bg-cream px-4 py-3"
+                            >
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                <span className="inline-flex items-center rounded-md bg-ink px-2 py-0.5 text-xs font-semibold text-white">
+                                  {acc.bank_name}
+                                </span>
+                                <span className="font-display text-base font-extrabold tracking-wide text-ink tabular-nums">
+                                  {acc.account_number}
+                                </span>
+                                <span className="text-sm text-body">a.n. {acc.account_name}</span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => void copyAccount(key, acc.account_number)}
+                                className="inline-flex min-h-11 items-center gap-1.5 rounded-control border border-line bg-white px-3 text-sm font-semibold text-ink transition-colors hover:border-green sm:min-h-9"
+                              >
+                                {copied ? (
+                                  <>
+                                    <CheckIcon size={15} weight="bold" className="text-green" aria-hidden />
+                                    Tersalin
+                                  </>
+                                ) : (
+                                  <>
+                                    <CopyIcon size={15} aria-hidden />
+                                    Salin
+                                  </>
+                                )}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ) : null}
+
+                  <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-line pt-6 lg:mt-auto">
+                    <ButtonLink to={`/adopsi?shelter=${row.id}`}>
+                      Lihat kucing dari {row.name}
+                    </ButtonLink>
+                    {row.google_maps_url ? (
+                      <ButtonAnchor href={row.google_maps_url} variant="secondary">
+                        Petunjuk arah
+                      </ButtonAnchor>
+                    ) : null}
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <div ref={contactRef} className="reveal wrap pt-20 pb-16 lg:pt-28 lg:pb-20">
         <section className="grid items-start gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">

@@ -13,7 +13,13 @@ import { RotatingWord } from '@/features/home/RotatingWord';
 import { QuestionCard } from '@/features/quiz/QuestionCard';
 import { quizSteps } from '@/features/quiz/steps';
 import { useScreening } from '@/features/quiz/useScreening';
-import { CafeStory, Faq, LatestArticles, MeetTheCats } from '@/features/home/HomeSections';
+import {
+  CafeStory,
+  Faq,
+  LatestArticles,
+  MeetTheCats,
+  PartnerShelters,
+} from '@/features/home/HomeSections';
 import { useJsonLd } from '@/lib/useJsonLd';
 import { cafeSchema } from '@/lib/structuredData';
 import { ButtonAnchor, ButtonLink } from '@/components/ui/Button';
@@ -320,6 +326,7 @@ export function HomePage() {
 
       <MeetTheCats cats={items} />
       <CafeStory />
+      <PartnerShelters />
 
       {isAdmin ? null : screening && topPick ? (
         <RevealSection className="wrap pt-24 lg:pt-36">

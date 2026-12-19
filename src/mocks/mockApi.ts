@@ -135,6 +135,18 @@ function load(): MockState {
       tags: article.tags ?? [],
       is_noindex: article.is_noindex ?? false,
     }));
+    const seedShelter = new Map(sheltersSeed.map((row) => [row.id, row]));
+    saved.shelters = saved.shelters.map((row) => {
+      const seed = seedShelter.get(row.id);
+      return {
+        ...row,
+        address: row.address ?? seed?.address ?? null,
+        google_maps_url: row.google_maps_url ?? seed?.google_maps_url ?? null,
+        donation_accounts: Array.isArray(row.donation_accounts)
+          ? row.donation_accounts
+          : structuredClone(seed?.donation_accounts ?? []),
+      };
+    });
     return saved;
   } catch {
     return freshState();
@@ -1585,6 +1597,9 @@ export const mockApi = {
       await wait(280);
       const row: Shelter = {
         ...payload,
+        address: payload.address ?? null,
+        google_maps_url: payload.google_maps_url ?? null,
+        donation_accounts: structuredClone(payload.donation_accounts ?? []),
         photo_url: fileUrl(file) ?? payload.photo_url ?? null,
         id: uid('shl'),
       };
@@ -1596,7 +1611,18 @@ export const mockApi = {
       await wait(260);
       const row = state.shelters.find((item) => item.id === id);
       if (!row) throw new ApiError('Shelter tidak ditemukan.', 404);
-      Object.assign(row, payload, file ? { photo_url: fileUrl(file) } : {});
+      Object.assign(
+        row,
+        payload,
+        payload.address !== undefined ? { address: payload.address ?? null } : {},
+        payload.google_maps_url !== undefined
+          ? { google_maps_url: payload.google_maps_url ?? null }
+          : {},
+        payload.donation_accounts !== undefined
+          ? { donation_accounts: structuredClone(payload.donation_accounts ?? []) }
+          : {},
+        file ? { photo_url: fileUrl(file) } : {},
+      );
       save();
       return structuredClone(row);
     },
@@ -1607,7 +1633,9 @@ export const mockApi = {
     },
     async template() {
       return {
-        blob: new Blob(['name,story,contact_info,is_active\n'], { type: 'text/csv' }),
+        blob: new Blob(['name,story,contact_info,address,google_maps_url,is_active\n'], {
+          type: 'text/csv',
+        }),
         name: 'template-shelter.csv',
       };
     },
@@ -1622,12 +1650,15 @@ export const mockApi = {
         .slice(1)
         .map((line) => line.split(',').map((cell) => cell.trim()))
         .filter(([name, story]) => name && story);
-      rows.forEach(([name, story, contact, active]) =>
+      rows.forEach(([name, story, contact, address, mapsUrl, active]) =>
         state.shelters.unshift({
           id: uid('shl'),
           name,
           story,
           contact_info: contact || null,
+          address: address || null,
+          google_maps_url: mapsUrl || null,
+          donation_accounts: [],
           photo_url: null,
           is_active: active !== 'false',
         }),
