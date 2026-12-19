@@ -15,7 +15,7 @@ import {
   TicketIcon,
   WalletIcon,
 } from '@phosphor-icons/react';
-import { Button, ButtonAnchor, ButtonLink } from '@/components/ui/Button';
+import { Button, ButtonAnchor } from '@/components/ui/Button';
 import { FormError, Input, Textarea } from '@/components/ui/Field';
 import { StarRating } from '@/components/ui/StarRating';
 import { PageHead } from '@/components/ui/PageHead';
@@ -24,7 +24,6 @@ import { cn } from '@/lib/cn';
 import { mapsEmbedUrl, mapsLink, waLink } from '@/lib/format';
 import { usePageMeta } from '@/lib/usePageMeta';
 import pageMeta from '@/seo/pages.json';
-import { adoptionSteps } from '@/lib/adoptionSteps';
 import { useReveal } from '@/lib/useReveal';
 import { initials, team } from './team';
 
@@ -60,7 +59,6 @@ export function AboutPage() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const flowRef = useReveal<HTMLDivElement>();
   const contactRef = useReveal<HTMLDivElement>();
   const shelters = useQuery({ queryKey: ['shelters'], queryFn: () => api.shelters.list() });
   const activeShelters = (shelters.data ?? []).filter((row) => row.is_active);
@@ -171,52 +169,6 @@ export function AboutPage() {
             ))}
           </ul>
         </aside>
-      </section>
-
-      <section id="alur" className="wrap scroll-mt-20 pt-20 lg:pt-28">
-        <div
-          ref={flowRef}
-          className="reveal grid gap-x-16 gap-y-8 rounded-card bg-primary p-5 sm:p-10 lg:grid-cols-[1fr_1.5fr] lg:p-14"
-        >
-          <div className="flex flex-col items-start">
-            <h2 className="text-3xl leading-[1.1] text-ink sm:text-4xl">Alur adopsi</h2>
-            <p className="mt-3 max-w-sm leading-relaxed text-body">
-              Pengajuan dibaca orang, tidak disetujui otomatis.
-            </p>
-            {isAdmin ? null : (
-              <ButtonLink to="/kuis" variant="light" className="mt-6">
-                Mulai screening
-              </ButtonLink>
-            )}
-            <img
-              src="/illustrations/loki.webp"
-              alt=""
-              loading="lazy"
-              className="mt-auto hidden w-44 pt-8 lg:block"
-            />
-          </div>
-          <ol>
-            {adoptionSteps.map((step, index) => (
-              <li
-                key={step.judul}
-                className="grid grid-cols-[2.75rem_1fr] gap-x-4 border-t border-ink/15 py-4 first:border-0 first:pt-0 last:pb-0"
-              >
-                <span className="grid size-11 place-items-center rounded-full bg-white/75 text-green">
-                  <step.Icon size={22} aria-hidden />
-                </span>
-                <div>
-                  <h3 className="text-xl text-ink">
-                    <span className="mr-2 font-sans text-sm font-semibold tracking-normal text-body tabular-nums">
-                      {index + 1}.
-                    </span>
-                    {step.judul}
-                  </h3>
-                  <p className="mt-1 leading-relaxed text-body">{step.isi}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
       </section>
 
       <div ref={contactRef} className="reveal wrap pt-20 pb-16 lg:pt-28 lg:pb-20">

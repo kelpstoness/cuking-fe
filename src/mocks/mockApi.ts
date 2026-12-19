@@ -464,7 +464,7 @@ const chatKnowledge = () => {
       keys: ['adopsi', 'adopt', 'ambil kucing', 'syarat'],
       answer:
         'Alurnya: isi screening, lihat kucing yang cocok, lalu ajukan adopsi di profil kucingnya. Pengelola membaca pengajuanmu dan mengajak ngobrol lewat WhatsApp sebelum ada keputusan.',
-      source: { id: 'kb-02', title: 'Alur dan syarat adopsi', url: '/tentang#alur' },
+      source: { id: 'kb-02', title: 'Alur dan syarat adopsi', url: '/adopsi#alur' },
     },
     {
       keys: ['reservasi', 'booking', 'meja', 'pesan tempat'],

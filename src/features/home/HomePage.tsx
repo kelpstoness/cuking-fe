@@ -311,7 +311,7 @@ export function HomePage() {
             title="Temukan Kucing yang Cocok denganmu"
             text="Kirim pengajuan dari profil kucing. Pengelola membacanya dulu, lalu menghubungimu lewat WhatsApp."
           >
-            <Link to="/tentang#alur" className={cardLink}>
+            <Link to="/adopsi#alur" className={cardLink}>
               Baca alur adopsi
             </Link>
           </FeatureCard>
