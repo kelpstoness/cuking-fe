@@ -19,12 +19,14 @@ import {
   WhatsappLogoIcon,
 } from '@phosphor-icons/react';
 import { api } from '@/lib/api';
+import { errorCode } from '@/lib/api/errorCodes';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
 import { Button } from '@/components/ui/Button';
 import { FormError, Input, Textarea } from '@/components/ui/Field';
 import { PageHead } from '@/components/ui/PageHead';
 import { hariTanggal, localDate } from '@/lib/format';
+import { parseCatAreaHtm } from '@/lib/catAreaHtm';
 import { openingRules } from '@/lib/openingHours';
 import { SENT_KEY } from '@/features/reservation/sentKey';
 import { usePageMeta } from '@/lib/usePageMeta';
@@ -181,6 +183,8 @@ export function ReservationPage() {
   const navigate = useNavigate();
   const { user, loading } = useAuth();
   const { data: settings } = useSiteSettings();
+  const htm = parseCatAreaHtm(settings);
+  const catMaxGuests = settings?.cat_area_max_guests ?? null;
   const { openHour, closeHour, closedDay } = openingRules(settings?.opening_hours);
 
   const [date, setDate] = useState('');
@@ -188,6 +192,12 @@ export function ReservationPage() {
   const [guests, setGuests] = useState(2);
   const [area, setArea] = useState(areas[0].value);
   const [error, setError] = useState<string | null>(null);
+  const activeMaxGuests =
+    area === 'Catroom Area' && catMaxGuests ? Math.min(MAX_GUESTS, catMaxGuests) : MAX_GUESTS;
+
+  useEffect(() => {
+    if (guests > activeMaxGuests) setGuests(activeMaxGuests);
+  }, [guests, activeMaxGuests]);
 
   const days = useMemo(
     () =>
@@ -255,8 +265,14 @@ export function ReservationPage() {
         state: reservation,
         replace: true,
       });
-    } catch {
-      setError('Reservasi gagal dikirim. Cek koneksimu, lalu coba lagi.');
+    } catch (cause) {
+      if (errorCode(cause) === 'CAT_AREA_MAX_GUESTS_EXCEEDED') {
+        setError(
+          `Maksimal tamu untuk Catroom Area adalah ${catMaxGuests ?? activeMaxGuests} orang.`,
+        );
+      } else {
+        setError('Reservasi gagal dikirim. Cek koneksimu, lalu coba lagi.');
+      }
     }
   };
 
@@ -361,14 +377,18 @@ export function ReservationPage() {
               <button
                 type="button"
                 aria-label="Tambah tamu"
-                disabled={guests >= MAX_GUESTS}
+                disabled={guests >= activeMaxGuests}
                 onClick={() => setGuests((prev) => prev + 1)}
                 className="grid size-12 place-items-center hover:bg-track disabled:text-field"
               >
                 <PlusIcon size={18} />
               </button>
             </div>
-            <p className="mt-3 text-sm text-mute">Maksimal {MAX_GUESTS} orang per reservasi.</p>
+            <p className="mt-3 text-sm text-mute">
+              {area === 'Catroom Area' && catMaxGuests
+                ? `Maksimal ${activeMaxGuests} orang per reservasi di Catroom Area.`
+                : `Maksimal ${MAX_GUESTS} orang per reservasi.`}
+            </p>
           </Step>
 
           <Step number={3} title="Area duduk" done>
@@ -397,6 +417,16 @@ export function ReservationPage() {
                     <span className="flex-1">
                       <span className="block font-semibold">{item.value}</span>
                       <span className="block text-[13px] text-mute">{item.note}</span>
+                      {item.value === 'Catroom Area' && (htm?.priceLabel || catMaxGuests) ? (
+                        <span className="mt-1 block text-[13px] font-semibold text-green tabular-nums">
+                          {[
+                            htm?.priceLabel ? `HTM ${htm.priceLabel}` : null,
+                            catMaxGuests ? `Maks. ${catMaxGuests} orang` : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
+                      ) : null}
                     </span>
                     {selected ? (
                       <CheckCircleIcon size={24} className="text-green" aria-hidden />
@@ -407,6 +437,47 @@ export function ReservationPage() {
                 );
               })}
             </div>
+            {area === 'Catroom Area' && htm ? (
+              htm.promos.length > 0 ? (
+                <div className="mt-3 rounded-control border border-line bg-white px-4 py-3 text-sm text-body">
+                  <p className="font-semibold text-ink">
+                    HTM Catroom Area{htm.priceLabel ? `: ${htm.priceLabel}` : ''}
+                  </p>
+                  <ul className="mt-1.5 space-y-1.5">
+                    {htm.promos.map((promo, index) => {
+                      const extra = [
+                        promo.includes.length > 0 ? promo.includes.join(' + ') : null,
+                        promo.savingsLabel,
+                        promo.note,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ');
+                      return (
+                        <li key={`${promo.title}-${index}`} className="tabular-nums">
+                          <span className="font-medium text-ink">{promo.title}</span>
+                          {promo.priceLabel ? `: ${promo.priceLabel}` : ''}
+                          {promo.normalPriceLabel ? (
+                            <span className="ml-1.5 text-xs text-mute line-through">
+                              {promo.normalPriceLabel}
+                            </span>
+                          ) : null}
+                          {extra ? <span className="block text-xs text-mute">{extra}</span> : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <p className="mt-1.5 text-mute">
+                    {htm.note ? `${htm.note} ` : ''}Dibayar langsung di kasir.
+                  </p>
+                </div>
+              ) : (
+                <p className="mt-3 text-sm leading-relaxed text-body">
+                  {htm.note
+                    ? `HTM Catroom Area: ${htm.summary}. Dibayar langsung di kasir.`
+                    : `HTM Catroom Area ${htm.priceLabel}, dibayar langsung di kasir.`}
+                </p>
+              )
+            ) : null}
           </Step>
 
           <Step number={4} title="Data pemesan">

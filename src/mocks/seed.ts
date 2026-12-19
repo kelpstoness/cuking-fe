@@ -522,6 +522,10 @@ export const settingsSeed: SiteSettings = {
   default_meta_title: 'Bilik Kucing, cat cafe dan program adopsi di Depok',
   default_meta_description:
     'Menu, jam buka, profil kucing, dan program adopsi Bilik Kucing di Kukusan, Beji, Depok.',
+  cat_area_htm: null,
+  cat_area_htm_promos: [],
+  cat_area_htm_note: null,
+  cat_area_max_guests: null,
   updated_at: iso(4),
 };
 

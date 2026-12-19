@@ -10,14 +10,17 @@ import {
   ForkKnifeIcon,
   LeafIcon,
   SealPercentIcon,
+  TicketIcon,
 } from '@phosphor-icons/react';
 import type { Icon } from '@phosphor-icons/react';
 import { useMenus } from '@/features/menu/useMenus';
+import { useSiteSettings } from '@/features/site/useSiteSettings';
 import { api } from '@/lib/api';
 import { ButtonLink } from '@/components/ui/Button';
 import { FilterChips } from '@/components/ui/FilterChips';
 import { PageHead } from '@/components/ui/PageHead';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
+import { parseCatAreaHtm } from '@/lib/catAreaHtm';
 import { rupiah, tanggal } from '@/lib/format';
 import { usePageMeta } from '@/lib/usePageMeta';
 import pageMeta from '@/seo/pages.json';
@@ -40,6 +43,8 @@ export function MenuPage() {
 
   const isAdmin = useIsAdmin();
   const menus = useMenus();
+  const settings = useSiteSettings();
+  const htm = parseCatAreaHtm(settings.data);
   const promos = useQuery({ queryKey: ['promos', 'public'], queryFn: () => api.promos.list(true) });
   const [category, setCategory] = useState('Semua');
   const listRef = useRef<HTMLDivElement>(null);
@@ -56,6 +61,66 @@ export function MenuPage() {
         title="Menu dan promo"
         description="Harga di sini sama dengan papan menu di kafe. Bayarnya langsung di kasir."
       />
+
+      {htm ? (
+        <section
+          aria-labelledby="judul-htm"
+          className="mt-8 rounded-card border border-line bg-white px-5 py-4 sm:px-6 sm:py-5"
+        >
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div className="flex items-start gap-3.5">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-mint text-green">
+                <TicketIcon size={20} aria-hidden />
+              </span>
+              <div>
+                <h2 id="judul-htm" className="text-lg leading-snug text-ink sm:text-xl">
+                  HTM Catroom Area
+                </h2>
+                <p className="mt-0.5 text-[15px] leading-relaxed text-body">
+                  {htm.note ?? 'Berlaku untuk masuk ke area kucing. Dibayar langsung di kasir.'}
+                </p>
+              </div>
+            </div>
+            {htm.priceLabel ? (
+              <p className="pl-13.5 font-display text-2xl font-extrabold text-ink tabular-nums sm:pl-0 sm:text-right sm:text-3xl">
+                {htm.priceLabel}
+              </p>
+            ) : null}
+          </div>
+          {htm.promos.length > 0 ? (
+            <div className="mt-4 border-t border-line pt-4">
+              <p className="text-sm font-semibold text-ink">Paket promo Catroom Area</p>
+              <ul className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
+                {htm.promos.map((promo, index) => (
+                  <li
+                    key={`${promo.title}-${index}`}
+                    className="flex items-start justify-between gap-4 rounded-control border border-line bg-bone/60 px-3.5 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold text-ink">{promo.title}</p>
+                      {promo.includes.length > 0 ? (
+                        <p className="mt-0.5 text-sm text-body">{promo.includes.join(' + ')}</p>
+                      ) : null}
+                      {promo.note ? <p className="mt-0.5 text-sm text-mute">{promo.note}</p> : null}
+                    </div>
+                    {promo.priceLabel ? (
+                      <div className="shrink-0 text-right tabular-nums">
+                        <p className="font-semibold text-ink">{promo.priceLabel}</p>
+                        {promo.normalPriceLabel ? (
+                          <p className="text-xs text-mute line-through">{promo.normalPriceLabel}</p>
+                        ) : null}
+                        {promo.savingsLabel ? (
+                          <p className="text-xs font-semibold text-green">{promo.savingsLabel}</p>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       {promos.data && promos.data.length > 0 ? (
         <section className="mt-10" aria-label="Promo berjalan">

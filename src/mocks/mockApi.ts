@@ -14,6 +14,7 @@ import type {
   Article,
   DashboardSummary,
   Cat,
+  CatAreaHtmPromo,
   CatQuery,
   CatDraft,
   ChatReply,
@@ -192,6 +193,53 @@ const nowIso = () => new Date().toISOString();
 
 /** Dipakai untuk menguji state error tanpa mematikan jaringan. */
 /** Error 5xx tiruan membawa request_id, seperti yang akan dikirim backend, supaya kode laporan ikut teruji. */
+function enrichHtmPromos(
+  promos: CatAreaHtmPromo[] | undefined,
+  catAreaHtm: number | null,
+  menus: Menu[],
+): CatAreaHtmPromo[] {
+  if (!Array.isArray(promos)) return [];
+  const menuMap = new Map(menus.map((m) => [m.id, m]));
+  const hasNormalHtm = catAreaHtm !== null && catAreaHtm !== undefined;
+
+  return promos.map((p) => {
+    const htm_quantity = Number.isInteger(p.htm_quantity) && p.htm_quantity >= 1 ? p.htm_quantity : 1;
+    const items = (p.items ?? []).map((entry) => {
+      const menu = menuMap.get(entry.menu_id);
+      const unit_price = menu ? menu.price : null;
+      return {
+        menu_id: entry.menu_id,
+        quantity: entry.quantity,
+        name: menu?.name ?? null,
+        category: menu?.category ?? null,
+        unit_price,
+        subtotal: unit_price !== null ? unit_price * entry.quantity : null,
+        is_available: menu ? Boolean(menu.is_available) : false,
+        image_url: menu?.image_url ?? null,
+      };
+    });
+    const items_total = items.reduce((sum, item) => sum + (item.subtotal ?? 0), 0);
+    const htm_total = hasNormalHtm ? catAreaHtm * htm_quantity : null;
+    const normal_price = hasNormalHtm ? (htm_total ?? 0) + items_total : null;
+    const explicit = p.price !== null && p.price !== undefined ? p.price : null;
+    const price = explicit !== null ? explicit : normal_price;
+    const savings =
+      normal_price !== null && price !== null && normal_price > price ? normal_price - price : 0;
+
+    return {
+      title: p.title,
+      htm_quantity,
+      price,
+      htm_total,
+      items_total,
+      normal_price,
+      savings,
+      note: p.note ?? null,
+      items,
+    };
+  });
+}
+
 function serverError(message: string) {
   return new ApiError(message, 500, null, null, crypto.randomUUID());
 }
@@ -663,13 +711,86 @@ export const mockApi = {
     async get(): Promise<SiteSettings> {
       await wait(180);
       if (shouldFail()) throw serverError('Pengaturan situs gagal dimuat.');
-      return structuredClone(state.settings);
+      return {
+        ...structuredClone(state.settings),
+        cat_area_htm_promos: enrichHtmPromos(
+          state.settings.cat_area_htm_promos,
+          state.settings.cat_area_htm ?? null,
+          state.menus,
+        ),
+      };
     },
     async update(payload: Partial<SiteSettings>) {
       await wait(300);
-      state.settings = { ...state.settings, ...payload, updated_at: nowIso() };
+      const next: Partial<SiteSettings> = { ...payload };
+      if (next.cat_area_htm_note === '') next.cat_area_htm_note = null;
+      if (next.cat_area_max_guests !== undefined && next.cat_area_max_guests !== null) {
+        if (
+          !Number.isInteger(next.cat_area_max_guests) ||
+          next.cat_area_max_guests < 1 ||
+          next.cat_area_max_guests > 30
+        ) {
+          throw new ApiError('Maksimal tamu Catroom Area harus antara 1 sampai 30 orang.', 422);
+        }
+      }
+      const effectiveHtm =
+        next.cat_area_htm !== undefined ? next.cat_area_htm : (state.settings.cat_area_htm ?? null);
+      if (next.cat_area_htm_promos !== undefined) {
+        if (!Array.isArray(next.cat_area_htm_promos) || next.cat_area_htm_promos.length > 20) {
+          throw new ApiError('Maksimal 20 paket promo HTM.', 422);
+        }
+        const menuIds = new Set(state.menus.map((m) => m.id));
+        next.cat_area_htm_promos = next.cat_area_htm_promos.map((item) => {
+          const title = item.title.trim();
+          if (title.length < 2 || title.length > 100) {
+            throw new ApiError('Nama paket promo HTM harus 2 sampai 100 karakter.', 422);
+          }
+          const htm_quantity = Number.isInteger(item.htm_quantity) ? item.htm_quantity : 1;
+          if (htm_quantity < 1 || htm_quantity > 30) {
+            throw new ApiError('Jumlah HTM dalam paket harus 1 sampai 30.', 422);
+          }
+          const price = item.price === undefined ? null : item.price;
+          if (price === null && effectiveHtm === null) {
+            throw new ApiError('Harga paket wajib diisi jika HTM normal belum diset.', 422);
+          }
+          if (price !== null && (!Number.isInteger(price) || price < 0 || price > 10_000_000)) {
+            throw new ApiError('Harga paket promo HTM harus 0 sampai Rp10.000.000.', 422);
+          }
+          const note = item.note?.trim() || null;
+          if (note && note.length > 300) {
+            throw new ApiError('Catatan paket promo HTM maksimal 300 karakter.', 422);
+          }
+          const rawItems = Array.isArray(item.items) ? item.items : [];
+          if (rawItems.length > 20) {
+            throw new ApiError('Maksimal 20 menu per paket promo HTM.', 422);
+          }
+          const seen = new Set<string>();
+          const items = rawItems.map((entry) => {
+            if (!menuIds.has(entry.menu_id)) {
+              throw new ApiError('Menu di dalam paket tidak ditemukan.', 422);
+            }
+            if (seen.has(entry.menu_id)) {
+              throw new ApiError('Menu yang sama tidak boleh dipilih dua kali dalam satu paket.', 422);
+            }
+            seen.add(entry.menu_id);
+            if (!Number.isInteger(entry.quantity) || entry.quantity < 1 || entry.quantity > 50) {
+              throw new ApiError('Jumlah menu dalam paket harus 1 sampai 50.', 422);
+            }
+            return { menu_id: entry.menu_id, quantity: entry.quantity };
+          });
+          return { title, htm_quantity, price, note, items };
+        });
+      }
+      state.settings = { ...state.settings, ...next, updated_at: nowIso() };
       save();
-      return structuredClone(state.settings);
+      return {
+        ...structuredClone(state.settings),
+        cat_area_htm_promos: enrichHtmPromos(
+          state.settings.cat_area_htm_promos,
+          state.settings.cat_area_htm ?? null,
+          state.menus,
+        ),
+      };
     },
     async uploadHero(file: File) {
       await wait(300);
@@ -1328,6 +1449,20 @@ export const mockApi = {
   reservations: {
     async create(payload: ReservationDraft): Promise<Reservation> {
       await wait(420);
+      const catMax = state.settings.cat_area_max_guests;
+      if (
+        /cat|kucing/i.test(payload.table_area ?? '') &&
+        typeof catMax === 'number' &&
+        catMax > 0 &&
+        payload.guest_count > catMax
+      ) {
+        throw new ApiError(
+          `Maksimal tamu untuk Catroom Area adalah ${catMax} orang.`,
+          422,
+          null,
+          'CAT_AREA_MAX_GUESTS_EXCEEDED',
+        );
+      }
       const suffix = Math.floor(Math.random() * 0xffff)
         .toString(16)
         .toUpperCase()

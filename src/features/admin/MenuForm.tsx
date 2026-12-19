@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
-import { Checkbox, FormError, Input } from '@/components/ui/Field';
+import { Checkbox, FormError, Input, RupiahInput } from '@/components/ui/Field';
 import { ImageField } from '@/components/ui/ImageField';
 import { useToast } from '@/components/ui/Toast';
 import { api } from '@/lib/api';
@@ -22,7 +22,7 @@ export function MenuForm({
   const toast = useToast();
   const [name, setName] = useState(menu?.name ?? '');
   const [category, setCategory] = useState(menu?.category ?? '');
-  const [price, setPrice] = useState(menu ? String(menu.price) : '');
+  const [price, setPrice] = useState<number | null>(menu ? menu.price : null);
   const [description, setDescription] = useState(menu?.description ?? '');
   const [available, setAvailable] = useState(menu?.is_available ?? true);
   const [imageUrl, setImageUrl] = useState(menu?.image_url ?? '');
@@ -34,7 +34,7 @@ export function MenuForm({
       const body = {
         name: name.trim(),
         category: category.trim(),
-        price: Number(price),
+        price: price ?? 0,
         is_available: available,
         description: description.trim(),
       };
@@ -63,8 +63,8 @@ export function MenuForm({
           event.preventDefault();
           if (name.trim().length < 2) return setError('Nama menu minimal 2 karakter.');
           if (category.trim().length < 2) return setError('Kategori minimal 2 karakter.');
-          if (!Number.isInteger(Number(price)) || Number(price) <= 0) {
-            return setError('Isi harga dalam rupiah, tanpa titik atau koma.');
+          if (price === null || !Number.isInteger(price) || price <= 0) {
+            return setError('Isi harga lebih dari Rp0.');
           }
           setError(null);
           save.mutate();
@@ -92,15 +92,7 @@ export function MenuForm({
               <option key={item} value={item} />
             ))}
           </datalist>
-          <Input
-            label="Harga (Rp)"
-            required
-            type="number"
-            min={1000}
-            step={1000}
-            value={price}
-            onChange={(event) => setPrice(event.target.value)}
-          />
+          <RupiahInput label="Harga (Rp)" required value={price} onChange={setPrice} />
         </div>
         <Input
           label="Keterangan singkat"

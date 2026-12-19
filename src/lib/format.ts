@@ -5,6 +5,21 @@ export const rupiah = (value: number) =>
     maximumFractionDigits: 0,
   }).format(value);
 
+/** Format angka bulat ke ribuan Indonesia untuk input harga, misalnya 35000 -> "35.000". */
+export const formatRupiahInput = (value: number | null | undefined): string => {
+  if (value === null || value === undefined || !Number.isFinite(value)) return '';
+  const digits = String(Math.max(0, Math.trunc(value)));
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+};
+
+/** Ambil angka bulat dari teks input rupiah ("Rp 35.000" -> 35000, "" -> null). */
+export const parseRupiahInput = (raw: string): number | null => {
+  const digits = raw.replace(/\D/g, '').slice(0, 12);
+  if (!digits) return null;
+  const normalized = digits.replace(/^0+(?=\d)/, '');
+  return Number(normalized);
+};
+
 export const tanggal = (value: string | null) => {
   if (!value) return '-';
   return new Intl.DateTimeFormat('id-ID', {

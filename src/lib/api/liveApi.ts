@@ -212,6 +212,18 @@ export const liveApi = {
       if ('hero_image_url' in payload_) {
         body.hero_image_urls = payload_.hero_image_url ? [payload_.hero_image_url] : [];
       }
+      if ('cat_area_htm_promos' in payload_ && Array.isArray(payload_.cat_area_htm_promos)) {
+        body.cat_area_htm_promos = payload_.cat_area_htm_promos.map((item) => ({
+          title: item.title,
+          htm_quantity: item.htm_quantity,
+          price: item.price,
+          note: item.note,
+          items: (item.items ?? []).map((entry) => ({
+            menu_id: entry.menu_id,
+            quantity: entry.quantity,
+          })),
+        }));
+      }
       const payload = await request<Be>('/site-settings', { method: 'PUT', body });
       return siteFromBe(payload.data as Be);
     },
