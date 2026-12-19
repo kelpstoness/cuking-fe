@@ -7,12 +7,12 @@ import { openingStatus } from '@/lib/openingHours';
 import { waLink } from '@/lib/format';
 
 const linkClass =
-  'inline-flex min-h-11 items-center text-mint underline-offset-4 hover:text-white hover:underline sm:min-h-8';
+  'inline-flex min-h-11 items-center text-body underline-offset-4 hover:text-ink hover:underline sm:min-h-8';
 
 function Column({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div>
-      <p className="mb-1.5 text-sm font-semibold text-cream">{title}</p>
+      <p className="mb-1.5 text-sm font-semibold text-ink">{title}</p>
       <ul className="text-[15px]">{children}</ul>
     </div>
   );
@@ -52,7 +52,7 @@ export function SiteFooter() {
 
   // pb-24: ruang bawah supaya tombol "Tanya kafe" tidak menutupi teks footer saat halaman habis.
   return (
-    <footer className="bg-green pb-24 text-cream">
+    <footer className="bg-primary pb-24 text-ink">
       <div className="wrap pt-12 sm:pt-14">
         <div className="flex flex-col justify-between gap-10 lg:flex-row">
           <div>
@@ -60,7 +60,7 @@ export function SiteFooter() {
               {settings?.cafe_name ?? 'Bilik Kucing'}
             </p>
             <p className="mt-3 text-[15px] font-semibold">{today}</p>
-            <address className="mt-1 max-w-xs text-[15px] leading-relaxed text-mint not-italic">
+            <address className="mt-1 max-w-xs text-[15px] leading-relaxed text-body not-italic">
               {settings?.address}
             </address>
           </div>
@@ -95,10 +95,10 @@ export function SiteFooter() {
                 </Link>
               </li>
             </Column>
-            <Column title="Kucing">
+            <Column title="Adopsi">
               <li>
-                <Link to="/kucing" className={linkClass}>
-                  Galeri
+                <Link to="/adopsi" className={linkClass}>
+                  Adopsi
                 </Link>
               </li>
               {isAdmin ? null : (
@@ -196,7 +196,7 @@ export function SiteFooter() {
           <p>Proyek capstone Asah 2026, tim A26-CS044</p>
         </div>
 
-        <p className="mt-6 text-[13px] text-mint">
+        <p className="mt-6 text-[13px] text-body">
           © {new Date().getFullYear()} {settings?.cafe_name ?? 'Bilik Kucing'}
         </p>
       </div>

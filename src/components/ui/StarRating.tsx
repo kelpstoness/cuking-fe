@@ -11,7 +11,7 @@ export function StarRating({
   legend: string;
   value: number;
   onChange: (value: number) => void;
-  /** Untuk latar hijau: pertanyaan jadi judul banner, bintang dan teksnya terang. */
+  /** Untuk latar primary terang: pertanyaan jadi judul banner dengan teks dan bintang gelap. */
   onGreen?: boolean;
   /** Arti tiap bintang, dari 1 sampai 5. */
   labels?: [string, string, string, string, string];
@@ -21,7 +21,7 @@ export function StarRating({
       <legend
         className={cn(
           onGreen
-            ? 'font-display text-2xl leading-tight font-extrabold text-cream sm:text-3xl'
+            ? 'font-display text-2xl leading-tight font-extrabold text-ink sm:text-3xl'
             : 'text-sm font-semibold',
         )}
       >
@@ -40,8 +40,8 @@ export function StarRating({
                 'grid size-12 place-items-center rounded-lg',
                 onGreen
                   ? star <= value
-                    ? 'text-tang'
-                    : 'text-mint hover:text-white'
+                    ? 'text-ink'
+                    : 'text-body hover:text-ink'
                   : star <= value
                     ? 'text-green'
                     : 'text-field hover:text-body',
@@ -52,11 +52,9 @@ export function StarRating({
           ))}
         </div>
         {labels ? (
-          <p className={cn('text-[15px]', onGreen ? 'text-mint' : 'text-body')} aria-live="polite">
+          <p className="text-[15px] text-body" aria-live="polite">
             {value > 0 ? (
-              <span className={cn('font-semibold', onGreen ? 'text-white' : 'text-ink')}>
-                {labels[value - 1]}
-              </span>
+              <span className="font-semibold text-ink">{labels[value - 1]}</span>
             ) : (
               `1 ${labels[0].toLowerCase()}, 5 ${labels[4].toLowerCase()}`
             )}

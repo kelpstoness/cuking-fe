@@ -220,7 +220,7 @@ export function ChatWidget() {
         aria-expanded={open}
         aria-controls="panel-tanya"
         className={cn(
-          'fixed right-4 bottom-4 z-30 inline-flex min-h-12 items-center gap-2 rounded-full bg-green px-4 font-semibold text-white shadow-raised transition-[background-color,translate,opacity] duration-200 hover:bg-green-dark focus-visible:translate-y-0 focus-visible:opacity-100 motion-reduce:transition-none md:right-6 md:bottom-6',
+          'fixed right-4 bottom-4 z-30 inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-4 font-semibold text-ink shadow-raised transition-[background-color,translate,opacity] duration-200 hover:bg-primary-dark focus-visible:translate-y-0 focus-visible:opacity-100 motion-reduce:transition-none md:right-6 md:bottom-6',
           tucked && 'pointer-events-none translate-y-[150%] opacity-0',
           open && 'hidden',
         )}
@@ -237,12 +237,12 @@ export function ChatWidget() {
           aria-labelledby="judul-tanya"
           className="fixed inset-x-3 bottom-3 z-40 flex max-h-[min(80dvh,36rem)] origin-bottom-right animate-pop flex-col overflow-hidden rounded-card border border-line bg-white shadow-raised sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-96 md:right-6 md:bottom-6"
         >
-          <header className="flex items-start gap-3 bg-green py-3 pr-2 pl-5 text-white">
+          <header className="flex items-start gap-3 bg-primary py-3 pr-2 pl-5 text-ink">
             <div className="min-w-0 py-1">
               <h2 id="judul-tanya" className="text-lg leading-tight">
                 Tanya kafe
               </h2>
-              <p className="mt-0.5 text-[13px] text-mint">
+              <p className="mt-0.5 text-[13px] text-body">
                 Dijawab otomatis dari info Bilik Kucing
               </p>
             </div>
@@ -250,7 +250,7 @@ export function ChatWidget() {
               type="button"
               aria-label="Tutup panel tanya"
               onClick={() => setOpen(false)}
-              className="ml-auto grid size-11 shrink-0 place-items-center rounded-control hover:bg-green-dark"
+              className="ml-auto grid size-11 shrink-0 place-items-center rounded-control hover:bg-primary-dark"
             >
               <XIcon size={18} aria-hidden />
             </button>
@@ -287,7 +287,7 @@ export function ChatWidget() {
               message.role === 'user' ? (
                 <p
                   key={message.id}
-                  className="ml-auto w-fit max-w-[88%] rounded-control bg-green px-3.5 py-2.5 text-[15px] leading-relaxed break-words whitespace-pre-line text-white"
+                  className="ml-auto w-fit max-w-[88%] rounded-control bg-primary px-3.5 py-2.5 text-[15px] leading-relaxed break-words whitespace-pre-line text-ink"
                 >
                   {message.content}
                 </p>
@@ -395,7 +395,7 @@ export function ChatWidget() {
                 type="submit"
                 aria-label="Kirim pertanyaan"
                 disabled={busy || value.trim().length === 0}
-                className="grid size-11 shrink-0 place-items-center rounded-control bg-green text-white hover:bg-green-dark disabled:bg-track disabled:text-mute"
+                className="grid size-11 shrink-0 place-items-center rounded-control bg-primary text-ink hover:bg-primary-dark disabled:bg-track disabled:text-mute"
               >
                 <PaperPlaneRightIcon size={20} weight="fill" aria-hidden />
               </button>

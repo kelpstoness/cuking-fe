@@ -14,6 +14,7 @@ import type {
   Article,
   DashboardSummary,
   Cat,
+  CatAreaHtmPromo,
   CatQuery,
   CatDraft,
   ChatReply,
@@ -43,6 +44,7 @@ import type {
   SiteSettings,
   User,
   UserDraft,
+  WhatsAppStatus,
 } from '@/types/domain';
 import type { AdoptionApplicationPayload, UserPreferencePayload } from '@/types/domain';
 import { ApiError } from '@/types/api';
@@ -134,6 +136,18 @@ function load(): MockState {
       tags: article.tags ?? [],
       is_noindex: article.is_noindex ?? false,
     }));
+    const seedShelter = new Map(sheltersSeed.map((row) => [row.id, row]));
+    saved.shelters = saved.shelters.map((row) => {
+      const seed = seedShelter.get(row.id);
+      return {
+        ...row,
+        address: row.address ?? seed?.address ?? null,
+        google_maps_url: row.google_maps_url ?? seed?.google_maps_url ?? null,
+        donation_accounts: Array.isArray(row.donation_accounts)
+          ? row.donation_accounts
+          : structuredClone(seed?.donation_accounts ?? []),
+      };
+    });
     return saved;
   } catch {
     return freshState();
@@ -192,6 +206,54 @@ const nowIso = () => new Date().toISOString();
 
 /** Dipakai untuk menguji state error tanpa mematikan jaringan. */
 /** Error 5xx tiruan membawa request_id, seperti yang akan dikirim backend, supaya kode laporan ikut teruji. */
+function enrichHtmPromos(
+  promos: CatAreaHtmPromo[] | undefined,
+  catAreaHtm: number | null,
+  menus: Menu[],
+): CatAreaHtmPromo[] {
+  if (!Array.isArray(promos)) return [];
+  const menuMap = new Map(menus.map((m) => [m.id, m]));
+  const hasNormalHtm = catAreaHtm !== null && catAreaHtm !== undefined;
+
+  return promos.map((p) => {
+    const htm_quantity =
+      Number.isInteger(p.htm_quantity) && p.htm_quantity >= 1 ? p.htm_quantity : 1;
+    const items = (p.items ?? []).map((entry) => {
+      const menu = menuMap.get(entry.menu_id);
+      const unit_price = menu ? menu.price : null;
+      return {
+        menu_id: entry.menu_id,
+        quantity: entry.quantity,
+        name: menu?.name ?? null,
+        category: menu?.category ?? null,
+        unit_price,
+        subtotal: unit_price !== null ? unit_price * entry.quantity : null,
+        is_available: menu ? Boolean(menu.is_available) : false,
+        image_url: menu?.image_url ?? null,
+      };
+    });
+    const items_total = items.reduce((sum, item) => sum + (item.subtotal ?? 0), 0);
+    const htm_total = hasNormalHtm ? catAreaHtm * htm_quantity : null;
+    const normal_price = hasNormalHtm ? (htm_total ?? 0) + items_total : null;
+    const explicit = p.price !== null && p.price !== undefined ? p.price : null;
+    const price = explicit !== null ? explicit : normal_price;
+    const savings =
+      normal_price !== null && price !== null && normal_price > price ? normal_price - price : 0;
+
+    return {
+      title: p.title,
+      htm_quantity,
+      price,
+      htm_total,
+      items_total,
+      normal_price,
+      savings,
+      note: p.note ?? null,
+      items,
+    };
+  });
+}
+
 function serverError(message: string) {
   return new ApiError(message, 500, null, null, crypto.randomUUID());
 }
@@ -416,7 +478,7 @@ const chatKnowledge = () => {
       keys: ['adopsi', 'adopt', 'ambil kucing', 'syarat'],
       answer:
         'Alurnya: isi screening, lihat kucing yang cocok, lalu ajukan adopsi di profil kucingnya. Pengelola membaca pengajuanmu dan mengajak ngobrol lewat WhatsApp sebelum ada keputusan.',
-      source: { id: 'kb-02', title: 'Alur dan syarat adopsi', url: '/tentang#alur' },
+      source: { id: 'kb-02', title: 'Alur dan syarat adopsi', url: '/adopsi#alur' },
     },
     {
       keys: ['reservasi', 'booking', 'meja', 'pesan tempat'],
@@ -433,7 +495,7 @@ const chatKnowledge = () => {
     {
       keys: ['kucing', 'profil', 'siapa saja'],
       answer: `Saat ini ada ${state.cats.length} kucing di data kami, ${state.cats.filter((c) => c.status === 'Tersedia').length} di antaranya sedang dibuka untuk adopsi.`,
-      source: { id: 'cats', title: 'Galeri kucing', url: '/kucing' },
+      source: { id: 'cats', title: 'Adopsi', url: '/adopsi' },
     },
   ];
 };
@@ -663,13 +725,89 @@ export const mockApi = {
     async get(): Promise<SiteSettings> {
       await wait(180);
       if (shouldFail()) throw serverError('Pengaturan situs gagal dimuat.');
-      return structuredClone(state.settings);
+      return {
+        ...structuredClone(state.settings),
+        cat_area_htm_promos: enrichHtmPromos(
+          state.settings.cat_area_htm_promos,
+          state.settings.cat_area_htm ?? null,
+          state.menus,
+        ),
+      };
     },
     async update(payload: Partial<SiteSettings>) {
       await wait(300);
-      state.settings = { ...state.settings, ...payload, updated_at: nowIso() };
+      const next: Partial<SiteSettings> = { ...payload };
+      if (next.cat_area_htm_note === '') next.cat_area_htm_note = null;
+      if (next.cat_area_max_guests !== undefined && next.cat_area_max_guests !== null) {
+        if (
+          !Number.isInteger(next.cat_area_max_guests) ||
+          next.cat_area_max_guests < 1 ||
+          next.cat_area_max_guests > 30
+        ) {
+          throw new ApiError('Maksimal tamu Catroom Area harus antara 1 sampai 30 orang.', 422);
+        }
+      }
+      const effectiveHtm =
+        next.cat_area_htm !== undefined ? next.cat_area_htm : (state.settings.cat_area_htm ?? null);
+      if (next.cat_area_htm_promos !== undefined) {
+        if (!Array.isArray(next.cat_area_htm_promos) || next.cat_area_htm_promos.length > 20) {
+          throw new ApiError('Maksimal 20 paket promo HTM.', 422);
+        }
+        const menuIds = new Set(state.menus.map((m) => m.id));
+        next.cat_area_htm_promos = next.cat_area_htm_promos.map((item) => {
+          const title = item.title.trim();
+          if (title.length < 2 || title.length > 100) {
+            throw new ApiError('Nama paket promo HTM harus 2 sampai 100 karakter.', 422);
+          }
+          const htm_quantity = Number.isInteger(item.htm_quantity) ? item.htm_quantity : 1;
+          if (htm_quantity < 1 || htm_quantity > 30) {
+            throw new ApiError('Jumlah HTM dalam paket harus 1 sampai 30.', 422);
+          }
+          const price = item.price === undefined ? null : item.price;
+          if (price === null && effectiveHtm === null) {
+            throw new ApiError('Harga paket wajib diisi jika HTM normal belum diset.', 422);
+          }
+          if (price !== null && (!Number.isInteger(price) || price < 0 || price > 10_000_000)) {
+            throw new ApiError('Harga paket promo HTM harus 0 sampai Rp10.000.000.', 422);
+          }
+          const note = item.note?.trim() || null;
+          if (note && note.length > 300) {
+            throw new ApiError('Catatan paket promo HTM maksimal 300 karakter.', 422);
+          }
+          const rawItems = Array.isArray(item.items) ? item.items : [];
+          if (rawItems.length > 20) {
+            throw new ApiError('Maksimal 20 menu per paket promo HTM.', 422);
+          }
+          const seen = new Set<string>();
+          const items = rawItems.map((entry) => {
+            if (!menuIds.has(entry.menu_id)) {
+              throw new ApiError('Menu di dalam paket tidak ditemukan.', 422);
+            }
+            if (seen.has(entry.menu_id)) {
+              throw new ApiError(
+                'Menu yang sama tidak boleh dipilih dua kali dalam satu paket.',
+                422,
+              );
+            }
+            seen.add(entry.menu_id);
+            if (!Number.isInteger(entry.quantity) || entry.quantity < 1 || entry.quantity > 50) {
+              throw new ApiError('Jumlah menu dalam paket harus 1 sampai 50.', 422);
+            }
+            return { menu_id: entry.menu_id, quantity: entry.quantity };
+          });
+          return { title, htm_quantity, price, note, items };
+        });
+      }
+      state.settings = { ...state.settings, ...next, updated_at: nowIso() };
       save();
-      return structuredClone(state.settings);
+      return {
+        ...structuredClone(state.settings),
+        cat_area_htm_promos: enrichHtmPromos(
+          state.settings.cat_area_htm_promos,
+          state.settings.cat_area_htm ?? null,
+          state.menus,
+        ),
+      };
     },
     async uploadHero(file: File) {
       await wait(300);
@@ -798,6 +936,7 @@ export const mockApi = {
       await wait(280);
       const row: Menu = {
         ...payload,
+        is_best_seller: Boolean(payload.is_best_seller),
         image_url: fileUrl(file) ?? payload.image_url,
         id: uid('mn'),
         created_at: nowIso(),
@@ -825,6 +964,17 @@ export const mockApi = {
       state.menus = state.menus.filter((row) => row.id !== id);
       save();
       return { ok: true };
+    },
+    async toggleBestSeller(id: string, is_best_seller?: boolean) {
+      await wait(220);
+      const index = state.menus.findIndex((row) => row.id === id);
+      if (index < 0) throw new ApiError('Menu tidak ditemukan.', 404);
+      const current = state.menus[index];
+      const nextValue =
+        typeof is_best_seller === 'boolean' ? is_best_seller : !current.is_best_seller;
+      state.menus[index] = { ...current, is_best_seller: nextValue, updated_at: nowIso() };
+      save();
+      return structuredClone(state.menus[index]);
     },
     async template(): Promise<{ blob: Blob; name: string }> {
       return onlyLive();
@@ -1328,6 +1478,20 @@ export const mockApi = {
   reservations: {
     async create(payload: ReservationDraft): Promise<Reservation> {
       await wait(420);
+      const catMax = state.settings.cat_area_max_guests;
+      if (
+        /cat|kucing/i.test(payload.table_area ?? '') &&
+        typeof catMax === 'number' &&
+        catMax > 0 &&
+        payload.guest_count > catMax
+      ) {
+        throw new ApiError(
+          `Maksimal tamu untuk Catroom Area adalah ${catMax} orang.`,
+          422,
+          null,
+          'CAT_AREA_MAX_GUESTS_EXCEEDED',
+        );
+      }
       const suffix = Math.floor(Math.random() * 0xffff)
         .toString(16)
         .toUpperCase()
@@ -1438,6 +1602,9 @@ export const mockApi = {
       await wait(280);
       const row: Shelter = {
         ...payload,
+        address: payload.address ?? null,
+        google_maps_url: payload.google_maps_url ?? null,
+        donation_accounts: structuredClone(payload.donation_accounts ?? []),
         photo_url: fileUrl(file) ?? payload.photo_url ?? null,
         id: uid('shl'),
       };
@@ -1449,7 +1616,18 @@ export const mockApi = {
       await wait(260);
       const row = state.shelters.find((item) => item.id === id);
       if (!row) throw new ApiError('Shelter tidak ditemukan.', 404);
-      Object.assign(row, payload, file ? { photo_url: fileUrl(file) } : {});
+      Object.assign(
+        row,
+        payload,
+        payload.address !== undefined ? { address: payload.address ?? null } : {},
+        payload.google_maps_url !== undefined
+          ? { google_maps_url: payload.google_maps_url ?? null }
+          : {},
+        payload.donation_accounts !== undefined
+          ? { donation_accounts: structuredClone(payload.donation_accounts ?? []) }
+          : {},
+        file ? { photo_url: fileUrl(file) } : {},
+      );
       save();
       return structuredClone(row);
     },
@@ -1460,7 +1638,9 @@ export const mockApi = {
     },
     async template() {
       return {
-        blob: new Blob(['name,story,contact_info,is_active\n'], { type: 'text/csv' }),
+        blob: new Blob(['name,story,contact_info,address,google_maps_url,is_active\n'], {
+          type: 'text/csv',
+        }),
         name: 'template-shelter.csv',
       };
     },
@@ -1475,12 +1655,15 @@ export const mockApi = {
         .slice(1)
         .map((line) => line.split(',').map((cell) => cell.trim()))
         .filter(([name, story]) => name && story);
-      rows.forEach(([name, story, contact, active]) =>
+      rows.forEach(([name, story, contact, address, mapsUrl, active]) =>
         state.shelters.unshift({
           id: uid('shl'),
           name,
           story,
           contact_info: contact || null,
+          address: address || null,
+          google_maps_url: mapsUrl || null,
+          donation_accounts: [],
           photo_url: null,
           is_active: active !== 'false',
         }),
@@ -1700,6 +1883,66 @@ export const mockApi = {
       return answerChat(message.trim());
     },
   },
+
+  whatsapp: {
+    async status(): Promise<WhatsAppStatus> {
+      await wait(220);
+      if (shouldFail()) throw serverError('Gagal memeriksa status WhatsApp.');
+      return structuredClone(mockWaStatus);
+    },
+    async reset(): Promise<WhatsAppStatus> {
+      await wait(320);
+      if (shouldFail()) throw serverError('Gagal mereset sesi WhatsApp.');
+      mockWaStatus = {
+        state: 'qr_ready',
+        ready: false,
+        has_qr: true,
+        qr_data_url: MOCK_WA_QR_SVG,
+        qr_generated_at: new Date().toISOString(),
+        connected_number: null,
+        pending_queue_count: 0,
+        last_error: null,
+      };
+      return structuredClone(mockWaStatus);
+    },
+    async sendTest(body?: { to?: string; message?: string }) {
+      await wait(300);
+      if (shouldFail()) throw serverError('Gagal mengirim pesan tes.');
+      if (!mockWaStatus.ready) {
+        throw new ApiError(`WhatsApp client belum siap (state: ${mockWaStatus.state})`, 503);
+      }
+      return {
+        to: body?.to?.trim() || state.settings.whatsapp_number,
+        sent: true,
+      };
+    },
+  },
+};
+
+const MOCK_WA_QR_SVG =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="#2c1d18">' +
+      '<rect width="120" height="120" fill="#ffffff"/>' +
+      '<rect x="10" y="10" width="32" height="32" rx="3"/><rect x="16" y="16" width="20" height="20" fill="#fff"/><rect x="21" y="21" width="10" height="10"/>' +
+      '<rect x="78" y="10" width="32" height="32" rx="3"/><rect x="84" y="16" width="20" height="20" fill="#fff"/><rect x="89" y="21" width="10" height="10"/>' +
+      '<rect x="10" y="78" width="32" height="32" rx="3"/><rect x="16" y="84" width="20" height="20" fill="#fff"/><rect x="21" y="89" width="10" height="10"/>' +
+      '<rect x="52" y="16" width="10" height="10"/><rect x="52" y="34" width="10" height="10"/><rect x="64" y="25" width="8" height="8"/>' +
+      '<rect x="16" y="52" width="10" height="10"/><rect x="34" y="52" width="10" height="10"/><rect x="52" y="52" width="16" height="16"/>' +
+      '<rect x="78" y="52" width="12" height="12"/><rect x="98" y="52" width="12" height="12"/><rect x="52" y="78" width="10" height="10"/>' +
+      '<rect x="72" y="78" width="18" height="10"/><rect x="96" y="78" width="14" height="14"/><rect x="60" y="96" width="18" height="14"/><rect x="86" y="98" width="24" height="12"/>' +
+      '</svg>',
+  );
+
+let mockWaStatus: WhatsAppStatus = {
+  state: 'ready',
+  ready: true,
+  has_qr: false,
+  qr_data_url: null,
+  qr_generated_at: null,
+  connected_number: state.settings.whatsapp_number,
+  pending_queue_count: 0,
+  last_error: null,
 };
 
 export type MockApi = typeof mockApi;

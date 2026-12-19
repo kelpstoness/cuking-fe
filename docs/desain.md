@@ -9,22 +9,25 @@ file Figma `F5cwwiZMZDHn1pGmIP9b3H`: halaman Home, Components, dan Screens. toke
 | porsi | token | hex | dipakai untuk |
 | --- | --- | --- | --- |
 | 60 | bone, white | `#FAF8F3`, `#FFFFFF` | latar halaman dan panel |
-| 30 | green, green-dark | `#2E6B47`, `#255A3B` | kartu, tombol utama, pilihan aktif, footer |
+| 30 | primary, primary-dark | `#9FD5C7`, `#82C2B2` | kartu, tombol utama, pilihan aktif, footer |
 | 10 | tang | `#F9AF56` | pil kata di beranda, status menunggu, promo |
 
-pendukung: ink `#2A1A16`, body `#5A4642`, mute `#76625D` untuk teks. line `#E6DFD6` untuk pemisah. field `#8E7E78` untuk garis kontrol. mint `#D9EBDD` dan cream `#F4F1E5` untuk teks di atas hijau. leaf `#85C98E` untuk status positif. brick `#A3352A` untuk error dan hapus.
+pendukung: ink `#2A1A16`, body `#5A4642`, mute `#76625D` untuk teks. line `#E6DFD6` untuk pemisah. field `#8E7E78` untuk garis kontrol. green `#24564C` dan green-dark `#1C453D` (Secondary Tosca Gelap PDF) untuk teks tautan, ikon, garis fokus, dan indikator di latar terang. mint `#E4F4EF` untuk latar ikon lembut. leaf `#9FD5C7` untuk status positif. brick `#A3352A` untuk error dan hapus.
 
-hijau utama diturunkan dari hijau logo. coklat merek hanya ada di logo dan ilustrasi. warna bawaan Tailwind dimatikan, jadi kelas di luar daftar ini tidak menghasilkan apa pun.
+primary memakai Main Tosca Design Guideline Digital 2024 (`#9FD5C7`) dengan teks `ink`/`body` agar lolos AA; Secondary Tosca Gelap (`#24564C`) dipakai untuk teks, ikon, dan garis di latar terang. warna bawaan Tailwind dimatikan, jadi kelas di luar daftar ini tidak menghasilkan apa pun.
 
 | pasangan | rasio |
 | --- | --- |
 | ink di bone | 15.73 |
 | body di bone | 8.28 |
 | mute di bone | 5.38 |
-| putih di green | 6.34 |
-| mint di green | 5.10 |
+| ink di primary | 10.19 |
+| body di primary | 5.36 |
+| ink di primary-dark | 8.20 |
+| green di bone | 7.88 |
+| green di mint | 7.36 |
 | ink di tang | 8.98 |
-| ink di leaf | 8.54 |
+| ink di leaf | 10.19 |
 | putih di brick | 6.77 |
 | field di putih (garis kontrol, ambang 3) | 3.88 |
 

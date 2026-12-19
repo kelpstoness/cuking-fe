@@ -1,5 +1,5 @@
 /**
- * Alamat profil kucing: /kucing/{nama}-{kode}, contoh /kucing/petsy-bk001.
+ * Alamat profil kucing: /adopsi/{nama}-{kode}, contoh /adopsi/petsy-bk001.
  * Kucing dicari lewat kodenya saja, jadi alamat lama tetap jalan kalau nama kucing diganti.
  * Logika yang sama ada di scripts/catPath.mjs untuk sitemap dan HTML SEO; ubah keduanya bersamaan.
  */
@@ -18,10 +18,10 @@ export function nameSlug(name: string): string {
 }
 
 export function catPath(cat: { id: string; name: string; cat_code?: string | null }): string {
-  if (!cat.cat_code) return `/kucing/${cat.id}`;
+  if (!cat.cat_code) return `/adopsi/${cat.id}`;
   const slug = nameSlug(cat.name);
   const code = cat.cat_code.toLowerCase();
-  return `/kucing/${slug ? `${slug}-${code}` : code}`;
+  return `/adopsi/${slug ? `${slug}-${code}` : code}`;
 }
 
 /** Bagian URL menjadi kunci pencarian: kode kucing (BK001) kalau ada di ujung, selain itu ID apa adanya. */

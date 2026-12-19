@@ -62,7 +62,7 @@ export function CatDetailPage() {
     cat.data
       ? breadcrumbSchema([
           { name: 'Beranda', path: '/' },
-          { name: 'Kucing', path: '/kucing' },
+          { name: 'Adopsi', path: '/adopsi' },
           { name: cat.data.name, path: catPath(cat.data) },
         ])
       : null,
@@ -87,7 +87,7 @@ export function CatDetailPage() {
           error={cat.error}
         />
         <div className="mt-5 text-center">
-          <BackLink to="/kucing">Galeri kucing</BackLink>
+          <BackLink to="/adopsi">Adopsi</BackLink>
         </div>
       </div>
     );
@@ -115,8 +115,8 @@ export function CatDetailPage() {
   }[data.status];
   const rest = others.data?.items.filter((item) => item.id !== data.id).slice(0, 3) ?? [];
 
-  type Fact = { label: string; value: string; Icon: Icon; done?: boolean };
-  const facts = [
+  type Fact = { label: string; value: string; Icon: Icon; done?: boolean; to?: string };
+  const rawFacts: (Fact | null)[] = [
     data.is_vaccinated != null
       ? {
           label: 'Vaksin',
@@ -137,12 +137,14 @@ export function CatDetailPage() {
       label: 'Asal',
       value: data.shelter?.name ?? data.shelter_name ?? 'Bilik Kucing',
       Icon: HouseLineIcon,
+      to: data.shelter_id ? `/tentang#shelter-${data.shelter_id}` : undefined,
     },
-  ].filter((fact): fact is Fact => fact !== null);
+  ];
+  const facts = rawFacts.filter((fact): fact is Fact => fact !== null);
 
   return (
     <div className="wrap pt-6 pb-20 sm:pt-8 lg:pb-28">
-      <BackLink to="/kucing">Galeri kucing</BackLink>
+      <BackLink to="/adopsi">Adopsi</BackLink>
 
       <div className="mt-4 grid gap-x-14 gap-y-8 md:grid-cols-2 lg:grid-cols-[1.05fr_1fr]">
         <div className="self-start md:sticky md:top-24">
@@ -200,7 +202,18 @@ export function CatDetailPage() {
                   </span>
                   {fact.label}
                 </dt>
-                <dd className="mt-0.5 font-semibold">{fact.value}</dd>
+                <dd className="mt-0.5 font-semibold">
+                  {fact.to ? (
+                    <Link
+                      to={fact.to}
+                      className="text-green underline underline-offset-4 hover:decoration-2"
+                    >
+                      {fact.value}
+                    </Link>
+                  ) : (
+                    fact.value
+                  )}
+                </dd>
               </div>
             ))}
           </dl>
@@ -232,16 +245,16 @@ export function CatDetailPage() {
               </ButtonLink>
             </div>
           ) : (
-            <div className="mt-8 rounded-card bg-green p-5 text-mint sm:p-7">
-              <h2 className="text-2xl text-cream">{copy.title}</h2>
+            <div className="mt-8 rounded-card bg-primary p-5 text-body sm:p-7">
+              <h2 className="text-2xl text-ink">{copy.title}</h2>
               <p className="mt-2 leading-relaxed">{copy.text}</p>
               <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                 {adoptable ? (
-                  <ButtonLink to={`/adopsi/${data.id}`} variant="light">
+                  <ButtonLink to={`/adopsi/${data.id}/ajukan`} variant="light">
                     Ajukan adopsi
                   </ButtonLink>
                 ) : data.status === 'Diadopsi' || data.status === 'Dalam proses' ? (
-                  <ButtonLink to="/kucing?status=Tersedia" variant="light">
+                  <ButtonLink to="/adopsi?status=Tersedia" variant="light">
                     Lihat yang bisa diadopsi
                   </ButtonLink>
                 ) : (
@@ -256,7 +269,7 @@ export function CatDetailPage() {
                       `Halo Bilik Kucing, saya mau tanya soal ${data.name}.`,
                     )}
                     variant="ghost"
-                    className="text-white"
+                    className="text-ink"
                   >
                     Tanya lewat WhatsApp
                   </ButtonAnchor>
@@ -272,7 +285,7 @@ export function CatDetailPage() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2 className="text-3xl text-ink sm:text-4xl">Yang juga mencari rumah</h2>
             <Link
-              to="/kucing?status=Tersedia"
+              to="/adopsi?status=Tersedia"
               className="inline-flex min-h-11 items-center font-semibold text-green underline underline-offset-4"
             >
               Lihat semua

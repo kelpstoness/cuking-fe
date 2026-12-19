@@ -71,7 +71,7 @@ export function QuestionCard({
                 className={cn(
                   'flex min-h-14 items-center justify-between gap-3 rounded-control border px-4 py-3 text-left font-semibold transition-[background-color,border-color,color,scale] active:scale-[0.98]',
                   active
-                    ? 'border-green bg-green text-white'
+                    ? 'border-green bg-primary text-ink'
                     : 'border-field bg-white text-ink hover:bg-track',
                 )}
               >

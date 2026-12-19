@@ -54,7 +54,7 @@ const empty: Draft = {
 
 const MAX_TAGS = 10;
 const STATIC_LINKS: LinkSuggestion[] = [
-  { path: '/kucing', label: 'Galeri kucing' },
+  { path: '/adopsi', label: 'Adopsi' },
   { path: '/kuis', label: 'Screening adopsi' },
   { path: '/reservasi', label: 'Reservasi kunjungan' },
   { path: '/menu', label: 'Menu kafe' },

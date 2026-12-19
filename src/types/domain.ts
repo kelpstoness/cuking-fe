@@ -42,12 +42,21 @@ export type UserDraft = Pick<User, 'full_name' | 'email' | 'role'> & {
   password?: string;
 };
 
+export interface ShelterDonationAccount {
+  bank_name: string;
+  account_number: string;
+  account_name: string;
+}
+
 export interface Shelter {
   id: string;
   name: string;
   story: string;
   photo_url: string | null;
   contact_info: string | null;
+  address: string | null;
+  google_maps_url: string | null;
+  donation_accounts: ShelterDonationAccount[];
   is_active: boolean;
 }
 
@@ -117,6 +126,7 @@ export interface Menu {
   category: string;
   price: number;
   is_available: boolean;
+  is_best_seller?: boolean;
   description?: string | null;
   image_url: string | null;
   created_at: string;
@@ -214,6 +224,29 @@ export interface SystemHealth {
   services: { name: string; state: ServiceState }[];
 }
 
+export interface CatAreaHtmPromoMenuItem {
+  menu_id: string;
+  quantity: number;
+  name?: string | null;
+  category?: string | null;
+  unit_price?: number | null;
+  subtotal?: number | null;
+  is_available?: boolean;
+  image_url?: string | null;
+}
+
+export interface CatAreaHtmPromo {
+  title: string;
+  htm_quantity: number;
+  price: number | null;
+  htm_total?: number | null;
+  items_total?: number;
+  normal_price?: number | null;
+  savings?: number;
+  note: string | null;
+  items: CatAreaHtmPromoMenuItem[];
+}
+
 export interface SiteSettings {
   id: string;
   cafe_name: string;
@@ -233,6 +266,14 @@ export interface SiteSettings {
   chatbot_knowledge_base?: string | null;
   default_meta_title: string | null;
   default_meta_description: string | null;
+  /** HTM normal Catroom Area dalam rupiah. */
+  cat_area_htm?: number | null;
+  /** Daftar paket promo HTM Catroom Area. */
+  cat_area_htm_promos?: CatAreaHtmPromo[];
+  /** Catatan singkat HTM Catroom Area (durasi, syarat, dsb.). */
+  cat_area_htm_note?: string | null;
+  /** Batas maksimal tamu per reservasi untuk Catroom Area (1 sampai 30). */
+  cat_area_max_guests?: number | null;
   updated_at: string;
 }
 
@@ -408,7 +449,7 @@ export type CatDraft = Omit<Cat, 'id' | 'created_at' | 'updated_at' | 'photos' |
 
 export type MenuDraft = Pick<
   Menu,
-  'name' | 'category' | 'price' | 'is_available' | 'description' | 'image_url'
+  'name' | 'category' | 'price' | 'is_available' | 'is_best_seller' | 'description' | 'image_url'
 >;
 
 export type PromoDraft = Pick<
@@ -605,3 +646,14 @@ export type FaqDraft = Pick<
   Faq,
   'question' | 'answer' | 'category' | 'display_order' | 'is_active'
 >;
+
+export interface WhatsAppStatus {
+  state: string;
+  ready: boolean;
+  has_qr: boolean;
+  qr_data_url: string | null;
+  qr_generated_at: string | null;
+  connected_number: string | null;
+  pending_queue_count: number;
+  last_error: string | null;
+}

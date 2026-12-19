@@ -35,6 +35,7 @@ import type {
   User,
   UserDraft,
   UserPreferencePayload,
+  WhatsAppStatus,
 } from '@/types/domain';
 import { download, postChat, request, tokenStore } from '@/lib/api/http';
 import { ApiError } from '@/types/api';
@@ -212,6 +213,18 @@ export const liveApi = {
       if ('hero_image_url' in payload_) {
         body.hero_image_urls = payload_.hero_image_url ? [payload_.hero_image_url] : [];
       }
+      if ('cat_area_htm_promos' in payload_ && Array.isArray(payload_.cat_area_htm_promos)) {
+        body.cat_area_htm_promos = payload_.cat_area_htm_promos.map((item) => ({
+          title: item.title,
+          htm_quantity: item.htm_quantity,
+          price: item.price,
+          note: item.note,
+          items: (item.items ?? []).map((entry) => ({
+            menu_id: entry.menu_id,
+            quantity: entry.quantity,
+          })),
+        }));
+      }
       const payload = await request<Be>('/site-settings', { method: 'PUT', body });
       return siteFromBe(payload.data as Be);
     },
@@ -318,6 +331,13 @@ export const liveApi = {
     async remove(id: string) {
       await request<null>(`/menus/${id}`, { method: 'DELETE' });
       return { ok: true };
+    },
+    async toggleBestSeller(id: string, is_best_seller?: boolean) {
+      const payload = await request<Be>(`/menus/${id}/best-seller`, {
+        method: 'PATCH',
+        body: is_best_seller === undefined ? {} : { is_best_seller },
+      });
+      return menuFromBe(payload.data as Be);
     },
     async template() {
       return { blob: await download('/menus/import/template'), name: 'template-menu.xlsx' };
@@ -669,7 +689,13 @@ export const liveApi = {
       const payload = await request<Be>('/shelters', {
         method: 'POST',
         body: withFiles(
-          { ...body, photo_url: file ? undefined : absoluteUrl(body.photo_url) },
+          {
+            ...body,
+            address: body.address ?? '',
+            google_maps_url: body.google_maps_url ?? '',
+            donation_accounts: body.donation_accounts ?? [],
+            photo_url: file ? undefined : absoluteUrl(body.photo_url),
+          },
           'photos',
           [file],
         ),
@@ -682,6 +708,10 @@ export const liveApi = {
         body: withFiles(
           {
             ...body,
+            address: body.address === undefined ? undefined : (body.address ?? ''),
+            google_maps_url:
+              body.google_maps_url === undefined ? undefined : (body.google_maps_url ?? ''),
+            donation_accounts: body.donation_accounts,
             // String kosong menghapus foto di cuking-be. Tanpa kunci, foto lama tetap.
             photo_url:
               file || body.photo_url === undefined
@@ -793,7 +823,53 @@ export const liveApi = {
       return payload.data;
     },
   },
+
+  whatsapp: {
+    async status(): Promise<WhatsAppStatus> {
+      const payload = await request<Be>('/whatsapp/status');
+      return waStatusFromBe(payload.data);
+    },
+    async reset(): Promise<WhatsAppStatus> {
+      const payload = await request<Be>('/whatsapp/reset', { method: 'POST' });
+      return waStatusFromBe(payload.data);
+    },
+    async sendTest(body?: { to?: string; message?: string }) {
+      const to = body?.to?.trim() ?? '';
+      const message = body?.message?.trim() ?? '';
+      const payload = await request<Be>('/whatsapp/test', {
+        method: 'POST',
+        body: {
+          ...(to ? { to } : {}),
+          ...(message ? { message } : {}),
+        },
+      });
+      return payload.data;
+    },
+  },
 };
+
+function waStatusFromBe(row: Be | null | undefined): WhatsAppStatus {
+  const data = row ?? {};
+  return {
+    state: typeof data.state === 'string' && data.state ? data.state : 'unknown',
+    ready: Boolean(data.ready),
+    has_qr: Boolean(data.has_qr),
+    qr_data_url: typeof data.qr_data_url === 'string' && data.qr_data_url ? data.qr_data_url : null,
+    qr_generated_at:
+      typeof data.qr_generated_at === 'string' && data.qr_generated_at
+        ? data.qr_generated_at
+        : null,
+    connected_number:
+      typeof data.connected_number === 'string' && data.connected_number
+        ? data.connected_number
+        : null,
+    pending_queue_count:
+      typeof data.pending_queue_count === 'number' && Number.isFinite(data.pending_queue_count)
+        ? data.pending_queue_count
+        : 0,
+    last_error: typeof data.last_error === 'string' && data.last_error ? data.last_error : null,
+  };
+}
 
 async function importSheet(path: string, file: File) {
   const body = new FormData();

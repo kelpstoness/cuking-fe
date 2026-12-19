@@ -1,17 +1,22 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { api } from '@/lib/api';
+import { api, isMockMode } from '@/lib/api';
 import {
   ArrowRightIcon,
   CaretDownIcon,
   CatIcon,
   ChatsCircleIcon,
   CoffeeIcon,
+  HandHeartIcon,
+  HouseLineIcon,
+  MapPinIcon,
 } from '@phosphor-icons/react';
+import { cn } from '@/lib/cn';
 import { RevealSection } from '@/components/ui/Reveal';
 import { CatCard } from '@/features/cats/CatCard';
 import { useArticles } from '@/features/articles/useArticles';
 import { fadeIn, onPhotoError, sizedPhoto } from '@/lib/catPhoto';
+import { parseCatAreaHtm } from '@/lib/catAreaHtm';
 import { tanggal } from '@/lib/format';
 import { useJsonLd } from '@/lib/useJsonLd';
 import { faqSchema } from '@/lib/structuredData';
@@ -48,7 +53,7 @@ export function MeetTheCats({ cats }: { cats: Cat[] }) {
       <SectionHead
         title="Kenalan dulu dengan kucingnya"
         text="Tiap kucing punya profil sendiri: umur, sifat, vaksin, dan steril. Yang berstatus Tersedia bisa kamu ajukan untuk diadopsi."
-        link={{ to: '/kucing', label: 'Lihat semua kucing' }}
+        link={{ to: '/adopsi', label: 'Lihat semua kucing' }}
       />
       {/* Digeser ke samping di ponsel supaya beranda tidak jadi daftar panjang. */}
       <ul className="-mx-5 mt-10 flex snap-x snap-mandatory scroll-px-5 gap-5 overflow-x-auto px-5 pb-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
@@ -116,11 +121,107 @@ export function CafeStory() {
             </li>
           ))}
         </ul>
-        <Link to="/tentang#alur" className={`${moreLink} sm:ml-17`}>
+        <Link to="/adopsi#alur" className={`${moreLink} sm:ml-17`}>
           Baca alur adopsi lengkap
           <ArrowRightIcon size={18} weight="bold" aria-hidden />
         </Link>
       </div>
+    </RevealSection>
+  );
+}
+
+export function PartnerShelters() {
+  const shelters = useQuery({ queryKey: ['shelters'], queryFn: () => api.shelters.list() });
+  const shown = (shelters.data ?? []).filter((row) => row.is_active).slice(0, 3);
+  if (shown.length === 0) return null;
+
+  return (
+    <RevealSection className="wrap pt-24 lg:pt-36">
+      <SectionHead
+        title="Mitra shelter kami"
+        text="Kucing rescue di kafe dirawat dulu oleh shelter mitra. Kenali ceritanya atau dukung mereka lewat donasi langsung."
+        link={{ to: '/tentang#shelter', label: 'Cerita & donasi shelter' }}
+      />
+      <ul
+        className={cn(
+          'mt-10 grid gap-5',
+          shown.length === 2 && 'md:grid-cols-2',
+          shown.length >= 3 && 'md:grid-cols-2 lg:grid-cols-3',
+        )}
+      >
+        {shown.map((row) => (
+          <li key={row.id}>
+            <article
+              className={cn(
+                'flex h-full flex-col overflow-hidden rounded-card border border-line bg-white shadow-raised',
+                shown.length === 1 && 'md:grid md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.2fr)]',
+              )}
+            >
+              <div className="relative bg-primary/35">
+                {row.photo_url ? (
+                  <img
+                    src={sizedPhoto(row.photo_url, 720)}
+                    alt={`Foto ${row.name}`}
+                    loading="lazy"
+                    onError={(event) => {
+                      event.currentTarget.style.display = 'none';
+                    }}
+                    className={cn(
+                      'aspect-16/10 w-full object-cover',
+                      shown.length === 1 && 'md:aspect-auto md:h-full',
+                    )}
+                  />
+                ) : (
+                  <div
+                    className={cn(
+                      'flex aspect-16/10 w-full flex-col items-center justify-center gap-2 p-6 text-center',
+                      shown.length === 1 && 'md:aspect-auto md:h-full',
+                    )}
+                  >
+                    <span className="grid size-12 place-items-center rounded-full bg-white text-green shadow-xs">
+                      <HouseLineIcon size={24} weight="duotone" aria-hidden />
+                    </span>
+                  </div>
+                )}
+                {(row.donation_accounts?.length ?? 0) > 0 ? (
+                  <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-control bg-tang px-2.5 py-1 text-xs font-semibold text-ink shadow-xs">
+                    <HandHeartIcon size={14} weight="fill" aria-hidden />
+                    Buka donasi
+                  </span>
+                ) : null}
+              </div>
+
+              <div className="flex flex-1 flex-col p-5 sm:p-6">
+                <h3 className="text-xl leading-snug text-ink sm:text-2xl">{row.name}</h3>
+                <p className="mt-2 line-clamp-3 text-[15px] leading-relaxed text-body">
+                  {row.story}
+                </p>
+                {row.address ? (
+                  <p className="mt-3 flex items-start gap-1.5 text-sm text-mute">
+                    <MapPinIcon size={16} className="mt-0.5 shrink-0 text-green" aria-hidden />
+                    <span className="line-clamp-2">{row.address}</span>
+                  </p>
+                ) : null}
+                <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line pt-4 text-sm font-semibold">
+                  <Link
+                    to={`/tentang#shelter-${row.id}`}
+                    className="inline-flex min-h-11 items-center gap-1 text-green underline-offset-4 hover:underline sm:min-h-8"
+                  >
+                    Cerita & donasi
+                    <ArrowRightIcon size={15} weight="bold" aria-hidden />
+                  </Link>
+                  <Link
+                    to={`/adopsi?shelter=${row.id}`}
+                    className="inline-flex min-h-11 items-center text-ink underline-offset-4 hover:underline sm:min-h-8"
+                  >
+                    Lihat kucing
+                  </Link>
+                </div>
+              </div>
+            </article>
+          </li>
+        ))}
+      </ul>
     </RevealSection>
   );
 }
@@ -207,6 +308,13 @@ function faqItems(settings: SiteSettings | undefined) {
       answer: 'Masuk ke akunmu, lalu buka Akun saya di bagian Pengajuan adopsi.',
     },
   ];
+  const htm = parseCatAreaHtm(settings);
+  if (htm) {
+    items.unshift({
+      question: 'Berapa HTM masuk Catroom Area?',
+      answer: `${htm.summary}. Dibayar langsung di kasir.`,
+    });
+  }
   if (settings?.opening_hours) {
     items.unshift({
       question: 'Jam berapa Bilik Kucing buka?',
@@ -217,16 +325,17 @@ function faqItems(settings: SiteSettings | undefined) {
 }
 
 export function Faq({ settings }: { settings: SiteSettings | undefined }) {
-  // FAQ dikelola admin di /admin/faq. Daftar bawaan dipakai kalau server kosong atau gagal,
-  // supaya bagian ini tidak pernah hilang dari beranda.
+  // FAQ dikelola admin di /admin/faq. Mode live hanya memakai data dari server;
+  // daftar bawaan hanya dipakai di mode mock ketika server kosong atau gagal.
   const faqs = useQuery({ queryKey: ['faqs', 'public'], queryFn: () => api.faqs.list() });
   const fromServer = (faqs.data ?? [])
     .filter((row) => row.is_active)
     .sort((a, b) => a.display_order - b.display_order)
     .map(({ question, answer }) => ({ question, answer }));
-  const items = fromServer.length > 0 ? fromServer : faqItems(settings);
+  const items = isMockMode ? (fromServer.length > 0 ? fromServer : faqItems(settings)) : fromServer;
   const ready = Boolean(settings) && !faqs.isPending;
-  useJsonLd('faq', ready ? faqSchema(items) : null);
+  useJsonLd('faq', ready && items.length > 0 ? faqSchema(items) : null);
+  if (!isMockMode && (faqs.isPending || items.length === 0)) return null;
   return (
     <RevealSection
       id="faq"
