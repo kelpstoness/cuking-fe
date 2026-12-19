@@ -562,7 +562,7 @@ export function AdminSettingsPage() {
           <div className="grid gap-5 md:grid-cols-2">
             <ImageField
               label="Gambar hero"
-              hint="Disimpan di server, tapi beranda saat ini memakai foto bawaan. JPG, PNG, atau WebP, maksimal 5 MB."
+              hint="Tampil di bagian kunjungan beranda pada mode live. JPG, PNG, atau WebP, maksimal 5 MB."
               maxMb={5}
               url={draft.hero_image_url ?? ''}
               onUrlChange={(url) => set('hero_image_url', url)}

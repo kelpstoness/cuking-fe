@@ -6,6 +6,7 @@ import { useCats } from '@/features/cats/useCats';
 import { useIsAdmin } from '@/features/auth/useIsAdmin';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
 import { useMenus } from '@/features/menu/useMenus';
+import { isMockMode } from '@/lib/api';
 import { localCatPhoto } from '@/features/home/heroCats';
 import { CatGallery } from '@/features/home/CatGallery';
 import { RotatingWord } from '@/features/home/RotatingWord';
@@ -106,12 +107,13 @@ export function HomePage() {
           </span>
         </h1>
         <p className="mt-6 max-w-xl text-lg leading-relaxed text-body lg:text-xl">
-          Kafe kucing di Kukusan, Depok. Datang untuk kopi, duduk bareng kucingnya, dan sebagian
-          dari mereka bisa kamu adopsi.
+          {!isMockMode && settings?.tagline
+            ? settings.tagline
+            : 'Kafe kucing di Kukusan, Depok. Datang untuk kopi, duduk bareng kucingnya, dan sebagian dari mereka bisa kamu adopsi.'}
         </p>
         <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <ButtonLink to="/kucing" size="lg">
-            Lihat galeri kucing
+          <ButtonLink to="/adopsi" size="lg">
+            Cari teman baru
           </ButtonLink>
           {isAdmin ? null : (
             <ButtonLink to="/reservasi" size="lg" variant="secondary">
@@ -139,7 +141,7 @@ export function HomePage() {
             className="absolute right-4 bottom-full -z-10 w-24 translate-y-[38%] sm:right-12 sm:w-32 lg:right-36 lg:w-40"
           />
           <div className="rounded-card border border-line bg-white p-2.5 shadow-raised md:p-4">
-            <CatGallery cats={items} />
+            <CatGallery cats={items} loading={cats.isPending} />
           </div>
           <img
             src="/illustrations/boncil.webp"
@@ -243,8 +245,10 @@ export function HomePage() {
                     >
                       <img
                         src={
-                          localCatPhoto(cat.name, true) ??
-                          sizedPhoto(catPhotoThumb(primaryPhoto(cat) ?? ''), 120)
+                          isMockMode
+                            ? (localCatPhoto(cat.name, true) ??
+                              sizedPhoto(catPhotoThumb(primaryPhoto(cat) ?? ''), 120))
+                            : sizedPhoto(catPhotoThumb(primaryPhoto(cat) ?? ''), 120)
                         }
                         onError={onPhotoError}
                         alt=""
@@ -290,7 +294,7 @@ export function HomePage() {
                 Lihat rekomendasiku
               </ButtonLink>
               <Link
-                to="/kucing?urut=cocok"
+                to="/adopsi?urut=cocok"
                 className="inline-flex min-h-11 items-center justify-center font-semibold text-ink underline underline-offset-4"
               >
                 Urutkan galeri
@@ -375,14 +379,26 @@ export function HomePage() {
             loading="lazy"
             className="absolute right-8 bottom-full z-10 w-20 translate-y-[18%] lg:w-28"
           />
-          <img
-            src="/media/cafe/hero-people-960.webp"
-            srcSet="/media/cafe/hero-people-480.webp 480w, /media/cafe/hero-people-960.webp 960w"
-            sizes="(min-width: 1024px) 600px, 100vw"
-            alt="Pengunjung memangku kucing di Bilik Kucing"
-            loading="lazy"
-            className="aspect-3/2 w-full rounded-photo object-cover object-[50%_30%] shadow-raised"
-          />
+          {!isMockMode && settings?.hero_image_url ? (
+            <img
+              src={sizedPhoto(settings.hero_image_url, 960)}
+              alt={`Suasana ${settings.cafe_name}`}
+              loading="lazy"
+              onError={(event) => {
+                event.currentTarget.src = '/media/cafe/hero-people-960.webp';
+              }}
+              className="aspect-3/2 w-full rounded-photo object-cover object-[50%_30%] shadow-raised"
+            />
+          ) : (
+            <img
+              src="/media/cafe/hero-people-960.webp"
+              srcSet="/media/cafe/hero-people-480.webp 480w, /media/cafe/hero-people-960.webp 960w"
+              sizes="(min-width: 1024px) 600px, 100vw"
+              alt="Pengunjung memangku kucing di Bilik Kucing"
+              loading="lazy"
+              className="aspect-3/2 w-full rounded-photo object-cover object-[50%_30%] shadow-raised"
+            />
+          )}
         </div>
       </RevealSection>
 

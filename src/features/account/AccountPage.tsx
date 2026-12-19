@@ -140,7 +140,7 @@ function Applications() {
       <EmptyState
         title="Belum ada pengajuan"
         description="Buka profil kucing yang kamu suka, lalu kirim pengajuan dari sana."
-        action={<ButtonLink to="/kucing?status=Tersedia">Lihat yang bisa diadopsi</ButtonLink>}
+        action={<ButtonLink to="/adopsi?status=Tersedia">Lihat yang bisa diadopsi</ButtonLink>}
       />
     );
   }

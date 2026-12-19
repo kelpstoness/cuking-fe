@@ -53,7 +53,7 @@ const grid = 'grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3';
 const PER_PAGE = 9;
 
 export function CatalogPage() {
-  usePageMeta(pageMeta['/kucing'].title, pageMeta['/kucing'].description);
+  usePageMeta(pageMeta['/adopsi'].title, pageMeta['/adopsi'].description);
 
   const { params, q, typed, search, write, reset } = useUrlSearch();
   const { data: settings } = useSiteSettings();
@@ -139,7 +139,7 @@ export function CatalogPage() {
   return (
     <div className="wrap pt-10 pb-20 sm:pt-14 lg:pb-28">
       <PageHead
-        title="Galeri kucing"
+        title="Adopsi"
         description="Sebagian bisa kamu adopsi, sebagian tinggal tetap di kafe. Buka profilnya untuk baca cerita dan kondisi kesehatannya."
       />
 

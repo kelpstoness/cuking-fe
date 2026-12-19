@@ -481,7 +481,7 @@ const chatKnowledge = () => {
     {
       keys: ['kucing', 'profil', 'siapa saja'],
       answer: `Saat ini ada ${state.cats.length} kucing di data kami, ${state.cats.filter((c) => c.status === 'Tersedia').length} di antaranya sedang dibuka untuk adopsi.`,
-      source: { id: 'cats', title: 'Galeri kucing', url: '/kucing' },
+      source: { id: 'cats', title: 'Adopsi', url: '/adopsi' },
     },
   ];
 };

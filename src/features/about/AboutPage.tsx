@@ -136,7 +136,7 @@ export function AboutPage() {
                     <h3 className="text-lg font-semibold text-ink">{row.name}</h3>
                     <p className="mt-1 leading-[1.75] text-body">{row.story}</p>
                     <Link
-                      to={`/kucing?shelter=${row.id}`}
+                      to={`/adopsi?shelter=${row.id}`}
                       className="group mt-1 inline-flex min-h-11 items-center gap-1.5 font-semibold text-green underline underline-offset-4"
                     >
                       Kucing dari {row.name}

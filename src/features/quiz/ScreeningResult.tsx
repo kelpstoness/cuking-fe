@@ -202,7 +202,7 @@ function OtherCats({ exclude }: { exclude: string[] }) {
         ) : null}
       </div>
       {rest.length > OTHERS_SHOWN ? (
-        <ButtonLink to="/kucing" variant="secondary" className="mt-7 gap-2">
+        <ButtonLink to="/adopsi" variant="secondary" className="mt-7 gap-2">
           Lihat semua kucing
           <ArrowRightIcon size={18} weight="bold" aria-hidden />
         </ButtonLink>
