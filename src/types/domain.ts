@@ -652,3 +652,14 @@ export type FaqDraft = Pick<
   Faq,
   'question' | 'answer' | 'category' | 'display_order' | 'is_active'
 >;
+
+export interface WhatsAppStatus {
+  state: string;
+  ready: boolean;
+  has_qr: boolean;
+  qr_data_url: string | null;
+  qr_generated_at: string | null;
+  connected_number: string | null;
+  pending_queue_count: number;
+  last_error: string | null;
+}

@@ -7,6 +7,7 @@ import { useSiteSettings } from '@/features/site/useSiteSettings';
 import { PageHeader, Panel } from '@/features/admin/AdminUI';
 import { ImageField } from '@/components/ui/ImageField';
 import { useToast } from '@/components/ui/Toast';
+import { WhatsAppSetupCard } from '@/features/admin/WhatsAppSetupCard';
 import { Button } from '@/components/ui/Button';
 import { Input, RupiahInput, Select, Textarea } from '@/components/ui/Field';
 import { ErrorState, LoadingState } from '@/components/ui/States';
@@ -621,6 +622,8 @@ export function AdminSettingsPage() {
           </Button>
         </div>
       </form>
+
+      <WhatsAppSetupCard defaultNumber={draft.whatsapp_number} />
     </div>
   );
 }
