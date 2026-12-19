@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ArrowRightIcon, StarIcon } from '@phosphor-icons/react';
+import { ArrowRightIcon, InstagramLogoIcon, StarIcon } from '@phosphor-icons/react';
 import { RevealSection } from '@/components/ui/Reveal';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCats } from '@/features/cats/useCats';
@@ -109,7 +109,7 @@ export function HomePage() {
           Kafe kucing di Kukusan, Depok. Datang untuk kopi, duduk bareng kucingnya, dan sebagian
           dari mereka bisa kamu adopsi.
         </p>
-        <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+        <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
           <ButtonLink to="/kucing" size="lg">
             Lihat galeri kucing
           </ButtonLink>
@@ -118,6 +118,18 @@ export function HomePage() {
               Reservasi meja
             </ButtonLink>
           )}
+          {settings?.instagram_handle ? (
+            <ButtonAnchor
+              href={`https://instagram.com/${settings.instagram_handle.replace(/^@/, '')}`}
+              size="lg"
+              variant="ghost"
+            >
+              <InstagramLogoIcon size={20} aria-hidden />
+              {settings.instagram_handle.startsWith('@')
+                ? settings.instagram_handle
+                : `@${settings.instagram_handle}`}
+            </ButtonAnchor>
+          ) : null}
         </div>
 
         <div className="relative mt-20 sm:mt-24">

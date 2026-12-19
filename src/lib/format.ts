@@ -126,3 +126,27 @@ export const mapsLink = (place: {
   }
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${place.cafe_name} ${place.address}`)}`;
 };
+
+/** URL embed iframe Google Maps dari tautan embed khusus atau alamat kafe. */
+export const mapsEmbedUrl = (place: {
+  cafe_name: string;
+  address: string;
+  google_maps_url?: string | null;
+}): string | null => {
+  const custom = place.google_maps_url?.trim();
+  if (custom) {
+    try {
+      const url = new URL(custom);
+      const isGoogleMaps =
+        url.protocol === 'https:' &&
+        /(^|\.)google\.(com|co\.id)$/i.test(url.hostname) &&
+        url.pathname.startsWith('/maps/embed');
+      if (isGoogleMaps) return url.href;
+    } catch {
+      // Bukan URL embed, lanjut pakai pencarian alamat.
+    }
+  }
+  const query = [place.cafe_name?.trim(), place.address?.trim()].filter(Boolean).join(', ');
+  if (!query) return null;
+  return `https://maps.google.com/maps?q=${encodeURIComponent(query)}&t=&z=16&ie=UTF8&iwloc=&output=embed`;
+};
