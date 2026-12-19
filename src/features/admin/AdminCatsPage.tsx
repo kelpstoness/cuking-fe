@@ -22,7 +22,7 @@ import { SearchField } from '@/components/ui/Field';
 import { FilterChips } from '@/components/ui/FilterChips';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { catPhotoThumb, primaryPhoto, sizedPhoto } from '@/lib/catPhoto';
-import { tanggalSingkat, usia } from '@/lib/format';
+import { tanggal, tanggalSingkat, usia } from '@/lib/format';
 import { ApiError } from '@/types/api';
 import type { Cat, CatStatus } from '@/types/domain';
 import { statusLabel } from '@/lib/statusLabel';
@@ -40,7 +40,8 @@ export function AdminCatsPage() {
   const cats = useQuery({
     queryKey: ['cats', 'admin', q, status],
     // Dengan sort, liveApi mengambil semua halaman, jadi tidak terpotong di 100 kucing.
-    queryFn: () => api.cats.list({ q, status, sort: 'terbaru', per_page: 5000 }),
+    queryFn: () =>
+      api.cats.list({ q, status, sort: 'terbaru', per_page: 5000, include_deceased: true }),
     placeholderData: keepPreviousData,
   });
   const paged = usePaged(cats.data?.items ?? [], `${status}|${q}`);
@@ -135,7 +136,14 @@ export function AdminCatsPage() {
                       <span className="size-12 rounded-photo bg-track" />
                     )}
                     <div>
-                      <p className="font-semibold">{cat.name}</p>
+                      <p className="font-semibold">
+                        {cat.name}
+                        {cat.deceased_date ? (
+                          <span className="ml-2 rounded-full bg-track px-2 py-0.5 text-xs font-semibold text-body">
+                            Wafat {tanggal(cat.deceased_date)}
+                          </span>
+                        ) : null}
+                      </p>
                       <p className="text-[13px] text-mute">
                         {[cat.gender, ...cat.personality_tags.slice(0, 2)].join(', ')}
                       </p>

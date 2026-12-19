@@ -1,3 +1,4 @@
+import type { Faq, FaqCategory } from '@/types/domain';
 import type {
   AdoptionApplication,
   Article,
@@ -672,3 +673,36 @@ export const securityLogSeed = (): SecurityLog[] => {
     },
   ];
 };
+
+/** FAQ contoh. Isinya sama dengan FAQ bawaan beranda sebelum modul FAQ cuking-be dipakai. */
+export const faqSeed: Faq[] = [
+  [
+    'Perlu reservasi sebelum datang?',
+    'Tidak wajib. Kamu bisa langsung datang, atau pesan meja lewat halaman Reservasi. Kode reservasi muncul setelah formulir terkirim.',
+    'Kafe & Reservasi',
+  ],
+  [
+    'Apakah semua kucing di kafe bisa diadopsi?',
+    'Tidak. Sebagian adalah penghuni tetap kafe dan tidak dibuka untuk adopsi. Kucing yang bisa diajukan berstatus Tersedia di galeri.',
+    'Adopsi',
+  ],
+  [
+    'Bagaimana cara mengadopsi kucing di Bilik Kucing?',
+    'Pilih kucing di galeri, kirim pengajuan dari profilnya, lalu tunggu pengelola meninjau. Pengelola menghubungimu lewat WhatsApp untuk mengatur jadwal bertemu.',
+    'Adopsi',
+  ],
+  [
+    'Apakah ada pembayaran di situs?',
+    'Tidak. Situs ini hanya untuk pengajuan dan reservasi. Hal lain dibicarakan langsung dengan pengelola.',
+    'Umum',
+  ],
+].map(([question, answer, category], index) => ({
+  id: `faq-${index + 1}`,
+  question,
+  answer,
+  category: category as FaqCategory,
+  display_order: index + 1,
+  is_active: true,
+  created_at: '2026-11-01T08:00:00.000Z',
+  updated_at: '2026-11-01T08:00:00.000Z',
+}));

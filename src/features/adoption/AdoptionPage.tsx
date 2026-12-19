@@ -16,7 +16,7 @@ import { Checkbox, FormError, Input, Select, Textarea } from '@/components/ui/Fi
 import { ErrorState, LoadingState } from '@/components/ui/States';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { onPhotoError, primaryPhoto, sizedPhoto } from '@/lib/catPhoto';
-import { localDate, nomorLokal, waLink } from '@/lib/format';
+import { nomorLokal, waLink } from '@/lib/format';
 import { useNoIndex } from '@/lib/usePageMeta';
 import { ApiError } from '@/types/api';
 import { errorCode, withReportCode } from '@/lib/api/errorCodes';
@@ -25,8 +25,6 @@ import type { AdoptionApplication, ApplicationStatus } from '@/types/domain';
 import { SuccessCheck } from '@/components/ui/SuccessCheck';
 import { OCCUPATIONS, OTHER, reasonOptions } from './options';
 import { catPath } from '@/lib/catPath';
-
-const today = localDate(new Date());
 
 const schema = z
   .object({
@@ -47,13 +45,6 @@ const schema = z
     readiness_level: z.enum(['Sangat siap', 'Jangka dekat', 'Masih jauh', 'Tidak Siap'], {
       message: 'Pilih salah satu.',
     }),
-    proposed_interview_date: z
-      .string()
-      .min(1, 'Pilih tanggal wawancara.')
-      .refine((value) => value >= today, 'Tanggal tidak boleh sudah lewat.'),
-    proposed_interview_time: z
-      .string()
-      .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Pakai format 24 jam, misalnya 13:00.'),
     is_commitment_agreed: z.literal(true, { message: 'Persetujuan perlu dicentang.' }),
   })
   // Zod melewati refine kalau ada field lain yang salah. `when` memaksanya tetap
@@ -118,8 +109,6 @@ export function AdoptionPage() {
       adoption_reason: '',
       adoption_reason_other: '',
       readiness_level: 'Sangat siap',
-      proposed_interview_date: '',
-      proposed_interview_time: '11:00',
       is_commitment_agreed: false as unknown as true,
     },
   });
@@ -142,8 +131,6 @@ export function AdoptionPage() {
             ? values.adoption_reason_other.trim()
             : values.adoption_reason,
         readiness_level: values.readiness_level,
-        proposed_interview_date: values.proposed_interview_date,
-        proposed_interview_time: values.proposed_interview_time,
         is_commitment_agreed: values.is_commitment_agreed,
       });
       setCreated(result);
@@ -238,7 +225,9 @@ export function AdoptionPage() {
     return (
       <div className="wrap py-14">
         <div className="mx-auto max-w-xl rounded-card border border-line bg-white p-6 shadow-raised sm:p-8">
-          <h1 className="text-3xl leading-tight text-ink">Masuk dulu untuk mengajukan adopsi</h1>
+          <h1 className="text-3xl leading-tight text-ink">
+            Masuk dulu untuk mengajukan adopsi{cat.data ? ` ${cat.data.name}` : ''}
+          </h1>
           <p className="mt-3 leading-relaxed text-body">
             Pengajuan disimpan di akunmu supaya statusnya bisa kamu pantau dan pengelola bisa
             menghubungimu lewat WhatsApp.
@@ -247,7 +236,7 @@ export function AdoptionPage() {
             <ButtonLink to={`/masuk?lanjut=/adopsi/${catId ?? ''}`} size="lg">
               Masuk
             </ButtonLink>
-            <ButtonLink to="/daftar" variant="secondary" size="lg">
+            <ButtonLink to={`/daftar?lanjut=/adopsi/${catId ?? ''}`} variant="secondary" size="lg">
               Buat akun
             </ButtonLink>
           </div>
@@ -353,7 +342,7 @@ export function AdoptionPage() {
           <h1 className="mt-5 text-4xl leading-[1.08] text-ink sm:text-5xl">Pengajuan terkirim</h1>
           <p className="mt-4 text-lg leading-relaxed text-body">
             Pengelola akan membaca ceritamu, lalu menghubungi {nomorLokal(created.whatsapp_number)}{' '}
-            lewat WhatsApp. Ini belum keputusan adopsi.
+            lewat WhatsApp untuk menentukan jadwal wawancara di kafe. Ini belum keputusan adopsi.
           </p>
           <div className="mt-7 flex items-center gap-4 rounded-card border border-line bg-white p-4 shadow-raised">
             {photo ? (
@@ -371,12 +360,19 @@ export function AdoptionPage() {
             <ButtonLink to="/akun?tab=pengajuan" size="lg">
               Pantau pengajuan
             </ButtonLink>
-            {settings.data ? (
+            {created.whatsapp_confirmation_url || settings.data ? (
               <ButtonAnchor
-                href={waLink(
-                  settings.data.whatsapp_number,
-                  `Halo Bilik Kucing, saya baru mengajukan adopsi ${data.name} lewat website.`,
-                )}
+                // Tautan dari cuking-be sudah berisi kode tiket dan ringkasan form, dan
+                // menuju nomor WhatsApp adopsi. Tautan buatan sendiri hanya cadangan.
+                href={
+                  created.whatsapp_confirmation_url ??
+                  waLink(
+                    settings.data?.adoption_whatsapp_number || settings.data?.whatsapp_number || '',
+                    `Halo Bilik Kucing, saya baru mengajukan adopsi ${data.name} lewat website${
+                      created.ticket_code ? ` (kode ${created.ticket_code})` : ''
+                    }.`,
+                  )
+                }
                 variant="secondary"
                 size="lg"
               >
@@ -522,23 +518,6 @@ export function AdoptionPage() {
               <option value="Masih jauh">Masih jauh</option>
               <option value="Tidak Siap">Belum siap</option>
             </Select>
-            <div className="grid grid-cols-2 gap-4">
-              <Input
-                label="Tanggal wawancara"
-                type="date"
-                required
-                min={today}
-                error={errors.proposed_interview_date?.message}
-                {...register('proposed_interview_date')}
-              />
-              <Input
-                label="Jam"
-                type="time"
-                required
-                error={errors.proposed_interview_time?.message}
-                {...register('proposed_interview_time')}
-              />
-            </div>
             <div className="sm:col-span-2">
               <Checkbox
                 label="Saya siap diwawancara dan mengikuti aturan adopsi Bilik Kucing."

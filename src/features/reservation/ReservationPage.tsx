@@ -26,6 +26,7 @@ import { FormError, Input, Textarea } from '@/components/ui/Field';
 import { PageHead } from '@/components/ui/PageHead';
 import { hariTanggal, localDate } from '@/lib/format';
 import { openingRules } from '@/lib/openingHours';
+import { SENT_KEY } from '@/features/reservation/sentKey';
 import { usePageMeta } from '@/lib/usePageMeta';
 import pageMeta from '@/seo/pages.json';
 import { cn } from '@/lib/cn';
@@ -128,7 +129,10 @@ function DateStrip({ children }: { children: ReactNode }) {
         role="group"
         aria-label="Tanggal"
         onScroll={update}
-        className="-mx-5 flex snap-x gap-2.5 overflow-x-auto px-5 pt-1 pb-3 md:mx-0 md:px-0"
+        // scroll-px menyamakan titik snap dengan padding, jadi tanggal pertama tidak tergeser
+        // 20 px dan tidak memicu bayangan kiri. Scrollbar disembunyikan: panah dan bayangan
+        // tepi sudah menunjukkan bahwa daftar bisa digeser.
+        className="-mx-5 flex snap-x scroll-px-5 gap-2.5 overflow-x-auto px-5 pt-1 pb-3 [scrollbar-width:none] md:mx-0 md:scroll-px-0 md:px-0 [&::-webkit-scrollbar]:hidden"
       >
         {children}
       </div>
@@ -244,7 +248,13 @@ export function ReservationPage() {
         guest_count: guests,
         table_area: area,
       });
-      navigate('/reservasi/terkirim', { state: reservation, replace: true });
+      // Disalin ke sessionStorage dan URL: tab HP yang dimuat ulang setelah membuka WhatsApp
+      // bisa kehilangan state navigasi.
+      sessionStorage.setItem(SENT_KEY, JSON.stringify(reservation));
+      navigate(`/reservasi/terkirim?kode=${encodeURIComponent(reservation.reservation_code)}`, {
+        state: reservation,
+        replace: true,
+      });
     } catch {
       setError('Reservasi gagal dikirim. Cek koneksimu, lalu coba lagi.');
     }

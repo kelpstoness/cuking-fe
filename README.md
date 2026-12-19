@@ -8,6 +8,7 @@ frontend website Bilik Kucing: galeri kucing rescue, screening kecocokan, pengaj
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06b6d4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 [![TanStack Query](https://img.shields.io/badge/TanStack_Query-5-ff4154?logo=reactquery&logoColor=white)](https://tanstack.com/query)
 [![React Router](https://img.shields.io/badge/React_Router-7-ca4245?logo=reactrouter&logoColor=white)](https://reactrouter.com)
+[![Axios](https://img.shields.io/badge/Axios-1-5a29e4?logo=axios&logoColor=white)](https://axios-http.com)
 [![License](https://img.shields.io/badge/License-MIT-green?style=flat)](LICENSE)
 
 ## apa ini
@@ -53,7 +54,7 @@ mode default `VITE_API_MODE=mock`, jadi aplikasi jalan tanpa backend. akun conto
 | `src/features/` | halaman per domain: home, cats, quiz, adoption, reservation, menu, articles, about, auth, account, admin |
 | `src/components/ui/` | primitif: button, field, dialog, toast, pagination, saringan, status |
 | `src/components/layout/` | header publik, footer, sidebar admin |
-| `src/lib/api/` | klien HTTP, pemilih mode mock atau live |
+| `src/lib/api/` | klien HTTP berbasis Axios (`http.ts`, satu instance untuk API, chat, dan unduhan), pemilih mode mock atau live |
 | `src/mocks/` | data awal dan API tiruan dengan penyimpanan lokal |
 | `src/types/` | tipe domain mengikuti `Bilik Kucing.sql` |
 | `public/` | font merek, logo, foto kucing dan kafe, ilustrasi maskot |
