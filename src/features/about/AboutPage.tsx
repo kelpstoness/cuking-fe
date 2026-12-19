@@ -11,12 +11,15 @@ import {
   EyeSlashIcon,
   HouseLineIcon,
   MapPinIcon,
+  TicketIcon,
   WalletIcon,
 } from '@phosphor-icons/react';
 import { Button, ButtonAnchor, ButtonLink } from '@/components/ui/Button';
 import { FormError, Input, Textarea } from '@/components/ui/Field';
 import { StarRating } from '@/components/ui/StarRating';
 import { PageHead } from '@/components/ui/PageHead';
+import { parseCatAreaHtm } from '@/lib/catAreaHtm';
+import { cn } from '@/lib/cn';
 import { mapsLink, waLink } from '@/lib/format';
 import { usePageMeta } from '@/lib/usePageMeta';
 import pageMeta from '@/seo/pages.json';
@@ -47,6 +50,7 @@ export function AboutPage() {
 
   const isAdmin = useIsAdmin();
   const settings = useSiteSettings();
+  const htm = parseCatAreaHtm(settings.data);
   const [name, setName] = useState('');
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
@@ -234,6 +238,61 @@ export function AboutPage() {
               </dt>
               <dd className="mt-0.5 pl-6.5 font-semibold">{settings.data?.opening_hours}</dd>
             </div>
+            {htm ? (
+              <div className="border-t border-line py-3.5">
+                <dt className="flex items-center gap-2 text-mute">
+                  <TicketIcon size={18} className="text-green" aria-hidden />
+                  HTM Catroom Area
+                </dt>
+                <dd className="mt-0.5 pl-6.5">
+                  {htm.priceLabel ? (
+                    <span className="font-semibold tabular-nums">{htm.priceLabel}</span>
+                  ) : null}
+                  {htm.promos.length > 0 ? (
+                    <ul
+                      className={cn(
+                        'space-y-1.5 text-sm text-body',
+                        htm.priceLabel ? 'mt-1.5' : undefined,
+                      )}
+                    >
+                      {htm.promos.map((promo, index) => {
+                        const detail = [
+                          promo.includes.length > 0 ? promo.includes.join(' + ') : null,
+                          promo.savingsLabel,
+                          promo.note,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ');
+                        return (
+                          <li key={`${promo.title}-${index}`} className="tabular-nums">
+                            <span className="font-medium text-ink">{promo.title}</span>
+                            {promo.priceLabel ? `: ${promo.priceLabel}` : ''}
+                            {promo.normalPriceLabel ? (
+                              <span className="ml-1.5 text-xs text-mute line-through">
+                                {promo.normalPriceLabel}
+                              </span>
+                            ) : null}
+                            {detail ? (
+                              <span className="block text-xs text-mute">{detail}</span>
+                            ) : null}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : null}
+                  {htm.note ? (
+                    <p
+                      className={cn(
+                        'text-sm leading-relaxed text-body',
+                        (htm.priceLabel || htm.promos.length > 0) && 'mt-1',
+                      )}
+                    >
+                      {htm.note}
+                    </p>
+                  ) : null}
+                </dd>
+              </div>
+            ) : null}
           </dl>
           {settings.data ? (
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">

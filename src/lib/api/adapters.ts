@@ -2,6 +2,8 @@ import type {
   AdoptionApplication,
   Article,
   Cat,
+  CatAreaHtmPromo,
+  CatAreaHtmPromoMenuItem,
   CatPhoto,
   CatStatus,
   ChatReply,
@@ -252,6 +254,67 @@ export function shelterFromBe(row: Be): Shelter {
   };
 }
 
+function htmPromosFromBe(value: unknown): CatAreaHtmPromo[] {
+  let raw = value;
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return [];
+    try {
+      raw = JSON.parse(trimmed);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(raw)) return [];
+  const items: CatAreaHtmPromo[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object') continue;
+    const item = entry as Be;
+    const title = str(item.title).trim();
+    if (!title) continue;
+    const rawQty = numOrNull(item.htm_quantity);
+    const htm_quantity = rawQty !== null && Number.isInteger(rawQty) && rawQty >= 1 ? rawQty : 1;
+    const rawPrice = numOrNull(item.price);
+    const price = rawPrice !== null && rawPrice >= 0 ? Math.trunc(rawPrice) : null;
+    const menuItems: CatAreaHtmPromoMenuItem[] = [];
+    if (Array.isArray(item.items)) {
+      for (const rawMenuItem of item.items) {
+        if (!rawMenuItem || typeof rawMenuItem !== 'object') continue;
+        const m = rawMenuItem as Be;
+        const menu_id = str(m.menu_id).trim();
+        const qty = numOrNull(m.quantity);
+        if (!menu_id || qty === null || qty < 1) continue;
+        menuItems.push({
+          menu_id,
+          quantity: Math.trunc(qty),
+          name: strOrNull(m.name),
+          category: strOrNull(m.category),
+          unit_price: numOrNull(m.unit_price),
+          subtotal: numOrNull(m.subtotal),
+          is_available: Boolean(m.is_available),
+          image_url: strOrNull(m.image_url),
+        });
+      }
+    }
+    const rawHtmTotal = numOrNull(item.htm_total);
+    const rawItemsTotal = numOrNull(item.items_total);
+    const rawNormalPrice = numOrNull(item.normal_price);
+    const rawSavings = numOrNull(item.savings);
+    items.push({
+      title,
+      htm_quantity,
+      price,
+      htm_total: rawHtmTotal !== null ? Math.trunc(rawHtmTotal) : null,
+      items_total: rawItemsTotal !== null ? Math.trunc(rawItemsTotal) : 0,
+      normal_price: rawNormalPrice !== null ? Math.trunc(rawNormalPrice) : null,
+      savings: rawSavings !== null ? Math.trunc(rawSavings) : 0,
+      note: strOrNull(item.note),
+      items: menuItems,
+    });
+  }
+  return items;
+}
+
 export function siteFromBe(row: Be): SiteSettings {
   const hero = arr(row.hero_image_urls);
   return {
@@ -271,6 +334,10 @@ export function siteFromBe(row: Be): SiteSettings {
     chatbot_knowledge_base: strOrNull(row.chatbot_knowledge_base),
     default_meta_title: strOrNull(row.default_meta_title),
     default_meta_description: strOrNull(row.default_meta_description),
+    cat_area_htm: numOrNull(row.cat_area_htm),
+    cat_area_htm_promos: htmPromosFromBe(row.cat_area_htm_promos),
+    cat_area_htm_note: strOrNull(row.cat_area_htm_note),
+    cat_area_max_guests: numOrNull(row.cat_area_max_guests),
     updated_at: str(row.updated_at),
   };
 }

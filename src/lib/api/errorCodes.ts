@@ -15,6 +15,7 @@ export type ErrorCode =
   | 'SCREENING_OUTDATED'
   | 'SLUG_LOCKED'
   | 'DUPLICATE_MODEL_REVIEW'
+  | 'CAT_AREA_MAX_GUESTS_EXCEEDED'
   | 'CHATBOT_RATE_LIMITED'
   | 'CHATBOT_TIMEOUT'
   | 'CHATBOT_UNAVAILABLE';
@@ -37,6 +38,7 @@ const legacyPatterns: [ErrorCode, number, RegExp][] = [
   ['EMAIL_TAKEN', 409, /email is already registered/i],
   ['SCREENING_OUTDATED', 400, /recommendation is outdated/i],
   ['SLUG_LOCKED', 400, /slug cannot be changed after the article has been published/i],
+  ['CAT_AREA_MAX_GUESTS_EXCEEDED', 422, /maximum guests for cat area/i],
 ];
 
 export function errorCode(error: unknown): ErrorCode | null {

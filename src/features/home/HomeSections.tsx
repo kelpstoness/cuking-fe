@@ -12,6 +12,7 @@ import { RevealSection } from '@/components/ui/Reveal';
 import { CatCard } from '@/features/cats/CatCard';
 import { useArticles } from '@/features/articles/useArticles';
 import { fadeIn, onPhotoError, sizedPhoto } from '@/lib/catPhoto';
+import { parseCatAreaHtm } from '@/lib/catAreaHtm';
 import { tanggal } from '@/lib/format';
 import { useJsonLd } from '@/lib/useJsonLd';
 import { faqSchema } from '@/lib/structuredData';
@@ -207,6 +208,13 @@ function faqItems(settings: SiteSettings | undefined) {
       answer: 'Masuk ke akunmu, lalu buka Akun saya di bagian Pengajuan adopsi.',
     },
   ];
+  const htm = parseCatAreaHtm(settings);
+  if (htm) {
+    items.unshift({
+      question: 'Berapa HTM masuk Catroom Area?',
+      answer: `${htm.summary}. Dibayar langsung di kasir.`,
+    });
+  }
   if (settings?.opening_hours) {
     items.unshift({
       question: 'Jam berapa Bilik Kucing buka?',
