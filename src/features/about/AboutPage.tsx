@@ -6,6 +6,7 @@ import { useIsAdmin } from '@/features/auth/useIsAdmin';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
 import {
   ArrowRightIcon,
+  ArrowUpRightIcon,
   ChatsCircleIcon,
   ClockIcon,
   EyeSlashIcon,
@@ -20,7 +21,7 @@ import { StarRating } from '@/components/ui/StarRating';
 import { PageHead } from '@/components/ui/PageHead';
 import { parseCatAreaHtm } from '@/lib/catAreaHtm';
 import { cn } from '@/lib/cn';
-import { mapsLink, waLink } from '@/lib/format';
+import { mapsEmbedUrl, mapsLink, waLink } from '@/lib/format';
 import { usePageMeta } from '@/lib/usePageMeta';
 import pageMeta from '@/seo/pages.json';
 import { adoptionSteps } from '@/lib/adoptionSteps';
@@ -51,6 +52,7 @@ export function AboutPage() {
   const isAdmin = useIsAdmin();
   const settings = useSiteSettings();
   const htm = parseCatAreaHtm(settings.data);
+  const mapEmbed = settings.data ? mapsEmbedUrl(settings.data) : null;
   const [name, setName] = useState('');
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
@@ -217,149 +219,186 @@ export function AboutPage() {
         </div>
       </section>
 
-      <div
-        ref={contactRef}
-        className="reveal wrap grid gap-x-16 gap-y-14 pt-20 pb-16 lg:grid-cols-2 lg:pt-28 lg:pb-20"
-      >
-        <section>
-          <h2 className="text-3xl text-ink">Mampir atau tanya</h2>
-          <dl className="mt-5 border-b border-line text-[15px]">
-            <div className="border-t border-line py-3.5">
-              <dt className="flex items-center gap-2 text-mute">
-                <MapPinIcon size={18} className="text-green" aria-hidden />
-                Alamat
-              </dt>
-              <dd className="mt-0.5 pl-6.5 font-semibold">{settings.data?.address}</dd>
-            </div>
-            <div className="border-t border-line py-3.5">
-              <dt className="flex items-center gap-2 text-mute">
-                <ClockIcon size={18} className="text-green" aria-hidden />
-                Jam buka
-              </dt>
-              <dd className="mt-0.5 pl-6.5 font-semibold">{settings.data?.opening_hours}</dd>
-            </div>
-            {htm ? (
+      <div ref={contactRef} className="reveal wrap pt-20 pb-16 lg:pt-28 lg:pb-20">
+        <section className="grid items-start gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+          <div>
+            <h2 className="text-3xl text-ink">Mampir atau tanya</h2>
+            <dl className="mt-5 border-b border-line text-[15px]">
               <div className="border-t border-line py-3.5">
                 <dt className="flex items-center gap-2 text-mute">
-                  <TicketIcon size={18} className="text-green" aria-hidden />
-                  HTM Catroom Area
+                  <MapPinIcon size={18} className="text-green" aria-hidden />
+                  Alamat
                 </dt>
-                <dd className="mt-0.5 pl-6.5">
-                  {htm.priceLabel ? (
-                    <span className="font-semibold tabular-nums">{htm.priceLabel}</span>
-                  ) : null}
-                  {htm.promos.length > 0 ? (
-                    <ul
-                      className={cn(
-                        'space-y-1.5 text-sm text-body',
-                        htm.priceLabel ? 'mt-1.5' : undefined,
-                      )}
-                    >
-                      {htm.promos.map((promo, index) => {
-                        const detail = [
-                          promo.includes.length > 0 ? promo.includes.join(' + ') : null,
-                          promo.savingsLabel,
-                          promo.note,
-                        ]
-                          .filter(Boolean)
-                          .join(' · ');
-                        return (
-                          <li key={`${promo.title}-${index}`} className="tabular-nums">
-                            <span className="font-medium text-ink">{promo.title}</span>
-                            {promo.priceLabel ? `: ${promo.priceLabel}` : ''}
-                            {promo.normalPriceLabel ? (
-                              <span className="ml-1.5 text-xs text-mute line-through">
-                                {promo.normalPriceLabel}
-                              </span>
-                            ) : null}
-                            {detail ? (
-                              <span className="block text-xs text-mute">{detail}</span>
-                            ) : null}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  ) : null}
-                  {htm.note ? (
-                    <p
-                      className={cn(
-                        'text-sm leading-relaxed text-body',
-                        (htm.priceLabel || htm.promos.length > 0) && 'mt-1',
-                      )}
-                    >
-                      {htm.note}
-                    </p>
-                  ) : null}
-                </dd>
+                <dd className="mt-0.5 pl-6.5 font-semibold">{settings.data?.address}</dd>
+              </div>
+              <div className="border-t border-line py-3.5">
+                <dt className="flex items-center gap-2 text-mute">
+                  <ClockIcon size={18} className="text-green" aria-hidden />
+                  Jam buka
+                </dt>
+                <dd className="mt-0.5 pl-6.5 font-semibold">{settings.data?.opening_hours}</dd>
+              </div>
+              {htm ? (
+                <div className="border-t border-line py-3.5">
+                  <dt className="flex items-center gap-2 text-mute">
+                    <TicketIcon size={18} className="text-green" aria-hidden />
+                    HTM Catroom Area
+                  </dt>
+                  <dd className="mt-0.5 pl-6.5">
+                    {htm.priceLabel ? (
+                      <span className="font-semibold tabular-nums">{htm.priceLabel}</span>
+                    ) : null}
+                    {htm.promos.length > 0 ? (
+                      <ul
+                        className={cn(
+                          'space-y-1.5 text-sm text-body',
+                          htm.priceLabel ? 'mt-1.5' : undefined,
+                        )}
+                      >
+                        {htm.promos.map((promo, index) => {
+                          const detail = [
+                            promo.includes.length > 0 ? promo.includes.join(' + ') : null,
+                            promo.savingsLabel,
+                            promo.note,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ');
+                          return (
+                            <li key={`${promo.title}-${index}`} className="tabular-nums">
+                              <span className="font-medium text-ink">{promo.title}</span>
+                              {promo.priceLabel ? `: ${promo.priceLabel}` : ''}
+                              {promo.normalPriceLabel ? (
+                                <span className="ml-1.5 text-xs text-mute line-through">
+                                  {promo.normalPriceLabel}
+                                </span>
+                              ) : null}
+                              {detail ? (
+                                <span className="block text-xs text-mute">{detail}</span>
+                              ) : null}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    ) : null}
+                    {htm.note ? (
+                      <p
+                        className={cn(
+                          'text-sm leading-relaxed text-body',
+                          (htm.priceLabel || htm.promos.length > 0) && 'mt-1',
+                        )}
+                      >
+                        {htm.note}
+                      </p>
+                    ) : null}
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+            {settings.data ? (
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                <ButtonAnchor
+                  href={waLink(
+                    settings.data.whatsapp_number,
+                    'Halo Bilik Kucing, saya mau tanya sesuatu.',
+                  )}
+                >
+                  Chat WhatsApp
+                </ButtonAnchor>
+                <ButtonAnchor href={mapsLink(settings.data)} variant="secondary">
+                  Buka di Google Maps
+                </ButtonAnchor>
               </div>
             ) : null}
-          </dl>
-          {settings.data ? (
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <ButtonAnchor
-                href={waLink(
-                  settings.data.whatsapp_number,
-                  'Halo Bilik Kucing, saya mau tanya sesuatu.',
-                )}
-              >
-                Chat WhatsApp
-              </ButtonAnchor>
-              <ButtonAnchor href={mapsLink(settings.data)} variant="secondary">
-                Buka di Google Maps
-              </ButtonAnchor>
-            </div>
+          </div>
+
+          {settings.data && mapEmbed ? (
+            <figure className="overflow-hidden rounded-card border border-line bg-white p-2 shadow-raised lg:mt-1">
+              <div className="relative aspect-16/10 w-full overflow-hidden rounded-photo bg-track lg:aspect-4/3">
+                <iframe
+                  title={`Peta lokasi ${settings.data.cafe_name}`}
+                  src={mapEmbed}
+                  width={640}
+                  height={480}
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  className="h-full w-full border-0"
+                />
+              </div>
+              <figcaption className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-2 pt-2.5 pb-1 text-sm">
+                <span className="flex min-w-0 items-center gap-1.5 font-medium text-ink">
+                  <MapPinIcon size={16} weight="fill" className="shrink-0 text-green" aria-hidden />
+                  <span className="truncate">{settings.data.cafe_name}</span>
+                </span>
+                <a
+                  href={mapsLink(settings.data)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-11 items-center gap-1 font-semibold text-green underline-offset-4 hover:underline sm:min-h-8"
+                >
+                  Petunjuk arah
+                  <ArrowUpRightIcon size={15} weight="bold" aria-hidden />
+                </a>
+              </figcaption>
+            </figure>
           ) : null}
         </section>
 
         {isAdmin ? null : (
-          <section id="ulasan" className="scroll-mt-24">
-            <h2 className="text-3xl text-ink">Beri penilaian</h2>
-            <p className="mt-3 max-w-lg leading-relaxed text-body">
-              Dibaca pengelola untuk memperbaiki menu dan pelayanan. Tidak ditampilkan di situs.
-            </p>
-            {sent ? (
-              <div
-                role="status"
-                className="mt-6 rounded-card border border-line bg-white p-5 sm:p-7"
-              >
-                <p className="font-display text-2xl font-extrabold">Ulasanmu sudah masuk</p>
-                <p className="mt-1.5 text-body">Terima kasih sudah menulis.</p>
-                <Button variant="secondary" className="mt-5" onClick={() => setSent(false)}>
-                  Tulis ulasan lain
-                </Button>
-              </div>
-            ) : (
-              <form
-                onSubmit={(event) => void sendFeedback(event)}
-                className="mt-6 grid gap-5"
-                noValidate
-              >
-                <StarRating
-                  legend="Rating"
-                  value={rating}
-                  onChange={(value) => {
-                    setRating(value);
-                    setError(null);
-                  }}
-                />
-                <Input
-                  label="Nama"
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  hint="Boleh nama panggilan, boleh dikosongkan."
-                />
-                <Textarea
-                  label="Catatan"
-                  value={comment}
-                  onChange={(event) => setComment(event.target.value)}
-                  hint="Soal menu, pelayanan, atau suasana kafe."
-                />
-                <FormError>{error}</FormError>
-                <Button type="submit" busy={sending} className="justify-self-start">
-                  Kirim ulasan
-                </Button>
-              </form>
-            )}
+          <section
+            id="ulasan"
+            className="mt-16 grid scroll-mt-24 gap-x-16 gap-y-8 border-t border-line pt-14 lg:mt-20 lg:grid-cols-[1fr_1.4fr] lg:pt-16"
+          >
+            <div>
+              <h2 className="text-3xl text-ink">Beri penilaian</h2>
+              <p className="mt-3 max-w-sm leading-relaxed text-body">
+                Dibaca pengelola untuk memperbaiki menu dan pelayanan. Tidak ditampilkan di situs.
+              </p>
+            </div>
+            <div>
+              {sent ? (
+                <div
+                  role="status"
+                  className="rounded-card border border-line bg-white p-5 sm:p-7"
+                >
+                  <p className="font-display text-2xl font-extrabold">Ulasanmu sudah masuk</p>
+                  <p className="mt-1.5 text-body">Terima kasih sudah menulis.</p>
+                  <Button variant="secondary" className="mt-5" onClick={() => setSent(false)}>
+                    Tulis ulasan lain
+                  </Button>
+                </div>
+              ) : (
+                <form
+                  onSubmit={(event) => void sendFeedback(event)}
+                  className="grid gap-5"
+                  noValidate
+                >
+                  <StarRating
+                    legend="Rating"
+                    value={rating}
+                    onChange={(value) => {
+                      setRating(value);
+                      setError(null);
+                    }}
+                  />
+                  <Input
+                    label="Nama"
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    hint="Boleh nama panggilan, boleh dikosongkan."
+                  />
+                  <Textarea
+                    label="Catatan"
+                    value={comment}
+                    onChange={(event) => setComment(event.target.value)}
+                    hint="Soal menu, pelayanan, atau suasana kafe."
+                  />
+                  <FormError>{error}</FormError>
+                  <Button type="submit" busy={sending} className="justify-self-start">
+                    Kirim ulasan
+                  </Button>
+                </form>
+              )}
+            </div>
           </section>
         )}
       </div>
