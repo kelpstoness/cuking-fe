@@ -6,7 +6,7 @@ import {
   PaperPlaneTiltIcon,
 } from '@phosphor-icons/react';
 
-/** Satu sumber alur adopsi; halaman lain menautkan ke /tentang#alur. */
+/** Satu sumber alur adopsi; halaman lain menautkan ke /adopsi#alur. */
 export const adoptionSteps = [
   {
     judul: 'Lihat kucing',

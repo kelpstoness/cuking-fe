@@ -117,7 +117,7 @@ export function CafeStory() {
             </li>
           ))}
         </ul>
-        <Link to="/tentang#alur" className={`${moreLink} sm:ml-17`}>
+        <Link to="/adopsi#alur" className={`${moreLink} sm:ml-17`}>
           Baca alur adopsi lengkap
           <ArrowRightIcon size={18} weight="bold" aria-hidden />
         </Link>
