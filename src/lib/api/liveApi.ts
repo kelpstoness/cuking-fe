@@ -520,8 +520,6 @@ export const liveApi = {
           adoption_reason: body.adoption_reason,
           readiness_level: body.readiness_level,
           is_commitment_agreed: body.is_commitment_agreed,
-          proposed_interview_date: body.proposed_interview_date,
-          proposed_interview_time: body.proposed_interview_time,
         },
       });
       return ticketFromBe(payload.data as Be);

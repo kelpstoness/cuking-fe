@@ -16,8 +16,7 @@ import { Checkbox, FormError, Input, Select, Textarea } from '@/components/ui/Fi
 import { ErrorState, LoadingState } from '@/components/ui/States';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { onPhotoError, primaryPhoto, sizedPhoto } from '@/lib/catPhoto';
-import { localDate, nomorLokal, parseDateOnly, waLink } from '@/lib/format';
-import { openingRules } from '@/lib/openingHours';
+import { nomorLokal, waLink } from '@/lib/format';
 import { useNoIndex } from '@/lib/usePageMeta';
 import { ApiError } from '@/types/api';
 import { errorCode, withReportCode } from '@/lib/api/errorCodes';
@@ -26,10 +25,6 @@ import type { AdoptionApplication, ApplicationStatus } from '@/types/domain';
 import { SuccessCheck } from '@/components/ui/SuccessCheck';
 import { OCCUPATIONS, OTHER, reasonOptions } from './options';
 import { catPath } from '@/lib/catPath';
-
-const today = localDate(new Date());
-const HARI = ['minggu', 'senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu'];
-const cap = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 const schema = z
   .object({
@@ -50,13 +45,6 @@ const schema = z
     readiness_level: z.enum(['Sangat siap', 'Jangka dekat', 'Masih jauh', 'Tidak Siap'], {
       message: 'Pilih salah satu.',
     }),
-    proposed_interview_date: z
-      .string()
-      .min(1, 'Pilih tanggal wawancara.')
-      .refine((value) => value >= today, 'Tanggal tidak boleh sudah lewat.'),
-    proposed_interview_time: z
-      .string()
-      .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Pakai format 24 jam, misalnya 13:00.'),
     is_commitment_agreed: z.literal(true, { message: 'Persetujuan perlu dicentang.' }),
   })
   // Zod melewati refine kalau ada field lain yang salah. `when` memaksanya tetap
@@ -107,7 +95,6 @@ export function AdoptionPage() {
     register,
     handleSubmit,
     watch,
-    setError,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -122,46 +109,12 @@ export function AdoptionPage() {
       adoption_reason: '',
       adoption_reason_other: '',
       readiness_level: 'Sangat siap',
-      proposed_interview_date: '',
-      // 13.00 masuk jam buka untuk jadwal 10.00 maupun 12.00. Nilai awal di luar jam buka
-      // membuat pemohon mengusulkan jadwal yang pasti ditolak pengelola.
-      proposed_interview_time: '13:00',
       is_commitment_agreed: false as unknown as true,
     },
   });
 
-  const hours = openingRules(settings.data?.opening_hours);
-  const closedName = hours.closedDay >= 0 ? HARI[hours.closedDay] : null;
-  // Diperiksa saat tanggal dipilih, tidak menunggu tombol kirim.
-  const pickedDate = watch('proposed_interview_date');
-  const pickedTime = watch('proposed_interview_time');
-  const dayWarning =
-    pickedDate && parseDateOnly(pickedDate).getDay() === hours.closedDay
-      ? `Kafe tutup setiap ${closedName}. Pilih hari lain.`
-      : undefined;
-  const pickedHour = Number((pickedTime ?? '').slice(0, 2));
-  const timeWarning =
-    pickedTime && (pickedHour < hours.openHour || pickedHour >= hours.closeHour)
-      ? `Pilih jam ${hours.openHour}.00 sampai ${hours.closeHour - 1}.59.`
-      : undefined;
-
   const onSubmit = async (values: FormValues) => {
     setServerError(null);
-    // Wawancara berlangsung di kafe, jadi jadwalnya harus di hari dan jam buka.
-    const day = parseDateOnly(values.proposed_interview_date).getDay();
-    if (day === hours.closedDay) {
-      setError('proposed_interview_date', {
-        message: `Kafe tutup setiap ${closedName}. Pilih hari lain.`,
-      });
-      return;
-    }
-    const hour = Number(values.proposed_interview_time.slice(0, 2));
-    if (hour < hours.openHour || hour >= hours.closeHour) {
-      setError('proposed_interview_time', {
-        message: `Pilih jam ${hours.openHour}.00 sampai ${hours.closeHour - 1}.59.`,
-      });
-      return;
-    }
     try {
       const result = await api.applications.create({
         cat_id: recommendation ? undefined : (catId as string),
@@ -178,8 +131,6 @@ export function AdoptionPage() {
             ? values.adoption_reason_other.trim()
             : values.adoption_reason,
         readiness_level: values.readiness_level,
-        proposed_interview_date: values.proposed_interview_date,
-        proposed_interview_time: values.proposed_interview_time,
         is_commitment_agreed: values.is_commitment_agreed,
       });
       setCreated(result);
@@ -391,7 +342,7 @@ export function AdoptionPage() {
           <h1 className="mt-5 text-4xl leading-[1.08] text-ink sm:text-5xl">Pengajuan terkirim</h1>
           <p className="mt-4 text-lg leading-relaxed text-body">
             Pengelola akan membaca ceritamu, lalu menghubungi {nomorLokal(created.whatsapp_number)}{' '}
-            lewat WhatsApp. Ini belum keputusan adopsi.
+            lewat WhatsApp untuk menentukan jadwal wawancara di kafe. Ini belum keputusan adopsi.
           </p>
           <div className="mt-7 flex items-center gap-4 rounded-card border border-line bg-white p-4 shadow-raised">
             {photo ? (
@@ -567,27 +518,6 @@ export function AdoptionPage() {
               <option value="Masih jauh">Masih jauh</option>
               <option value="Tidak Siap">Belum siap</option>
             </Select>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Input
-                label="Tanggal wawancara"
-                type="date"
-                required
-                min={today}
-                hint={closedName ? `Wawancara di kafe. ${cap(closedName)} tutup.` : undefined}
-                error={errors.proposed_interview_date?.message ?? dayWarning}
-                {...register('proposed_interview_date')}
-              />
-              <Input
-                label="Jam"
-                type="time"
-                required
-                min={`${String(hours.openHour).padStart(2, '0')}:00`}
-                max={`${String(hours.closeHour - 1).padStart(2, '0')}:59`}
-                hint={`Kafe buka ${hours.openHour}.00 sampai ${hours.closeHour}.00.`}
-                error={errors.proposed_interview_time?.message ?? timeWarning}
-                {...register('proposed_interview_time')}
-              />
-            </div>
             <div className="sm:col-span-2">
               <Checkbox
                 label="Saya siap diwawancara dan mengikuti aturan adopsi Bilik Kucing."
