@@ -856,7 +856,9 @@ function waStatusFromBe(row: Be | null | undefined): WhatsAppStatus {
     has_qr: Boolean(data.has_qr),
     qr_data_url: typeof data.qr_data_url === 'string' && data.qr_data_url ? data.qr_data_url : null,
     qr_generated_at:
-      typeof data.qr_generated_at === 'string' && data.qr_generated_at ? data.qr_generated_at : null,
+      typeof data.qr_generated_at === 'string' && data.qr_generated_at
+        ? data.qr_generated_at
+        : null,
     connected_number:
       typeof data.connected_number === 'string' && data.connected_number
         ? data.connected_number

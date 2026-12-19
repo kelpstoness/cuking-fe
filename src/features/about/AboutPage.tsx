@@ -273,7 +273,12 @@ export function AboutPage() {
                   {(row.donation_accounts?.length ?? 0) > 0 ? (
                     <div className="mt-6 border-t border-line pt-5">
                       <p className="flex items-center gap-2 font-semibold text-ink">
-                        <HandHeartIcon size={20} weight="duotone" className="text-green" aria-hidden />
+                        <HandHeartIcon
+                          size={20}
+                          weight="duotone"
+                          className="text-green"
+                          aria-hidden
+                        />
                         Donasi langsung ke shelter
                       </p>
                       <ul className="mt-3 grid gap-2.5">
@@ -301,7 +306,12 @@ export function AboutPage() {
                               >
                                 {copied ? (
                                   <>
-                                    <CheckIcon size={15} weight="bold" className="text-green" aria-hidden />
+                                    <CheckIcon
+                                      size={15}
+                                      weight="bold"
+                                      className="text-green"
+                                      aria-hidden
+                                    />
                                     Tersalin
                                   </>
                                 ) : (
@@ -454,10 +464,7 @@ export function AboutPage() {
             </div>
             <div>
               {sent ? (
-                <div
-                  role="status"
-                  className="rounded-card border border-line bg-white p-5 sm:p-7"
-                >
+                <div role="status" className="rounded-card border border-line bg-white p-5 sm:p-7">
                   <p className="font-display text-2xl font-extrabold">Ulasanmu sudah masuk</p>
                   <p className="mt-1.5 text-body">Terima kasih sudah menulis.</p>
                   <Button variant="secondary" className="mt-5" onClick={() => setSent(false)}>

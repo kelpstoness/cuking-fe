@@ -449,13 +449,7 @@ export type CatDraft = Omit<Cat, 'id' | 'created_at' | 'updated_at' | 'photos' |
 
 export type MenuDraft = Pick<
   Menu,
-  | 'name'
-  | 'category'
-  | 'price'
-  | 'is_available'
-  | 'is_best_seller'
-  | 'description'
-  | 'image_url'
+  'name' | 'category' | 'price' | 'is_available' | 'is_best_seller' | 'description' | 'image_url'
 >;
 
 export type PromoDraft = Pick<
