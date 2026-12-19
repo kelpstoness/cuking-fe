@@ -224,7 +224,7 @@ function LinkDialog({
         label="Alamat"
         value={href}
         list={listId}
-        placeholder="/kucing/petsy-bk001 atau https://..."
+        placeholder="/adopsi/petsy-bk001 atau https://..."
         onChange={(event) => setHref(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === 'Enter') {

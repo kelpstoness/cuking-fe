@@ -3,7 +3,7 @@ import { useUrlSearch } from '@/lib/useUrlSearch';
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { XIcon } from '@phosphor-icons/react';
+import { ArrowDownIcon, ArrowRightIcon, XIcon } from '@phosphor-icons/react';
 import { useIsAdmin } from '@/features/auth/useIsAdmin';
 import { useCats } from '@/features/cats/useCats';
 import { useScreening } from '@/features/quiz/useScreening';
@@ -17,9 +17,11 @@ import { CatGridSkeleton, EmptyState, ErrorState } from '@/components/ui/States'
 import { Pagination } from '@/components/ui/Pagination';
 import { PageHead } from '@/components/ui/PageHead';
 import { api, isMockMode } from '@/lib/api';
+import { adoptionSteps } from '@/lib/adoptionSteps';
 import { cn } from '@/lib/cn';
 import { topPicks } from '@/lib/topPicks';
 import { usePageMeta } from '@/lib/usePageMeta';
+import { useReveal } from '@/lib/useReveal';
 import pageMeta from '@/seo/pages.json';
 import type { AgeCategory, CatQuery, CatStatus } from '@/types/domain';
 
@@ -53,7 +55,7 @@ const grid = 'grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3';
 const PER_PAGE = 9;
 
 export function CatalogPage() {
-  usePageMeta(pageMeta['/kucing'].title, pageMeta['/kucing'].description);
+  usePageMeta(pageMeta['/adopsi'].title, pageMeta['/adopsi'].description);
 
   const { params, q, typed, search, write, reset } = useUrlSearch();
   const { data: settings } = useSiteSettings();
@@ -74,6 +76,7 @@ export function CatalogPage() {
     [screening.data],
   );
   const isAdmin = useIsAdmin();
+  const flowRef = useReveal<HTMLElement>();
   const canMatch = scores.size > 0 && !isAdmin;
   // Akun yang sudah screening langsung melihat galeri dari yang paling cocok.
   const sortParam = params.get('urut') as CatQuery['sort'] | null;
@@ -139,14 +142,23 @@ export function CatalogPage() {
   return (
     <div className="wrap pt-10 pb-20 sm:pt-14 lg:pb-28">
       <PageHead
-        title="Galeri kucing"
+        title="Adopsi"
         description="Sebagian bisa kamu adopsi, sebagian tinggal tetap di kafe. Buka profilnya untuk baca cerita dan kondisi kesehatannya."
+        aside={
+          <a
+            href="#alur"
+            className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-green underline underline-offset-4 hover:decoration-2"
+          >
+            Baca alur adopsi
+            <ArrowDownIcon size={16} weight="bold" aria-hidden />
+          </a>
+        }
       />
 
       {!isAdmin && !screening.data && !screening.isLoading ? (
         <section
           aria-labelledby="ajakan-screening"
-          className="relative mt-24 flex flex-col justify-between gap-x-12 gap-y-5 rounded-card bg-green p-5 text-mint shadow-raised sm:p-8 lg:mt-10 lg:flex-row lg:items-center lg:pl-52"
+          className="relative mt-24 flex flex-col justify-between gap-x-12 gap-y-5 rounded-card bg-primary p-5 text-body shadow-raised sm:p-8 lg:mt-10 lg:flex-row lg:items-center lg:pl-52"
         >
           <img
             src="/illustrations/dusty.webp"
@@ -154,7 +166,7 @@ export function CatalogPage() {
             className="absolute right-5 bottom-full w-24 translate-y-[18%] lg:right-auto lg:bottom-0 lg:left-8 lg:w-36 lg:translate-y-0"
           />
           <div className="max-w-xl">
-            <h2 id="ajakan-screening" className="text-2xl leading-tight text-cream sm:text-3xl">
+            <h2 id="ajakan-screening" className="text-2xl leading-tight text-ink sm:text-3xl">
               Cari yang paling cocok dengan rumahmu
             </h2>
             <p className="mt-2 leading-relaxed">
@@ -354,6 +366,126 @@ export function CatalogPage() {
           />
         </>
       ) : null}
+
+      <section
+        id="alur"
+        ref={flowRef}
+        aria-labelledby="judul-alur"
+        className="reveal mt-20 scroll-mt-24 border-t border-line pt-16 lg:mt-28 lg:pt-20"
+      >
+        <div className="grid items-start gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)]">
+          <div className="flex flex-col items-start lg:sticky lg:top-28">
+            <h2
+              id="judul-alur"
+              className="text-3xl leading-[1.08] text-ink sm:text-4xl lg:text-[2.75rem]"
+            >
+              Alur adopsi
+            </h2>
+            <p className="mt-3 max-w-sm leading-relaxed text-body">
+              Pengajuan dibaca langsung oleh pengelola, bukan disetujui otomatis. Tidak ada
+              pembayaran di situs.
+            </p>
+            {isAdmin ? null : (
+              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+                <ButtonLink to="/kuis">Mulai screening</ButtonLink>
+                <Link
+                  to="/akun"
+                  className="inline-flex min-h-11 items-center font-semibold text-green underline underline-offset-4 hover:decoration-2"
+                >
+                  Pantau pengajuan
+                </Link>
+              </div>
+            )}
+            <img
+              src="/illustrations/loki.webp"
+              alt=""
+              loading="lazy"
+              className="mt-10 hidden w-44 lg:block"
+            />
+          </div>
+
+          <ol className="grid">
+            {adoptionSteps.map((step, index) => {
+              const isLast = index === adoptionSteps.length - 1;
+              return (
+                <li key={step.judul} className="grid grid-cols-[2.5rem_1fr] gap-x-5 sm:gap-x-6">
+                  <div className="flex flex-col items-center">
+                    <span
+                      className={cn(
+                        'grid size-10 shrink-0 place-items-center rounded-full font-display text-sm font-extrabold tabular-nums',
+                        index === 0
+                          ? 'bg-primary text-ink shadow-xs'
+                          : 'border border-line bg-white text-ink',
+                      )}
+                    >
+                      {index + 1}
+                    </span>
+                    {isLast ? null : <span aria-hidden className="my-2 w-px flex-1 bg-line" />}
+                  </div>
+                  <div className={cn('pt-1', !isLast && 'pb-9')}>
+                    <div className="flex items-center gap-2.5">
+                      <step.Icon
+                        size={20}
+                        weight="duotone"
+                        className="shrink-0 text-green"
+                        aria-hidden
+                      />
+                      <h3 className="text-xl leading-snug text-ink sm:text-2xl">{step.judul}</h3>
+                    </div>
+                    <p className="mt-1.5 max-w-prose leading-relaxed text-body">{step.isi}</p>
+                    {index === 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          update('status', 'Tersedia');
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        className="group mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-green underline-offset-4 hover:underline"
+                      >
+                        Saring yang bisa diadopsi
+                        <ArrowRightIcon
+                          size={15}
+                          weight="bold"
+                          aria-hidden
+                          className="transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+                        />
+                      </button>
+                    ) : null}
+                    {index === 1 && !isAdmin ? (
+                      <Link
+                        to="/kuis"
+                        className="group mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-green underline-offset-4 hover:underline"
+                      >
+                        Isi screening sekarang
+                        <ArrowRightIcon
+                          size={15}
+                          weight="bold"
+                          aria-hidden
+                          className="transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+                        />
+                      </Link>
+                    ) : null}
+                    {index === 3 && !isAdmin ? (
+                      <Link
+                        to="/akun"
+                        className="group mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-green underline-offset-4 hover:underline"
+                      >
+                        Cek status di akun
+                        <ArrowRightIcon
+                          size={15}
+                          weight="bold"
+                          aria-hidden
+                          className="transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+                        />
+                      </Link>
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </section>
     </div>
   );
 }

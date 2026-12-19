@@ -32,8 +32,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <div
               key={item.id}
               className={cn(
-                'pointer-events-auto flex max-w-md animate-rise items-center gap-2.5 rounded-control px-4 py-3 text-[15px] font-medium text-white shadow-raised',
-                item.tone === 'sukses' ? 'bg-green' : 'bg-brick',
+                'pointer-events-auto flex max-w-md animate-rise items-center gap-2.5 rounded-control px-4 py-3 text-[15px] font-medium shadow-raised',
+                item.tone === 'sukses' ? 'bg-primary text-ink' : 'bg-brick text-white',
               )}
             >
               {item.tone === 'sukses' ? <CheckCircleIcon size={20} /> : <WarningIcon size={20} />}

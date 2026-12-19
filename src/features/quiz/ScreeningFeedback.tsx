@@ -57,7 +57,7 @@ export function ScreeningFeedback({ preferenceId }: { preferenceId: string }) {
   return (
     <section
       aria-label="Penilaian hasil screening"
-      className="relative mt-8 overflow-hidden rounded-card bg-green p-5 pb-22 text-mint sm:min-h-40 sm:p-7 sm:pr-60 lg:pr-84"
+      className="relative mt-8 overflow-hidden rounded-card bg-primary p-5 pb-22 text-body sm:min-h-40 sm:p-7 sm:pr-60 lg:pr-84"
     >
       {/* Ditambatkan ke tepi bawah, jadi potongannya tetap sama saat kolom alasan terbuka. */}
       <img
@@ -69,7 +69,7 @@ export function ScreeningFeedback({ preferenceId }: { preferenceId: string }) {
         <p>Memuat penilaianmu</p>
       ) : review.data ? (
         <p role="status">
-          <span className="font-semibold text-white">
+          <span className="font-semibold text-ink">
             Penilaianmu sudah masuk: {review.data.rating} dari 5,{' '}
             {ratingLabels[review.data.rating - 1]?.toLowerCase()}.
           </span>{' '}

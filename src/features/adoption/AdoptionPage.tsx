@@ -208,7 +208,7 @@ export function AdoptionPage() {
           <h1 className="text-4xl leading-[1.08] text-ink sm:text-5xl">{closed.title}</h1>
           <p className="mt-4 text-lg leading-relaxed text-body">{closed.text}</p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            <ButtonLink to="/kucing?status=Tersedia" size="lg">
+            <ButtonLink to="/adopsi?status=Tersedia" size="lg">
               Lihat yang bisa diadopsi
             </ButtonLink>
             <ButtonLink to={catPath(data)} variant="secondary" size="lg">
@@ -233,10 +233,14 @@ export function AdoptionPage() {
             menghubungimu lewat WhatsApp.
           </p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            <ButtonLink to={`/masuk?lanjut=/adopsi/${catId ?? ''}`} size="lg">
+            <ButtonLink to={`/masuk?lanjut=/adopsi/${catId ?? ''}/ajukan`} size="lg">
               Masuk
             </ButtonLink>
-            <ButtonLink to={`/daftar?lanjut=/adopsi/${catId ?? ''}`} variant="secondary" size="lg">
+            <ButtonLink
+              to={`/daftar?lanjut=/adopsi/${catId ?? ''}/ajukan`}
+              variant="secondary"
+              size="lg"
+            >
               Buat akun
             </ButtonLink>
           </div>
@@ -325,7 +329,7 @@ export function AdoptionPage() {
             <ButtonLink to="/akun?tab=pengajuan" size="lg">
               Pantau pengajuan
             </ButtonLink>
-            <ButtonLink to="/kucing" variant="secondary" size="lg">
+            <ButtonLink to="/adopsi" variant="secondary" size="lg">
               Lihat kucing lain
             </ButtonLink>
           </div>

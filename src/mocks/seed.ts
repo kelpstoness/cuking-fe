@@ -30,6 +30,20 @@ export const shelterSeed: Shelter = {
     'Kucing rescue yang belum punya rumah tinggal sementara di foster home Bilik Kucing, dirawat sampai siap diadopsi.',
   photo_url: '/media/cafe/interior-2.webp',
   contact_info: 'WhatsApp 0899 0819 994',
+  address: 'Jl. Kukusan Raya No. 18, Beji, Depok, Jawa Barat',
+  google_maps_url: 'https://maps.google.com/?q=Bilik+Kucing+Kukusan+Depok',
+  donation_accounts: [
+    {
+      bank_name: 'BCA',
+      account_number: '5460123498',
+      account_name: 'Bilik Kucing Foster',
+    },
+    {
+      bank_name: 'GoPay',
+      account_number: '08990819994',
+      account_name: 'Bilik Kucing Depok',
+    },
+  ],
   is_active: true,
 };
 
@@ -43,6 +57,15 @@ export const sheltersSeed: Shelter[] = [
       'Didirikan sejak 2019, Rumah Singgah Kucing Bandung merawat lebih dari 80 kucing jalanan yang diselamatkan dari kondisi terlantar dan memberikan perawatan medis lengkap sebelum siap diadopsi.',
     photo_url: null,
     contact_info: '0812-2233-4455 / @rumahsinggahkucing.bdg',
+    address: 'Jl. Cisitu Lama No. 42, Coblong, Bandung, Jawa Barat',
+    google_maps_url: 'https://maps.google.com/?q=Coblong+Bandung',
+    donation_accounts: [
+      {
+        bank_name: 'Mandiri',
+        account_number: '1300018877665',
+        account_name: 'Rumah Singgah Kucing Bandung',
+      },
+    ],
     is_active: true,
   },
   {
@@ -52,6 +75,15 @@ export const sheltersSeed: Shelter[] = [
       'Komunitas penyelamat kucing domestik dan ras campuran di Jakarta Selatan yang fokus pada sterilisasi, vaksinasi, dan program adopsi bertanggung jawab bersama Bilik Kucing.',
     photo_url: null,
     contact_info: '0813-8899-7766 / @pawfriends.jkt',
+    address: 'Jl. Kemang Timur No. 9B, Mampang Prapatan, Jakarta Selatan',
+    google_maps_url: 'https://maps.google.com/?q=Kemang+Timur+Jakarta+Selatan',
+    donation_accounts: [
+      {
+        bank_name: 'BCA',
+        account_number: '2170998811',
+        account_name: 'Komunitas PawFriends Rescue',
+      },
+    ],
     is_active: true,
   },
 ];
@@ -267,21 +299,44 @@ const menuRow = (
   category: string,
   price: number,
   is_available = true,
+  is_best_seller = false,
+  image_url: string | null = null,
+  description: string | null = null,
 ): Menu => ({
   id,
   name,
   category,
   price,
   is_available,
-  image_url: null,
+  is_best_seller,
+  description,
+  image_url,
   created_at: iso(200),
   updated_at: iso(30),
 });
 
 export const menuSeed: Menu[] = [
-  menuRow('mn-01', 'Gula Aren', 'Kopi Signature', 18000),
+  menuRow(
+    'mn-01',
+    'Gula Aren',
+    'Kopi Signature',
+    18000,
+    true,
+    true,
+    '/media/menu/drink-1.webp',
+    'Espresso, susu segar, dan gula aren.',
+  ),
   menuRow('mn-02', 'Spice Rum', 'Kopi Signature', 15000),
-  menuRow('mn-03', 'Caramel Macchiato', 'Kopi Signature', 18000),
+  menuRow(
+    'mn-03',
+    'Caramel Macchiato',
+    'Kopi Signature',
+    18000,
+    true,
+    true,
+    '/media/menu/drink-3.webp',
+    'Espresso dengan susu hangat dan sirup karamel.',
+  ),
   menuRow('mn-04', 'Latte', 'Espresso', 28000),
   menuRow('mn-05', 'Americano', 'Espresso', 25000),
   menuRow('mn-06', 'Affogato', 'Espresso', 18000),
@@ -522,6 +577,10 @@ export const settingsSeed: SiteSettings = {
   default_meta_title: 'Bilik Kucing, cat cafe dan program adopsi di Depok',
   default_meta_description:
     'Menu, jam buka, profil kucing, dan program adopsi Bilik Kucing di Kukusan, Beji, Depok.',
+  cat_area_htm: null,
+  cat_area_htm_promos: [],
+  cat_area_htm_note: null,
+  cat_area_max_guests: null,
   updated_at: iso(4),
 };
 

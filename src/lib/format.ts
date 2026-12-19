@@ -5,6 +5,21 @@ export const rupiah = (value: number) =>
     maximumFractionDigits: 0,
   }).format(value);
 
+/** Format angka bulat ke ribuan Indonesia untuk input harga, misalnya 35000 -> "35.000". */
+export const formatRupiahInput = (value: number | null | undefined): string => {
+  if (value === null || value === undefined || !Number.isFinite(value)) return '';
+  const digits = String(Math.max(0, Math.trunc(value)));
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+};
+
+/** Ambil angka bulat dari teks input rupiah ("Rp 35.000" -> 35000, "" -> null). */
+export const parseRupiahInput = (raw: string): number | null => {
+  const digits = raw.replace(/\D/g, '').slice(0, 12);
+  if (!digits) return null;
+  const normalized = digits.replace(/^0+(?=\d)/, '');
+  return Number(normalized);
+};
+
 export const tanggal = (value: string | null) => {
   if (!value) return '-';
   return new Intl.DateTimeFormat('id-ID', {
@@ -110,4 +125,28 @@ export const mapsLink = (place: {
     }
   }
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${place.cafe_name} ${place.address}`)}`;
+};
+
+/** URL embed iframe Google Maps dari tautan embed khusus atau alamat kafe. */
+export const mapsEmbedUrl = (place: {
+  cafe_name: string;
+  address: string;
+  google_maps_url?: string | null;
+}): string | null => {
+  const custom = place.google_maps_url?.trim();
+  if (custom) {
+    try {
+      const url = new URL(custom);
+      const isGoogleMaps =
+        url.protocol === 'https:' &&
+        /(^|\.)google\.(com|co\.id)$/i.test(url.hostname) &&
+        url.pathname.startsWith('/maps/embed');
+      if (isGoogleMaps) return url.href;
+    } catch {
+      // Bukan URL embed, lanjut pakai pencarian alamat.
+    }
+  }
+  const query = [place.cafe_name?.trim(), place.address?.trim()].filter(Boolean).join(', ');
+  if (!query) return null;
+  return `https://maps.google.com/maps?q=${encodeURIComponent(query)}&t=&z=16&ie=UTF8&iwloc=&output=embed`;
 };

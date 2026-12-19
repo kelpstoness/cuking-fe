@@ -72,7 +72,7 @@ function Pick({ item, applied }: { item: Recommendation; applied: boolean }) {
               Lihat pengajuanmu
             </ButtonLink>
           ) : cat.status === 'Tersedia' ? (
-            <ButtonLink to={`/adopsi/${cat.id}`} aria-label={`Ajukan adopsi ${cat.name}`}>
+            <ButtonLink to={`/adopsi/${cat.id}/ajukan`} aria-label={`Ajukan adopsi ${cat.name}`}>
               Ajukan adopsi
             </ButtonLink>
           ) : null}
@@ -202,7 +202,7 @@ function OtherCats({ exclude }: { exclude: string[] }) {
         ) : null}
       </div>
       {rest.length > OTHERS_SHOWN ? (
-        <ButtonLink to="/kucing" variant="secondary" className="mt-7 gap-2">
+        <ButtonLink to="/adopsi" variant="secondary" className="mt-7 gap-2">
           Lihat semua kucing
           <ArrowRightIcon size={18} weight="bold" aria-hidden />
         </ButtonLink>

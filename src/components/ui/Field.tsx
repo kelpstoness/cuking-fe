@@ -4,9 +4,10 @@ import type {
   SelectHTMLAttributes,
   TextareaHTMLAttributes,
 } from 'react';
-import { useId } from 'react';
+import { useId, useLayoutEffect, useRef } from 'react';
 import { CaretDownIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { cn } from '@/lib/cn';
+import { formatRupiahInput, parseRupiahInput } from '@/lib/format';
 
 const control = (error?: string) =>
   cn(
@@ -86,6 +87,79 @@ export function Input({
       ) : (
         input
       )}
+    </Shell>
+  );
+}
+
+/** Input angka rupiah dengan awalan "Rp", pemisah titik ribuan, dan posisi kursor terjaga. */
+export function RupiahInput({
+  label,
+  hint,
+  error,
+  className,
+  value,
+  onChange,
+  ...props
+}: BaseProps &
+  Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'value' | 'onChange' | 'inputMode'> & {
+    value: number | null;
+    onChange: (value: number | null) => void;
+  }) {
+  const auto = useId();
+  const id = props.id ?? auto;
+  const inputRef = useRef<HTMLInputElement>(null);
+  const caretRef = useRef<number | null>(null);
+  const formatted = formatRupiahInput(value);
+
+  useLayoutEffect(() => {
+    if (caretRef.current === null) return;
+    const node = inputRef.current;
+    if (node && document.activeElement === node) {
+      node.setSelectionRange(caretRef.current, caretRef.current);
+    }
+    caretRef.current = null;
+  }, [formatted]);
+
+  return (
+    <Shell {...{ id, label, hint, error, className }} required={props.required}>
+      <div className="relative">
+        <span
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-sm font-semibold text-mute"
+        >
+          Rp
+        </span>
+        <input
+          {...props}
+          ref={inputRef}
+          id={id}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          value={formatted}
+          className={cn(control(error), 'pl-11 tabular-nums')}
+          {...aria(id, hint, error)}
+          onChange={(event) => {
+            const raw = event.target.value;
+            const cursor = event.target.selectionStart ?? raw.length;
+            const beforeDigits = raw.slice(0, cursor).replace(/\D/g, '');
+            const allDigits = raw.replace(/\D/g, '');
+            const strippedZeros = allDigits.length - allDigits.replace(/^0+(?=\d)/, '').length;
+            const targetDigits = Math.max(0, beforeDigits.length - strippedZeros);
+
+            const next = parseRupiahInput(raw);
+            const nextFormatted = formatRupiahInput(next);
+            let pos = 0;
+            let seen = 0;
+            while (pos < nextFormatted.length && seen < targetDigits) {
+              if (/\d/.test(nextFormatted[pos])) seen += 1;
+              pos += 1;
+            }
+            caretRef.current = pos;
+            onChange(next);
+          }}
+        />
+      </div>
     </Shell>
   );
 }

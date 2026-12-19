@@ -12,8 +12,8 @@ export function nameSlug(name) {
 }
 
 export function catPath(cat) {
-  if (!cat.cat_code) return `/kucing/${cat.id}`;
+  if (!cat.cat_code) return `/adopsi/${cat.id}`;
   const slug = nameSlug(cat.name);
   const code = String(cat.cat_code).toLowerCase();
-  return `/kucing/${slug ? `${slug}-${code}` : code}`;
+  return `/adopsi/${slug ? `${slug}-${code}` : code}`;
 }

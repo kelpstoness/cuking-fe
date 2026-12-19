@@ -11,7 +11,7 @@ import { cn } from '@/lib/cn';
 // `end` membuat Beranda hanya aktif di "/", bukan di semua halaman.
 const links = [
   { to: '/', label: 'Beranda', end: true },
-  { to: '/kucing', label: 'Kucing', end: false },
+  { to: '/adopsi', label: 'Adopsi', end: false },
   { to: '/menu', label: 'Menu', end: false },
   { to: '/artikel', label: 'Artikel', end: false },
   { to: '/tentang', label: 'Tentang', end: false },

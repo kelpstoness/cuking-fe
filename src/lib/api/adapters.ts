@@ -2,6 +2,8 @@ import type {
   AdoptionApplication,
   Article,
   Cat,
+  CatAreaHtmPromo,
+  CatAreaHtmPromoMenuItem,
   CatPhoto,
   CatStatus,
   ChatReply,
@@ -16,6 +18,7 @@ import type {
   RiskReason,
   ScreeningSummary,
   Shelter,
+  ShelterDonationAccount,
   SiteSettings,
   User,
   ScreeningReview,
@@ -166,6 +169,7 @@ export function menuFromBe(row: Be): Menu {
     category: str(row.category),
     price: numOrNull(row.price) ?? 0,
     is_available: row.is_available !== false,
+    is_best_seller: Boolean(row.is_best_seller),
     description: strOrNull(row.description),
     image_url: firstImage(row),
     created_at: str(row.created_at),
@@ -241,6 +245,31 @@ export function articleFromBe(row: Be): Article {
 export const articleStatusToBe = (status: Article['status']) =>
   status === 'Draf' ? 'Draft' : 'Published';
 
+function donationAccountsFromBe(value: unknown): ShelterDonationAccount[] {
+  let raw = value;
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return [];
+    try {
+      raw = JSON.parse(trimmed);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(raw)) return [];
+  const accounts: ShelterDonationAccount[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object') continue;
+    const item = entry as Be;
+    const bank_name = str(item.bank_name).trim();
+    const account_number = str(item.account_number).trim();
+    const account_name = str(item.account_name).trim();
+    if (!bank_name || !account_number || !account_name) continue;
+    accounts.push({ bank_name, account_number, account_name });
+  }
+  return accounts;
+}
+
 export function shelterFromBe(row: Be): Shelter {
   return {
     id: str(row.id),
@@ -248,8 +277,72 @@ export function shelterFromBe(row: Be): Shelter {
     story: str(row.story),
     photo_url: strOrNull(row.photo_url) ?? firstImage(row),
     contact_info: strOrNull(row.contact_info),
+    address: strOrNull(row.address),
+    google_maps_url: strOrNull(row.google_maps_url),
+    donation_accounts: donationAccountsFromBe(row.donation_accounts),
     is_active: row.is_active !== false,
   };
+}
+
+function htmPromosFromBe(value: unknown): CatAreaHtmPromo[] {
+  let raw = value;
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return [];
+    try {
+      raw = JSON.parse(trimmed);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(raw)) return [];
+  const items: CatAreaHtmPromo[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object') continue;
+    const item = entry as Be;
+    const title = str(item.title).trim();
+    if (!title) continue;
+    const rawQty = numOrNull(item.htm_quantity);
+    const htm_quantity = rawQty !== null && Number.isInteger(rawQty) && rawQty >= 1 ? rawQty : 1;
+    const rawPrice = numOrNull(item.price);
+    const price = rawPrice !== null && rawPrice >= 0 ? Math.trunc(rawPrice) : null;
+    const menuItems: CatAreaHtmPromoMenuItem[] = [];
+    if (Array.isArray(item.items)) {
+      for (const rawMenuItem of item.items) {
+        if (!rawMenuItem || typeof rawMenuItem !== 'object') continue;
+        const m = rawMenuItem as Be;
+        const menu_id = str(m.menu_id).trim();
+        const qty = numOrNull(m.quantity);
+        if (!menu_id || qty === null || qty < 1) continue;
+        menuItems.push({
+          menu_id,
+          quantity: Math.trunc(qty),
+          name: strOrNull(m.name),
+          category: strOrNull(m.category),
+          unit_price: numOrNull(m.unit_price),
+          subtotal: numOrNull(m.subtotal),
+          is_available: Boolean(m.is_available),
+          image_url: strOrNull(m.image_url),
+        });
+      }
+    }
+    const rawHtmTotal = numOrNull(item.htm_total);
+    const rawItemsTotal = numOrNull(item.items_total);
+    const rawNormalPrice = numOrNull(item.normal_price);
+    const rawSavings = numOrNull(item.savings);
+    items.push({
+      title,
+      htm_quantity,
+      price,
+      htm_total: rawHtmTotal !== null ? Math.trunc(rawHtmTotal) : null,
+      items_total: rawItemsTotal !== null ? Math.trunc(rawItemsTotal) : 0,
+      normal_price: rawNormalPrice !== null ? Math.trunc(rawNormalPrice) : null,
+      savings: rawSavings !== null ? Math.trunc(rawSavings) : 0,
+      note: strOrNull(item.note),
+      items: menuItems,
+    });
+  }
+  return items;
 }
 
 export function siteFromBe(row: Be): SiteSettings {
@@ -271,6 +364,10 @@ export function siteFromBe(row: Be): SiteSettings {
     chatbot_knowledge_base: strOrNull(row.chatbot_knowledge_base),
     default_meta_title: strOrNull(row.default_meta_title),
     default_meta_description: strOrNull(row.default_meta_description),
+    cat_area_htm: numOrNull(row.cat_area_htm),
+    cat_area_htm_promos: htmPromosFromBe(row.cat_area_htm_promos),
+    cat_area_htm_note: strOrNull(row.cat_area_htm_note),
+    cat_area_max_guests: numOrNull(row.cat_area_max_guests),
     updated_at: str(row.updated_at),
   };
 }
@@ -391,9 +488,9 @@ function pathFromSourceId(id: string): string | null {
       // Halaman artikel menerima id dan mengalihkan ke alamat slug.
       return UUID.test(key) ? `/artikel/${key}` : '/artikel';
     case 'cats':
-      return UUID.test(key) ? `/kucing/${key}` : '/kucing';
+      return UUID.test(key) ? `/adopsi/${key}` : '/adopsi';
     case 'cats_summary':
-      return '/kucing';
+      return '/adopsi';
     case 'faqs':
       return '/#faq';
     default:
