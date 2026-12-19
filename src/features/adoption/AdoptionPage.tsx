@@ -233,10 +233,10 @@ export function AdoptionPage() {
             menghubungimu lewat WhatsApp.
           </p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            <ButtonLink to={`/masuk?lanjut=/adopsi/${catId ?? ''}`} size="lg">
+            <ButtonLink to={`/masuk?lanjut=/adopsi/${catId ?? ''}/ajukan`} size="lg">
               Masuk
             </ButtonLink>
-            <ButtonLink to={`/daftar?lanjut=/adopsi/${catId ?? ''}`} variant="secondary" size="lg">
+            <ButtonLink to={`/daftar?lanjut=/adopsi/${catId ?? ''}/ajukan`} variant="secondary" size="lg">
               Buat akun
             </ButtonLink>
           </div>

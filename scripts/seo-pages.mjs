@@ -318,7 +318,7 @@ try {
       }),
     ]);
     // Tautan lama memakai UUID. Isinya sama, canonical-nya ke alamat baru.
-    const legacy = `/kucing/${cat.id}`;
+    const legacy = `/adopsi/${cat.id}`;
     if (legacy !== path) out.push([legacy, out[out.length - 1][1]]);
   }
 

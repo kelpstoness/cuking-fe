@@ -250,7 +250,7 @@ export function CatDetailPage() {
               <p className="mt-2 leading-relaxed">{copy.text}</p>
               <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                 {adoptable ? (
-                  <ButtonLink to={`/adopsi/${data.id}`} variant="light">
+                  <ButtonLink to={`/adopsi/${data.id}/ajukan`} variant="light">
                     Ajukan adopsi
                   </ButtonLink>
                 ) : data.status === 'Diadopsi' || data.status === 'Dalam proses' ? (

@@ -42,13 +42,20 @@ function categoryIcon(category: string): Icon {
 export function MenuPage() {
   usePageMeta(pageMeta['/menu'].title, pageMeta['/menu'].description);
 
+  const INITIAL_HTM_PROMOS = 4;
   const isAdmin = useIsAdmin();
   const menus = useMenus();
   const settings = useSiteSettings();
   const htm = parseCatAreaHtm(settings.data);
   const promos = useQuery({ queryKey: ['promos', 'public'], queryFn: () => api.promos.list(true) });
   const [category, setCategory] = useState('Semua');
+  const [showAllHtmPromos, setShowAllHtmPromos] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
+  const visibleHtmPromos = htm
+    ? showAllHtmPromos
+      ? htm.promos
+      : htm.promos.slice(0, INITIAL_HTM_PROMOS)
+    : [];
 
   const rows = menus.data ?? [];
   const bestSellers = rows.filter((row) => row.is_best_seller && row.is_available);
@@ -80,8 +87,9 @@ export function MenuPage() {
 
       {htm ? (
         <section
+          id="htm"
           aria-labelledby="judul-htm"
-          className="mt-8 rounded-card border border-line bg-white px-5 py-4 sm:px-6 sm:py-5"
+          className="mt-8 scroll-mt-24 rounded-card border border-line bg-white px-5 py-4 sm:px-6 sm:py-5"
         >
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div className="flex items-start gap-3.5">
@@ -107,7 +115,7 @@ export function MenuPage() {
             <div className="mt-4 border-t border-line pt-4">
               <p className="text-sm font-semibold text-ink">Paket promo Catroom Area</p>
               <ul className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
-                {htm.promos.map((promo, index) => (
+                {visibleHtmPromos.map((promo, index) => (
                   <li
                     key={`${promo.title}-${index}`}
                     className="flex items-start justify-between gap-4 rounded-control border border-line bg-bone/60 px-3.5 py-2.5"
@@ -133,6 +141,17 @@ export function MenuPage() {
                   </li>
                 ))}
               </ul>
+              {htm.promos.length > INITIAL_HTM_PROMOS ? (
+                <button
+                  type="button"
+                  onClick={() => setShowAllHtmPromos((prev) => !prev)}
+                  className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-green underline underline-offset-4 hover:decoration-2"
+                >
+                  {showAllHtmPromos
+                    ? 'Tampilkan lebih ringkas'
+                    : `Lihat semua ${htm.promos.length} paket`}
+                </button>
+              ) : null}
             </div>
           ) : null}
         </section>

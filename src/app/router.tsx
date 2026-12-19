@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { createBrowserRouter, Navigate, useParams } from 'react-router-dom';
 import { PublicLayout } from '@/components/layout/PublicLayout';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { HomePage } from '@/features/home/HomePage';
@@ -6,6 +6,11 @@ import { RequireAuth } from '@/app/RequireAuth';
 import { VisitorOnly } from '@/app/VisitorOnly';
 import { RouteError } from '@/app/RouteError';
 import { DefaultMeta, ScrollToTop } from '@/app/RouteEffects';
+
+function LegacyCatRedirect() {
+  const { catId } = useParams();
+  return <Navigate to={catId ? `/adopsi/${catId}` : '/adopsi'} replace />;
+}
 
 /** Beranda ikut bundel awal, halaman lain dimuat saat dikunjungi. */
 export const router = createBrowserRouter([
@@ -34,6 +39,10 @@ export const router = createBrowserRouter([
       },
       {
         path: 'kucing/:catId',
+        element: <LegacyCatRedirect />,
+      },
+      {
+        path: 'adopsi/:catId',
         lazy: async () => ({
           Component: (await import('@/features/cats/CatDetailPage')).CatDetailPage,
         }),
@@ -56,7 +65,7 @@ export const router = createBrowserRouter([
         lazy: async () => ({ Component: (await import('@/features/quiz/ResultPage')).ResultPage }),
       },
       {
-        path: 'adopsi/:catId',
+        path: 'adopsi/:catId/ajukan',
         lazy: async () => {
           const { AdoptionPage } = await import('@/features/adoption/AdoptionPage');
           return {

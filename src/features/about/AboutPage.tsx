@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useIsAdmin } from '@/features/auth/useIsAdmin';
@@ -361,39 +362,21 @@ export function AboutPage() {
                   </dt>
                   <dd className="mt-0.5 pl-6.5">
                     {htm.priceLabel ? (
-                      <span className="font-semibold tabular-nums">{htm.priceLabel}</span>
+                      <span className="block font-semibold tabular-nums">{htm.priceLabel}</span>
                     ) : null}
                     {htm.promos.length > 0 ? (
-                      <ul
-                        className={cn(
-                          'space-y-1.5 text-sm text-body',
-                          htm.priceLabel ? 'mt-1.5' : undefined,
-                        )}
+                      <Link
+                        to="/menu#htm"
+                        className="group mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-green underline-offset-4 hover:underline sm:min-h-8"
                       >
-                        {htm.promos.map((promo, index) => {
-                          const detail = [
-                            promo.includes.length > 0 ? promo.includes.join(' + ') : null,
-                            promo.savingsLabel,
-                            promo.note,
-                          ]
-                            .filter(Boolean)
-                            .join(' · ');
-                          return (
-                            <li key={`${promo.title}-${index}`} className="tabular-nums">
-                              <span className="font-medium text-ink">{promo.title}</span>
-                              {promo.priceLabel ? `: ${promo.priceLabel}` : ''}
-                              {promo.normalPriceLabel ? (
-                                <span className="ml-1.5 text-xs text-mute line-through">
-                                  {promo.normalPriceLabel}
-                                </span>
-                              ) : null}
-                              {detail ? (
-                                <span className="block text-xs text-mute">{detail}</span>
-                              ) : null}
-                            </li>
-                          );
-                        })}
-                      </ul>
+                        Tersedia {htm.promos.length} paket hemat di Menu
+                        <ArrowRightIcon
+                          size={14}
+                          weight="bold"
+                          aria-hidden
+                          className="transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+                        />
+                      </Link>
                     ) : null}
                     {htm.note ? (
                       <p

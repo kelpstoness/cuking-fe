@@ -72,7 +72,7 @@ function Pick({ item, applied }: { item: Recommendation; applied: boolean }) {
               Lihat pengajuanmu
             </ButtonLink>
           ) : cat.status === 'Tersedia' ? (
-            <ButtonLink to={`/adopsi/${cat.id}`} aria-label={`Ajukan adopsi ${cat.name}`}>
+            <ButtonLink to={`/adopsi/${cat.id}/ajukan`} aria-label={`Ajukan adopsi ${cat.name}`}>
               Ajukan adopsi
             </ButtonLink>
           ) : null}

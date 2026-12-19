@@ -488,7 +488,7 @@ function pathFromSourceId(id: string): string | null {
       // Halaman artikel menerima id dan mengalihkan ke alamat slug.
       return UUID.test(key) ? `/artikel/${key}` : '/artikel';
     case 'cats':
-      return UUID.test(key) ? `/kucing/${key}` : '/adopsi';
+      return UUID.test(key) ? `/adopsi/${key}` : '/adopsi';
     case 'cats_summary':
       return '/adopsi';
     case 'faqs':
