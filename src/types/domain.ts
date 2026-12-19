@@ -117,6 +117,7 @@ export interface Menu {
   category: string;
   price: number;
   is_available: boolean;
+  is_best_seller?: boolean;
   description?: string | null;
   image_url: string | null;
   created_at: string;
@@ -439,7 +440,13 @@ export type CatDraft = Omit<Cat, 'id' | 'created_at' | 'updated_at' | 'photos' |
 
 export type MenuDraft = Pick<
   Menu,
-  'name' | 'category' | 'price' | 'is_available' | 'description' | 'image_url'
+  | 'name'
+  | 'category'
+  | 'price'
+  | 'is_available'
+  | 'is_best_seller'
+  | 'description'
+  | 'image_url'
 >;
 
 export type PromoDraft = Pick<

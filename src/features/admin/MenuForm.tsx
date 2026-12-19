@@ -25,6 +25,7 @@ export function MenuForm({
   const [price, setPrice] = useState<number | null>(menu ? menu.price : null);
   const [description, setDescription] = useState(menu?.description ?? '');
   const [available, setAvailable] = useState(menu?.is_available ?? true);
+  const [bestSeller, setBestSeller] = useState(Boolean(menu?.is_best_seller));
   const [imageUrl, setImageUrl] = useState(menu?.image_url ?? '');
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -36,6 +37,7 @@ export function MenuForm({
         category: category.trim(),
         price: price ?? 0,
         is_available: available,
+        is_best_seller: bestSeller,
         description: description.trim(),
       };
       const image_url = imageUrl.trim() || null;
@@ -108,11 +110,18 @@ export function MenuForm({
           file={file}
           onFileChange={setFile}
         />
-        <Checkbox
-          label="Tersedia"
-          checked={available}
-          onChange={(event) => setAvailable(event.target.checked)}
-        />
+        <div className="grid gap-3">
+          <Checkbox
+            label="Tersedia"
+            checked={available}
+            onChange={(event) => setAvailable(event.target.checked)}
+          />
+          <Checkbox
+            label="Best seller (tampil di beranda)"
+            checked={bestSeller}
+            onChange={(event) => setBestSeller(event.target.checked)}
+          />
+        </div>
         <FormError>{error}</FormError>
         <div className="flex justify-end gap-2.5">
           <Button variant="secondary" onClick={onClose}>

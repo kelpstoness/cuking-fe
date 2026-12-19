@@ -10,6 +10,7 @@ import {
   ForkKnifeIcon,
   LeafIcon,
   SealPercentIcon,
+  StarIcon,
   TicketIcon,
 } from '@phosphor-icons/react';
 import type { Icon } from '@phosphor-icons/react';
@@ -50,10 +51,25 @@ export function MenuPage() {
   const listRef = useRef<HTMLDivElement>(null);
 
   const rows = menus.data ?? [];
+  const bestSellers = rows.filter((row) => row.is_best_seller && row.is_available);
+  const hasBestSellers = rows.some((row) => row.is_best_seller);
   const categories = [...new Set(rows.map((row) => row.category))];
-  const groups = categories
-    .filter((item) => category === 'Semua' || item === category)
-    .map((title) => ({ title, items: rows.filter((row) => row.category === title) }));
+  const groups =
+    category === 'Best seller'
+      ? [
+          {
+            title: 'Best seller',
+            items: rows.filter((row) => row.is_best_seller),
+          },
+        ].filter((group) => group.items.length > 0)
+      : categories
+          .filter((item) => category === 'Semua' || item === category)
+          .map((title) => ({
+            title,
+            items: rows
+              .filter((row) => row.category === title)
+              .sort((a, b) => Number(Boolean(b.is_best_seller)) - Number(Boolean(a.is_best_seller))),
+          }));
 
   return (
     <div className="wrap pt-10 pb-20 sm:pt-14 lg:pb-28">
@@ -160,6 +176,66 @@ export function MenuPage() {
         </section>
       ) : null}
 
+      {bestSellers.length > 0 ? (
+        <section className="mt-10" aria-labelledby="judul-best-seller">
+          <h2 id="judul-best-seller" className="flex items-center gap-3 text-2xl text-ink sm:text-3xl">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-tang text-ink">
+              <StarIcon size={20} weight="fill" aria-hidden />
+            </span>
+            Menu best seller
+          </h2>
+          <ul
+            className={cn(
+              'mt-4 grid gap-4',
+              bestSellers.length === 1
+                ? 'max-w-md'
+                : bestSellers.length === 2
+                  ? 'sm:grid-cols-2'
+                  : 'sm:grid-cols-2 lg:grid-cols-3',
+            )}
+          >
+            {bestSellers.map((row) => (
+              <li
+                key={row.id}
+                className="group overflow-hidden rounded-card border border-line bg-white"
+              >
+                <div className="relative aspect-4/3 w-full overflow-hidden bg-track">
+                  <img
+                    src={row.image_url ? sizedPhoto(row.image_url, 640) : '/media/menu/drink-2.webp'}
+                    alt={`Foto ${row.name}`}
+                    width={640}
+                    height={480}
+                    loading="lazy"
+                    onLoad={fadeIn.onLoad}
+                    onError={(event) => {
+                      event.currentTarget.src = '/media/menu/drink-2.webp';
+                    }}
+                    className={cn(
+                      fadeIn.className,
+                      'h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100',
+                    )}
+                  />
+                </div>
+                <div className="p-4">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <h3 className="text-lg leading-snug text-ink">{row.name}</h3>
+                    <span className="shrink-0 font-display text-lg font-extrabold text-ink tabular-nums">
+                      {rupiah(row.price)}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs font-medium text-green">{row.category}</p>
+                  {row.description ? (
+                    <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-body">
+                      {row.description}
+                    </p>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       <div className="mt-9 grid grid-cols-[minmax(0,1fr)] items-start gap-x-16 gap-y-28 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div>
           {menus.isPending ? <LoadingState label="Memuat menu" rows={6} /> : null}
@@ -184,12 +260,22 @@ export function MenuPage() {
               <div className="sticky top-18 z-20 -mx-5 bg-bone/95 px-5 py-2 backdrop-blur-sm sm:mx-0 sm:px-0">
                 <FilterChips
                   label="Kategori menu"
-                  options={['Semua', ...categories].map((item) => {
-                    const CategoryIcon = categoryIcon(item);
+                  options={[
+                    'Semua',
+                    ...(hasBestSellers ? ['Best seller'] : []),
+                    ...categories,
+                  ].map((item) => {
+                    const CategoryIcon = item === 'Best seller' ? StarIcon : categoryIcon(item);
                     return {
                       value: item,
                       label: item,
-                      icon: item === 'Semua' ? undefined : <CategoryIcon size={16} />,
+                      icon:
+                        item === 'Semua' ? undefined : (
+                          <CategoryIcon
+                            size={16}
+                            weight={item === 'Best seller' ? 'fill' : 'regular'}
+                          />
+                        ),
                     };
                   })}
                   value={category}
@@ -208,12 +294,24 @@ export function MenuPage() {
                 className="mt-6 grid scroll-mt-36 animate-fade gap-10"
               >
                 {groups.map((group) => {
-                  const GroupIcon = categoryIcon(group.title);
+                  const GroupIcon =
+                    group.title === 'Best seller' ? StarIcon : categoryIcon(group.title);
                   return (
                     <section key={group.title}>
                       <h2 className="flex items-center gap-3 text-2xl text-ink sm:text-3xl">
-                        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-mint text-green">
-                          <GroupIcon size={22} aria-hidden />
+                        <span
+                          className={cn(
+                            'grid size-10 shrink-0 place-items-center rounded-full',
+                            group.title === 'Best seller'
+                              ? 'bg-tang text-ink'
+                              : 'bg-mint text-green',
+                          )}
+                        >
+                          <GroupIcon
+                            size={22}
+                            weight={group.title === 'Best seller' ? 'fill' : 'regular'}
+                            aria-hidden
+                          />
                         </span>
                         {group.title}
                       </h2>
@@ -240,6 +338,12 @@ export function MenuPage() {
                             ) : null}
                             <span className="min-w-0 flex-1">
                               <span className="font-medium">{row.name}</span>
+                              {row.is_best_seller ? (
+                                <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-tang/35 px-2 py-0.5 align-middle text-xs font-semibold text-ink">
+                                  <StarIcon size={12} weight="fill" aria-hidden />
+                                  Best seller
+                                </span>
+                              ) : null}
                               {row.description ? (
                                 <span className="mt-0.5 block text-sm text-mute">
                                   {row.description}

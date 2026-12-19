@@ -168,6 +168,7 @@ export function menuFromBe(row: Be): Menu {
     category: str(row.category),
     price: numOrNull(row.price) ?? 0,
     is_available: row.is_available !== false,
+    is_best_seller: Boolean(row.is_best_seller),
     description: strOrNull(row.description),
     image_url: firstImage(row),
     created_at: str(row.created_at),
