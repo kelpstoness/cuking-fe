@@ -1125,8 +1125,6 @@ export const mockApi = {
         financial_readiness: payload.financial_readiness,
         existing_cats_sterilized: payload.existing_cats_sterilized,
         readiness_level: payload.readiness_level,
-        proposed_interview_date: payload.proposed_interview_date,
-        proposed_interview_time: payload.proposed_interview_time,
         source: 'live',
       };
       state.applications.unshift(row);

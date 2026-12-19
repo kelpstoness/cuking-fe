@@ -291,8 +291,6 @@ export interface AdoptionApplicationPayload {
   adoption_reason: string;
   readiness_level: 'Sangat siap' | 'Jangka dekat' | 'Masih jauh' | 'Tidak Siap';
   is_commitment_agreed: true;
-  proposed_interview_date: string;
-  proposed_interview_time: string;
 }
 
 export interface AdoptionApplication {
