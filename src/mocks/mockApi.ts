@@ -216,7 +216,8 @@ function enrichHtmPromos(
   const hasNormalHtm = catAreaHtm !== null && catAreaHtm !== undefined;
 
   return promos.map((p) => {
-    const htm_quantity = Number.isInteger(p.htm_quantity) && p.htm_quantity >= 1 ? p.htm_quantity : 1;
+    const htm_quantity =
+      Number.isInteger(p.htm_quantity) && p.htm_quantity >= 1 ? p.htm_quantity : 1;
     const items = (p.items ?? []).map((entry) => {
       const menu = menuMap.get(entry.menu_id);
       const unit_price = menu ? menu.price : null;
@@ -783,7 +784,10 @@ export const mockApi = {
               throw new ApiError('Menu di dalam paket tidak ditemukan.', 422);
             }
             if (seen.has(entry.menu_id)) {
-              throw new ApiError('Menu yang sama tidak boleh dipilih dua kali dalam satu paket.', 422);
+              throw new ApiError(
+                'Menu yang sama tidak boleh dipilih dua kali dalam satu paket.',
+                422,
+              );
             }
             seen.add(entry.menu_id);
             if (!Number.isInteger(entry.quantity) || entry.quantity < 1 || entry.quantity > 50) {
