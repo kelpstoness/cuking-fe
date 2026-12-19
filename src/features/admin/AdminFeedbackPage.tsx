@@ -6,11 +6,18 @@ import { useSearchParams } from 'react-router-dom';
 import { ReviewRow } from '@/features/admin/ReviewRow';
 import { ScreeningReviews } from '@/features/admin/ScreeningReviews';
 import { useToast } from '@/components/ui/Toast';
+import { ButtonAnchor } from '@/components/ui/Button';
 import { api } from '@/lib/api';
 import { ConfirmDelete, PageHeader, StatTiles, Toolbar } from '@/features/admin/AdminUI';
 import { FilterChips } from '@/components/ui/FilterChips';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import type { Feedback, SentimentLabel } from '@/types/domain';
+
+// Dasbor tim Data Science (analisis sentimen ulasan Google Maps) di-host terpisah di
+// Vercel. Kosongkan VITE_DS_DASHBOARD_URL di env untuk menyembunyikan tombolnya.
+const DS_DASHBOARD_URL =
+  (import.meta.env.VITE_DS_DASHBOARD_URL as string | undefined) ??
+  'https://dashboard-cuking.vercel.app';
 
 const sentiments: SentimentLabel[] = ['Positif', 'Netral', 'Negatif'];
 
@@ -25,6 +32,13 @@ export function AdminFeedbackPage() {
       <PageHeader
         title="Ulasan"
         description="Ulasan kafe dari halaman Tentang dan penilaian hasil screening. Keduanya tidak tampil di situs publik."
+        action={
+          DS_DASHBOARD_URL ? (
+            <ButtonAnchor href={DS_DASHBOARD_URL} variant="secondary">
+              Dasbor sentimen Google Maps
+            </ButtonAnchor>
+          ) : null
+        }
       />
       <Toolbar>
         <FilterChips<Source>
