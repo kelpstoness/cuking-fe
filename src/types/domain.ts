@@ -247,6 +247,12 @@ export interface CatAreaHtmPromo {
   items: CatAreaHtmPromoMenuItem[];
 }
 
+/** Satu aturan Catroom Area. Batas BE: judul 2 sampai 120 karakter, deskripsi maksimal 500. */
+export interface CatAreaRule {
+  title: string;
+  description: string | null;
+}
+
 export interface SiteSettings {
   id: string;
   cafe_name: string;
@@ -274,6 +280,8 @@ export interface SiteSettings {
   cat_area_htm_note?: string | null;
   /** Batas maksimal tamu per reservasi untuk Catroom Area (1 sampai 30). */
   cat_area_max_guests?: number | null;
+  /** Aturan yang wajib dipatuhi tamu di Catroom Area, maksimal 30. */
+  cat_area_rules?: CatAreaRule[];
   updated_at: string;
 }
 

@@ -28,6 +28,7 @@ import { FormError, Input, Textarea } from '@/components/ui/Field';
 import { PageHead } from '@/components/ui/PageHead';
 import { hariTanggal, localDate } from '@/lib/format';
 import { parseCatAreaHtm } from '@/lib/catAreaHtm';
+import { CatAreaRuleList } from '@/features/site/CatAreaRules';
 import { openingRules } from '@/lib/openingHours';
 import { SENT_KEY } from '@/features/reservation/sentKey';
 import { usePageMeta } from '@/lib/usePageMeta';
@@ -186,6 +187,7 @@ export function ReservationPage() {
   const { data: settings } = useSiteSettings();
   const htm = parseCatAreaHtm(settings);
   const catMaxGuests = settings?.cat_area_max_guests ?? null;
+  const catRules = settings?.cat_area_rules ?? [];
   const { openHour, closeHour, closedDay } = openingRules(settings?.opening_hours);
 
   const [date, setDate] = useState('');
@@ -498,6 +500,15 @@ export function ReservationPage() {
                 </p>
               )
             ) : null}
+            {area === 'Catroom Area' && catRules.length > 0 ? (
+              <div className="mt-3 rounded-control border border-line bg-white px-4 py-3.5">
+                <p className="text-sm font-semibold text-ink">Aturan di Catroom Area</p>
+                <p className="mt-0.5 text-[13px] text-mute">
+                  Supaya kucing tetap nyaman, mohon dipatuhi selama di dalam.
+                </p>
+                <CatAreaRuleList rules={catRules} className="mt-3" />
+              </div>
+            ) : null}
           </Step>
 
           <Step number={4} title="Data pemesan">
@@ -568,6 +579,16 @@ export function ReservationPage() {
             <Button type="submit" size="lg" busy={isSubmitting}>
               Kirim reservasi
             </Button>
+            <p className="text-[13px] text-mute">
+              Datamu dipakai sesuai{' '}
+              <Link
+                to="/kebijakan-privasi"
+                className="font-semibold text-green underline underline-offset-4"
+              >
+                Kebijakan Privasi
+              </Link>
+              .
+            </p>
           </div>
         </aside>
       </form>

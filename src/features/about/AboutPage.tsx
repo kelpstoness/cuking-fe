@@ -14,6 +14,7 @@ import {
   EyeSlashIcon,
   HandHeartIcon,
   HouseLineIcon,
+  ListChecksIcon,
   MapPinIcon,
   TicketIcon,
   WalletIcon,
@@ -23,6 +24,7 @@ import { FormError, Input, Textarea } from '@/components/ui/Field';
 import { StarRating } from '@/components/ui/StarRating';
 import { PageHead } from '@/components/ui/PageHead';
 import { parseCatAreaHtm } from '@/lib/catAreaHtm';
+import { CatAreaRuleList } from '@/features/site/CatAreaRules';
 import { sizedPhoto } from '@/lib/catPhoto';
 import { cn } from '@/lib/cn';
 import { mapsEmbedUrl, mapsLink, waLink } from '@/lib/format';
@@ -398,6 +400,17 @@ export function AboutPage() {
                         {htm.note}
                       </p>
                     ) : null}
+                  </dd>
+                </div>
+              ) : null}
+              {settings.data?.cat_area_rules?.length ? (
+                <div className="border-t border-line py-3.5">
+                  <dt className="flex items-center gap-2 text-mute">
+                    <ListChecksIcon size={18} className="text-green" aria-hidden />
+                    Aturan Catroom Area
+                  </dt>
+                  <dd className="mt-2 pl-6.5">
+                    <CatAreaRuleList rules={settings.data.cat_area_rules} />
                   </dd>
                 </div>
               ) : null}

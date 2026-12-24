@@ -225,6 +225,12 @@ export const liveApi = {
           })),
         }));
       }
+      if ('cat_area_rules' in payload_ && Array.isArray(payload_.cat_area_rules)) {
+        body.cat_area_rules = payload_.cat_area_rules.map(({ title, description }) => ({
+          title,
+          description,
+        }));
+      }
       const payload = await request<Be>('/site-settings', { method: 'PUT', body });
       return siteFromBe(payload.data as Be);
     },

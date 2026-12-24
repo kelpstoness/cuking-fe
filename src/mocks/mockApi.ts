@@ -738,6 +738,22 @@ export const mockApi = {
       await wait(300);
       const next: Partial<SiteSettings> = { ...payload };
       if (next.cat_area_htm_note === '') next.cat_area_htm_note = null;
+      if (next.cat_area_rules !== undefined) {
+        if (!Array.isArray(next.cat_area_rules) || next.cat_area_rules.length > 30) {
+          throw new ApiError('Maksimal 30 aturan Catroom Area.', 422);
+        }
+        next.cat_area_rules = next.cat_area_rules.map((rule) => {
+          const title = rule.title.trim();
+          if (title.length < 2 || title.length > 120) {
+            throw new ApiError('Judul aturan harus 2 sampai 120 karakter.', 422);
+          }
+          const description = rule.description?.trim() || null;
+          if (description && description.length > 500) {
+            throw new ApiError('Penjelasan aturan maksimal 500 karakter.', 422);
+          }
+          return { title, description };
+        });
+      }
       if (next.cat_area_max_guests !== undefined && next.cat_area_max_guests !== null) {
         if (
           !Number.isInteger(next.cat_area_max_guests) ||

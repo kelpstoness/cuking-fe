@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { PlusIcon, TrashIcon } from '@phosphor-icons/react';
+import { ArrowDownIcon, ArrowUpIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react';
 import { api } from '@/lib/api';
 import { useMenus } from '@/features/menu/useMenus';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
@@ -29,6 +29,17 @@ interface PromoDraft {
   items: PromoItemDraft[];
 }
 
+interface RuleDraft {
+  id: string;
+  title: string;
+  description: string;
+}
+
+interface RuleFieldError {
+  title?: string;
+  description?: string;
+}
+
 interface PromoFieldError {
   title?: string;
   htm_quantity?: string;
@@ -40,6 +51,7 @@ interface PromoFieldError {
 const MAX_HTM_PRICE = 10_000_000;
 const MAX_HTM_PROMOS = 20;
 const MAX_PROMO_ITEMS = 20;
+const MAX_RULES = 30;
 const makeId = (prefix: string) =>
   `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
@@ -57,6 +69,8 @@ export function AdminSettingsPage() {
   const [htmError, setHtmError] = useState<string | undefined>();
   const [maxGuestsError, setMaxGuestsError] = useState<string | undefined>();
   const [promoErrors, setPromoErrors] = useState<Record<string, PromoFieldError>>({});
+  const [rules, setRules] = useState<RuleDraft[]>([]);
+  const [ruleErrors, setRuleErrors] = useState<Record<string, RuleFieldError>>({});
   const [saving, setSaving] = useState(false);
   const [hero, setHero] = useState<File | null>(null);
   const [logo, setLogo] = useState<File | null>(null);
@@ -67,6 +81,13 @@ export function AdminSettingsPage() {
       setHtmNormal(settings.data.cat_area_htm ?? null);
       setMaxGuests(
         settings.data.cat_area_max_guests != null ? String(settings.data.cat_area_max_guests) : '',
+      );
+      setRules(
+        (settings.data.cat_area_rules ?? []).map((rule, index) => ({
+          id: `rule-${index}-${rule.title}`,
+          title: rule.title,
+          description: rule.description ?? '',
+        })),
       );
       setHtmPromos(
         (settings.data.cat_area_htm_promos ?? []).map((item, index) => ({
@@ -100,6 +121,26 @@ export function AdminSettingsPage() {
   const updatePromo = (id: string, patch: Partial<PromoDraft>) => {
     setHtmPromos((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)));
     clearPromoError(id);
+  };
+
+  const updateRule = (id: string, patch: Partial<RuleDraft>) => {
+    setRules((prev) => prev.map((rule) => (rule.id === id ? { ...rule, ...patch } : rule)));
+    setRuleErrors((prev) => {
+      if (!prev[id]) return prev;
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+  };
+
+  const moveRule = (index: number, offset: -1 | 1) => {
+    setRules((prev) => {
+      const target = index + offset;
+      if (target < 0 || target >= prev.length) return prev;
+      const next = [...prev];
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
   };
 
   const save = async (event: React.FormEvent) => {
@@ -184,10 +225,32 @@ export function AdminSettingsPage() {
       }
     }
 
+    const nextRuleErrors: Record<string, RuleFieldError> = {};
+    const sanitizedRules = [];
+    for (const rule of rules) {
+      const title = rule.title.trim();
+      const description = rule.description.trim();
+      // Baris yang benar-benar kosong dibuang saja, tidak perlu jadi error.
+      if (!title && !description) continue;
+      const err: RuleFieldError = {};
+      if (title.length < 2 || title.length > 120) err.title = 'Isi 2 sampai 120 karakter.';
+      if (description.length > 500) err.description = 'Maksimal 500 karakter.';
+      if (err.title || err.description) nextRuleErrors[rule.id] = err;
+      else sanitizedRules.push({ title, description: description || null });
+    }
+
     setHtmError(normalError);
+    setRuleErrors(nextRuleErrors);
     setMaxGuestsError(nextMaxError);
     setPromoErrors(nextPromoErrors);
-    if (normalError || nextMaxError || Object.keys(nextPromoErrors).length > 0) return;
+    if (
+      normalError ||
+      nextMaxError ||
+      Object.keys(nextPromoErrors).length > 0 ||
+      Object.keys(nextRuleErrors).length > 0
+    ) {
+      return;
+    }
 
     setSaving(true);
     try {
@@ -197,6 +260,7 @@ export function AdminSettingsPage() {
         cat_area_htm_promos: sanitizedPromos,
         cat_area_htm_note: (draft.cat_area_htm_note ?? '').trim() || null,
         cat_area_max_guests: parsedMaxGuests,
+        cat_area_rules: sanitizedRules,
       });
       if (hero) {
         await api.site.uploadHero(hero);
@@ -562,6 +626,100 @@ export function AdminSettingsPage() {
               </ul>
             )}
           </div>
+        </Panel>
+
+        <Panel title="Aturan Catroom Area">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="max-w-xl text-[13px] text-mute">
+              Tampil di halaman reservasi saat tamu memilih Catroom Area, di halaman Tentang, dan
+              ikut dibaca chatbot. Urutan di sini sama dengan urutan yang dilihat tamu. Maksimal{' '}
+              {MAX_RULES} aturan.
+            </p>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={rules.length >= MAX_RULES}
+              onClick={() =>
+                setRules((prev) => [...prev, { id: makeId('rule'), title: '', description: '' }])
+              }
+            >
+              <PlusIcon size={16} aria-hidden />
+              Tambah aturan
+            </Button>
+          </div>
+
+          {rules.length === 0 ? (
+            <p className="mt-4 text-sm text-mute">Belum ada aturan.</p>
+          ) : (
+            <ol className="mt-4 grid gap-3">
+              {rules.map((rule, index) => {
+                const err = ruleErrors[rule.id];
+                return (
+                  <li
+                    key={rule.id}
+                    className="grid gap-3 rounded-control border border-line bg-bone/50 p-4 sm:grid-cols-[2rem_minmax(0,1fr)_minmax(0,1.4fr)_auto] sm:items-start"
+                  >
+                    <span className="font-display text-lg leading-none text-mute tabular-nums sm:pt-9">
+                      {index + 1}.
+                    </span>
+                    <Input
+                      label="Aturan"
+                      maxLength={120}
+                      placeholder="Contoh: Lepas alas kaki"
+                      error={err?.title}
+                      value={rule.title}
+                      onChange={(event) => updateRule(rule.id, { title: event.target.value })}
+                    />
+                    <Input
+                      label="Penjelasan (opsional)"
+                      maxLength={500}
+                      error={err?.description}
+                      value={rule.description}
+                      onChange={(event) => updateRule(rule.id, { description: event.target.value })}
+                    />
+                    <div className="flex gap-1 sm:pt-7">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Naikkan aturan ${index + 1}`}
+                        className="size-11 px-0"
+                        disabled={index === 0}
+                        onClick={() => moveRule(index, -1)}
+                      >
+                        <ArrowUpIcon size={18} aria-hidden />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Turunkan aturan ${index + 1}`}
+                        className="size-11 px-0"
+                        disabled={index === rules.length - 1}
+                        onClick={() => moveRule(index, 1)}
+                      >
+                        <ArrowDownIcon size={18} aria-hidden />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Hapus aturan ${index + 1}`}
+                        className="size-11 px-0 text-brick hover:text-brick-dark"
+                        onClick={() => {
+                          setRules((prev) => prev.filter((row) => row.id !== rule.id));
+                          setRuleErrors((prev) => {
+                            const next = { ...prev };
+                            delete next[rule.id];
+                            return next;
+                          });
+                        }}
+                      >
+                        <TrashIcon size={18} aria-hidden />
+                      </Button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
         </Panel>
 
         <Panel title="Gambar">

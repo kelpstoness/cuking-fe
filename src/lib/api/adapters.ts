@@ -3,6 +3,7 @@ import type {
   Article,
   Cat,
   CatAreaHtmPromo,
+  CatAreaRule,
   CatAreaHtmPromoMenuItem,
   CatPhoto,
   CatStatus,
@@ -345,6 +346,27 @@ function htmPromosFromBe(value: unknown): CatAreaHtmPromo[] {
   return items;
 }
 
+function catAreaRulesFromBe(value: unknown): CatAreaRule[] {
+  let raw = value;
+  if (typeof raw === 'string') {
+    try {
+      raw = JSON.parse(raw);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(raw)) return [];
+  const rules: CatAreaRule[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object') continue;
+    const item = entry as Be;
+    const title = str(item.title).trim();
+    if (!title) continue;
+    rules.push({ title, description: strOrNull(item.description)?.trim() || null });
+  }
+  return rules;
+}
+
 export function siteFromBe(row: Be): SiteSettings {
   const hero = arr(row.hero_image_urls);
   return {
@@ -368,6 +390,7 @@ export function siteFromBe(row: Be): SiteSettings {
     cat_area_htm_promos: htmPromosFromBe(row.cat_area_htm_promos),
     cat_area_htm_note: strOrNull(row.cat_area_htm_note),
     cat_area_max_guests: numOrNull(row.cat_area_max_guests),
+    cat_area_rules: catAreaRulesFromBe(row.cat_area_rules),
     updated_at: str(row.updated_at),
   };
 }

@@ -581,6 +581,19 @@ export const settingsSeed: SiteSettings = {
   cat_area_htm_promos: [],
   cat_area_htm_note: null,
   cat_area_max_guests: null,
+  cat_area_rules: [
+    { title: 'Cuci tangan sebelum masuk', description: null },
+    { title: 'Lepas alas kaki', description: null },
+    {
+      title: 'Jangan mengangkat atau menggendong kucing',
+      description: 'Biarkan kucing yang mendekat lebih dulu.',
+    },
+    {
+      title: 'Jangan memberi makanan dari luar',
+      description: 'Makanan manusia bisa membuat kucing sakit.',
+    },
+    { title: 'Foto tanpa flash', description: null },
+  ],
   updated_at: iso(4),
 };
 

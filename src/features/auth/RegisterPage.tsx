@@ -108,6 +108,17 @@ export function RegisterPage() {
           {...register('confirm')}
         />
         <FormError>{error}</FormError>
+        <p className="text-[13px] leading-relaxed text-mute">
+          Dengan membuat akun, kamu menyetujui{' '}
+          <Link to="/syarat-ketentuan" className={authLink}>
+            Syarat dan Ketentuan
+          </Link>{' '}
+          serta{' '}
+          <Link to="/kebijakan-privasi" className={authLink}>
+            Kebijakan Privasi
+          </Link>{' '}
+          Bilik Kucing.
+        </p>
         <Button type="submit" size="lg" busy={isSubmitting}>
           Buat akun
         </Button>
