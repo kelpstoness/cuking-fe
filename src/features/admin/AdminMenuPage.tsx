@@ -170,7 +170,14 @@ export function AdminMenuPage() {
                 </div>
               </Td>
               <Td>{row.category}</Td>
-              <Td className="whitespace-nowrap tabular-nums">{rupiah(row.price)}</Td>
+              <Td className="tabular-nums">
+                <p className="whitespace-nowrap">{rupiah(row.price)}</p>
+                {(row.variants?.length ?? 0) > 0 ? (
+                  <p className="mt-0.5 text-xs text-mute">
+                    {row.variants!.map((v) => `${v.label} ${rupiah(v.price)}`).join(' · ')}
+                  </p>
+                ) : null}
+              </Td>
               <Td>
                 <Switch
                   label={`${row.name} best seller`}
@@ -210,6 +217,14 @@ export function AdminMenuPage() {
           rows={[
             ['Kategori', viewing.category],
             ['Harga', rupiah(viewing.price)],
+            ...(viewing.variants && viewing.variants.length > 0
+              ? [
+                  [
+                    'Varian',
+                    viewing.variants.map((v) => `${v.label}: ${rupiah(v.price)}`).join('\n'),
+                  ] as [string, string],
+                ]
+              : []),
             ['Best seller', viewing.is_best_seller ? 'Ya' : 'Tidak'],
             ['Status', viewing.is_available ? 'Tersedia' : 'Habis'],
             ['Keterangan', viewing.description || '-'],

@@ -93,6 +93,9 @@ export function HomePage() {
     availableMenus.find((row) => row.image_url) ??
     availableMenus[0] ??
     null;
+  const featuredVariants = featuredMenu?.variants ?? [];
+  const featuredHasPriceSpread =
+    featuredVariants.length > 1 && new Set(featuredVariants.map((v) => v.price)).size > 1;
   const featuredPhoto = featuredMenu?.image_url
     ? sizedPhoto(featuredMenu.image_url, 960)
     : isMockMode
@@ -233,6 +236,11 @@ export function HomePage() {
                   )}
                   {featuredMenu ? (
                     <p className="rounded-control bg-white/95 px-3.5 py-1.5 font-display text-xl font-extrabold text-ink tabular-nums shadow-raised sm:text-2xl">
+                      {featuredHasPriceSpread ? (
+                        <span className="mr-1.5 font-sans text-xs font-semibold text-body">
+                          Mulai
+                        </span>
+                      ) : null}
                       {rupiah(featuredMenu.price)}
                     </p>
                   ) : null}
@@ -262,6 +270,9 @@ export function HomePage() {
                     {featuredMenu ? (
                       <span className="text-sm font-medium text-cream/80">
                         {featuredMenu.category}
+                        {featuredVariants.length > 1
+                          ? ` · ${featuredVariants.map((v) => v.label).join(' / ')}`
+                          : ''}
                       </span>
                     ) : null}
                   </div>

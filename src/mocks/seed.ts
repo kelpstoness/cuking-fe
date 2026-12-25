@@ -7,6 +7,7 @@ import type {
   Feedback,
   Knowledge,
   Menu,
+  MenuVariant,
   Promo,
   Reservation,
   SecurityLog,
@@ -302,11 +303,13 @@ const menuRow = (
   is_best_seller = false,
   image_url: string | null = null,
   description: string | null = null,
+  variants: MenuVariant[] = [],
 ): Menu => ({
   id,
   name,
   category,
   price,
+  variants,
   is_available,
   is_best_seller,
   description,
@@ -325,6 +328,10 @@ export const menuSeed: Menu[] = [
     true,
     '/media/menu/drink-1.webp',
     'Espresso, susu segar, dan gula aren.',
+    [
+      { label: 'Regular', price: 18000 },
+      { label: 'Large', price: 23000 },
+    ],
   ),
   menuRow('mn-02', 'Spice Rum', 'Kopi Signature', 15000),
   menuRow(
@@ -336,8 +343,15 @@ export const menuSeed: Menu[] = [
     true,
     '/media/menu/drink-3.webp',
     'Espresso dengan susu hangat dan sirup karamel.',
+    [
+      { label: 'Hot', price: 18000 },
+      { label: 'Iced', price: 21000 },
+    ],
   ),
-  menuRow('mn-04', 'Latte', 'Espresso', 28000),
+  menuRow('mn-04', 'Latte', 'Espresso', 28000, true, false, null, null, [
+    { label: 'Regular', price: 28000 },
+    { label: 'Large', price: 33000 },
+  ]),
   menuRow('mn-05', 'Americano', 'Espresso', 25000),
   menuRow('mn-06', 'Affogato', 'Espresso', 18000),
   menuRow('mn-07', 'Lychee Iced Tea', 'Tea & Fruity', 18000),
@@ -581,6 +595,33 @@ export const settingsSeed: SiteSettings = {
   cat_area_htm_promos: [],
   cat_area_htm_note: null,
   cat_area_max_guests: null,
+  cat_area_rules: [
+    {
+      title: 'Wajib Melepas Alas Kaki & Memakai Kaos Kaki',
+      description:
+        'Lepas sepatu atau sandal sebelum masuk Catroom. Kaos kaki dan sandal khusus tersedia di area masuk.',
+    },
+    {
+      title: 'Cuci Tangan Sebelum & Sesudah Bermain',
+      description:
+        'Gunakan sabun cuci tangan atau hand sanitizer yang disediakan demi kesehatan pengunjung dan anabul.',
+    },
+    {
+      title: 'Dilarang Menggunakan Flash Kamera',
+      description:
+        'Silakan berfoto bersama kucing tanpa lampu kilat (flash) agar tidak membuat kucing kaget atau stres.',
+    },
+    {
+      title: 'Dilarang Menggendong Paksa atau Membangunkan Kucing',
+      description:
+        'Biarkan kucing mendekat dengan nyaman dan jangan mengganggu kucing yang sedang tidur atau makan.',
+    },
+    {
+      title: 'Dilarang Memberi Makanan Manusia',
+      description:
+        'Jangan memberikan makanan atau minuman kafe kepada kucing. Gunakan hanya snack kucing resmi dari staf.',
+    },
+  ],
   updated_at: iso(4),
 };
 

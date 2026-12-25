@@ -120,11 +120,17 @@ export type CatHousing = (typeof CAT_HOUSINGS)[number];
 export const CAT_CARE_AREAS = ['Indoor', 'Semi-Outdoor', 'Outdoor'] as const;
 export type CatCareArea = (typeof CAT_CARE_AREAS)[number];
 
+export interface MenuVariant {
+  label: string;
+  price: number;
+}
+
 export interface Menu {
   id: string;
   name: string;
   category: string;
   price: number;
+  variants?: MenuVariant[];
   is_available: boolean;
   is_best_seller?: boolean;
   description?: string | null;
@@ -226,6 +232,7 @@ export interface SystemHealth {
 
 export interface CatAreaHtmPromoMenuItem {
   menu_id: string;
+  variant_label?: string | null;
   quantity: number;
   name?: string | null;
   category?: string | null;
@@ -245,6 +252,11 @@ export interface CatAreaHtmPromo {
   savings?: number;
   note: string | null;
   items: CatAreaHtmPromoMenuItem[];
+}
+
+export interface CatAreaRule {
+  title: string;
+  description: string | null;
 }
 
 export interface SiteSettings {
@@ -274,6 +286,8 @@ export interface SiteSettings {
   cat_area_htm_note?: string | null;
   /** Batas maksimal tamu per reservasi untuk Catroom Area (1 sampai 30). */
   cat_area_max_guests?: number | null;
+  /** Daftar peraturan masuk Catroom Area. */
+  cat_area_rules?: CatAreaRule[];
   updated_at: string;
 }
 
@@ -449,8 +463,14 @@ export type CatDraft = Omit<Cat, 'id' | 'created_at' | 'updated_at' | 'photos' |
 
 export type MenuDraft = Pick<
   Menu,
-  'name' | 'category' | 'price' | 'is_available' | 'is_best_seller' | 'description' | 'image_url'
->;
+  | 'name'
+  | 'category'
+  | 'is_available'
+  | 'is_best_seller'
+  | 'description'
+  | 'image_url'
+  | 'variants'
+> & { price?: number };
 
 export type PromoDraft = Pick<
   Promo,

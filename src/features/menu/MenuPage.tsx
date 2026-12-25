@@ -1,7 +1,9 @@
 import { useIsAdmin } from '@/features/auth/useIsAdmin';
 import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
+  ArrowRightIcon,
   BowlFoodIcon,
   CalendarBlankIcon,
   CoffeeBeanIcon,
@@ -16,7 +18,7 @@ import {
 import type { Icon } from '@phosphor-icons/react';
 import { useMenus } from '@/features/menu/useMenus';
 import { useSiteSettings } from '@/features/site/useSiteSettings';
-import { api } from '@/lib/api';
+import { api, isMockMode } from '@/lib/api';
 import { ButtonLink } from '@/components/ui/Button';
 import { FilterChips } from '@/components/ui/FilterChips';
 import { PageHead } from '@/components/ui/PageHead';
@@ -47,6 +49,7 @@ export function MenuPage() {
   const menus = useMenus();
   const settings = useSiteSettings();
   const htm = parseCatAreaHtm(settings.data);
+  const catRules = settings.data?.cat_area_rules ?? [];
   const promos = useQuery({ queryKey: ['promos', 'public'], queryFn: () => api.promos.list(true) });
   const [category, setCategory] = useState('Semua');
   const [showAllHtmPromos, setShowAllHtmPromos] = useState(false);
@@ -105,6 +108,20 @@ export function MenuPage() {
                 <p className="mt-0.5 text-[15px] leading-relaxed text-body">
                   {htm.note ?? 'Berlaku untuk masuk ke area kucing. Dibayar langsung di kasir.'}
                 </p>
+                {catRules.length > 0 ? (
+                  <Link
+                    to="/tentang#aturan-catroom"
+                    className="group mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-green underline-offset-4 hover:underline sm:min-h-8"
+                  >
+                    Baca aturan masuk Catroom
+                    <ArrowRightIcon
+                      size={14}
+                      weight="bold"
+                      aria-hidden
+                      className="transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+                    />
+                  </Link>
+                ) : null}
               </div>
             </div>
             {htm.priceLabel ? (
@@ -218,46 +235,82 @@ export function MenuPage() {
                   : 'sm:grid-cols-2 lg:grid-cols-3',
             )}
           >
-            {bestSellers.map((row) => (
-              <li
-                key={row.id}
-                className="group overflow-hidden rounded-card border border-line bg-white"
-              >
-                <div className="relative aspect-4/3 w-full overflow-hidden bg-track">
-                  <img
-                    src={
-                      row.image_url ? sizedPhoto(row.image_url, 640) : '/media/menu/drink-2.webp'
-                    }
-                    alt={`Foto ${row.name}`}
-                    width={640}
-                    height={480}
-                    loading="lazy"
-                    onLoad={fadeIn.onLoad}
-                    onError={(event) => {
-                      event.currentTarget.src = '/media/menu/drink-2.webp';
-                    }}
-                    className={cn(
-                      fadeIn.className,
-                      'h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100',
+            {bestSellers.map((row) => {
+              const variants = row.variants ?? [];
+              const hasPriceSpread =
+                variants.length > 1 && new Set(variants.map((v) => v.price)).size > 1;
+              const bestPhoto = row.image_url
+                ? sizedPhoto(row.image_url, 640)
+                : isMockMode
+                  ? '/media/menu/drink-2.webp'
+                  : null;
+              return (
+                <li
+                  key={row.id}
+                  className="group overflow-hidden rounded-card border border-line bg-white"
+                >
+                  <div className="relative aspect-4/3 w-full overflow-hidden bg-track">
+                    {bestPhoto ? (
+                      <img
+                        src={bestPhoto}
+                        alt={`Foto ${row.name}`}
+                        width={640}
+                        height={480}
+                        loading="lazy"
+                        onLoad={fadeIn.onLoad}
+                        onError={(event) => {
+                          if (isMockMode) {
+                            event.currentTarget.src = '/media/menu/drink-2.webp';
+                          } else {
+                            event.currentTarget.style.display = 'none';
+                          }
+                        }}
+                        className={cn(
+                          fadeIn.className,
+                          'h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100',
+                        )}
+                      />
+                    ) : (
+                      <div className="grid size-full place-items-center text-mute" aria-hidden>
+                        <ForkKnifeIcon size={36} weight="duotone" />
+                      </div>
                     )}
-                  />
-                </div>
-                <div className="p-4">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <h3 className="text-lg leading-snug text-ink">{row.name}</h3>
-                    <span className="shrink-0 font-display text-lg font-extrabold text-ink tabular-nums">
-                      {rupiah(row.price)}
-                    </span>
                   </div>
-                  <p className="mt-1 text-xs font-medium text-green">{row.category}</p>
-                  {row.description ? (
-                    <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-body">
-                      {row.description}
-                    </p>
-                  ) : null}
-                </div>
-              </li>
-            ))}
+                  <div className="p-4">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <h3 className="text-lg leading-snug text-ink">{row.name}</h3>
+                      <span className="shrink-0 font-display text-lg font-extrabold text-ink tabular-nums">
+                        {hasPriceSpread ? (
+                          <span className="mr-1 font-sans text-xs font-medium text-mute">
+                            Mulai
+                          </span>
+                        ) : null}
+                        {rupiah(row.price)}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs font-medium text-green">{row.category}</p>
+                    {variants.length > 0 ? (
+                      <ul className="mt-2.5 flex flex-wrap gap-1.5">
+                        {variants.map((variant) => (
+                          <li
+                            key={variant.label}
+                            className="inline-flex items-baseline gap-1.5 rounded-md bg-cream px-2 py-0.5 text-xs tabular-nums"
+                          >
+                            <span className="text-mute">{variant.label}</span>
+                            <span className="font-semibold text-ink">{rupiah(variant.price)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                    {row.description ? (
+                      <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-body">
+                        {row.description}
+                      </p>
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </section>
       ) : null}
@@ -340,51 +393,73 @@ export function MenuPage() {
                         {group.title}
                       </h2>
                       <ul className="mt-3">
-                        {group.items.map((row) => (
-                          <li
-                            key={row.id}
-                            className={cn(
-                              'flex justify-between gap-4 border-t border-line py-3.5 sm:gap-6',
-                              row.image_url ? 'items-center' : 'items-baseline',
-                              !row.is_available && 'text-mute',
-                            )}
-                          >
-                            {row.image_url ? (
-                              <img
-                                src={sizedPhoto(row.image_url, 200)}
-                                alt=""
-                                loading="lazy"
-                                className={cn(
-                                  'size-16 shrink-0 rounded-photo bg-track object-cover sm:size-20',
-                                  !row.is_available && 'opacity-60',
-                                )}
-                              />
-                            ) : null}
-                            <span className="min-w-0 flex-1">
-                              <span className="font-medium">{row.name}</span>
-                              {row.is_best_seller ? (
-                                <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-tang/35 px-2 py-0.5 align-middle text-xs font-semibold text-ink">
-                                  <StarIcon size={12} weight="fill" aria-hidden />
-                                  Best seller
-                                </span>
+                        {group.items.map((row) => {
+                          const variants = row.variants ?? [];
+                          return (
+                            <li
+                              key={row.id}
+                              className={cn(
+                                'flex flex-wrap justify-between gap-x-4 gap-y-2 border-t border-line py-3.5 sm:flex-nowrap sm:gap-6',
+                                row.image_url ? 'items-center' : 'items-baseline',
+                                !row.is_available && 'text-mute',
+                              )}
+                            >
+                              {row.image_url ? (
+                                <img
+                                  src={sizedPhoto(row.image_url, 200)}
+                                  alt=""
+                                  loading="lazy"
+                                  className={cn(
+                                    'size-16 shrink-0 rounded-photo bg-track object-cover sm:size-20',
+                                    !row.is_available && 'opacity-60',
+                                  )}
+                                />
                               ) : null}
-                              {row.description ? (
-                                <span className="mt-0.5 block text-sm text-mute">
-                                  {row.description}
+                              <span className="min-w-0 flex-1">
+                                <span className="font-medium">{row.name}</span>
+                                {row.is_best_seller ? (
+                                  <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-tang/35 px-2 py-0.5 align-middle text-xs font-semibold text-ink">
+                                    <StarIcon size={12} weight="fill" aria-hidden />
+                                    Best seller
+                                  </span>
+                                ) : null}
+                                {row.description ? (
+                                  <span className="mt-0.5 block text-sm text-mute">
+                                    {row.description}
+                                  </span>
+                                ) : null}
+                              </span>
+                              {!row.is_available ? (
+                                <span className="shrink-0 rounded-full bg-track px-2.5 py-0.5 text-sm font-semibold text-body">
+                                  Habis
                                 </span>
-                              ) : null}
-                            </span>
-                            {row.is_available ? (
-                              <span className="shrink-0 font-semibold tabular-nums">
-                                {rupiah(row.price)}
-                              </span>
-                            ) : (
-                              <span className="shrink-0 rounded-full bg-track px-2.5 py-0.5 text-sm font-semibold text-body">
-                                Habis
-                              </span>
-                            )}
-                          </li>
-                        ))}
+                              ) : variants.length > 0 ? (
+                                <ul
+                                  className={cn(
+                                    'flex shrink-0 flex-wrap gap-1.5 sm:justify-end',
+                                    row.image_url ? 'w-full pl-20 sm:w-auto sm:pl-0' : 'w-full sm:w-auto',
+                                  )}
+                                >
+                                  {variants.map((variant) => (
+                                    <li
+                                      key={variant.label}
+                                      className="inline-flex items-baseline gap-1.5 rounded-md bg-cream px-2 py-0.5 text-sm tabular-nums"
+                                    >
+                                      <span className="text-xs text-mute">{variant.label}</span>
+                                      <span className="font-semibold text-ink">
+                                        {rupiah(variant.price)}
+                                      </span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                <span className="shrink-0 font-semibold tabular-nums">
+                                  {rupiah(row.price)}
+                                </span>
+                              )}
+                            </li>
+                          );
+                        })}
                       </ul>
                     </section>
                   );
