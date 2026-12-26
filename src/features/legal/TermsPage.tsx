@@ -70,23 +70,35 @@ const sections: LegalSection[] = [
     body: (
       <ul>
         <li>
-          Pengajuan adopsi hanya bisa dilakukan oleh orang berusia {RETENTION.minAge} tahun ke atas.
+          Pengajuan adopsi hanya bisa dilakukan oleh orang berusia {RETENTION.minAge} tahun ke atas,
+          dengan kesiapan perlengkapan perawatan, finansial untuk kebutuhan makan dan kesehatan
+          kucing, serta izin dari orang yang serumah.
         </li>
         <li>
-          Mengirim pengajuan tidak menjamin kucingnya bisa kamu adopsi. Pengelola akan meninjau
-          jawabanmu, mengajak wawancara, lalu memutuskan.
+          Kucing yang dibuka untuk adopsi berada dalam kondisi sehat, rutin diberi obat kutu dan
+          obat cacing, telah divaksin, serta telah disteril atau sudah dijadwalkan untuk steril
+          dalam waktu dekat.
+        </li>
+        <li>
+          Adopsi tidak dipungut biaya dalam bentuk uang. Sebagai bentuk transparansi dan dukungan
+          bagi shelter independen di Depok dan sekitarnya, adopter diharapkan berdonasi pakan
+          kucing Life Cat Dry Food sebanyak 7 kg (untuk kucing bulu pendek) atau 10 kg (untuk kucing
+          bulu panjang) yang seluruhnya disalurkan kepada shelter. Ketentuan ini sudah mencakup
+          vaksin, steril, obat cacing, dan obat kutu selama kucing dirawat di Bilik Kucing.
+        </li>
+        <li>
+          Mengirim pengajuan tidak menjamin kucingnya bisa langsung kamu adopsi. Pengelola
+          menyeleksi berdasarkan kecocokan dan banyaknya pengajuan yang masuk, dengan rata-rata
+          waktu respons sekitar 2 minggu (beberapa kucing mungkin membutuhkan proses seleksi lebih
+          lama). Proses seleksi mencakup wawancara lewat obrolan video dan kunjungan langsung.
         </li>
         <li>
           Rekomendasi kucing dan penilaian otomatis hanya saran. Keputusan akhir ada di tangan
           pengelola, dan pengelola boleh menolak pengajuan demi kesejahteraan kucing.
         </li>
         <li>
-          Jawab screening dengan jujur. Jawaban yang tidak sesuai kenyataan bisa menjadi alasan
-          pengajuan ditolak atau dibatalkan.
-        </li>
-        <li>
-          Syarat serah terima, seperti kunjungan rumah, perjanjian adopsi, atau biaya perawatan,
-          akan dijelaskan pengelola saat wawancara.
+          Jawab screening dan formulir pengajuan dengan jujur. Jawaban yang tidak sesuai kenyataan
+          bisa menjadi alasan pengajuan ditolak atau dibatalkan.
         </li>
       </ul>
     ),
