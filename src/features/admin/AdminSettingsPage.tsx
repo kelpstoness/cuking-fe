@@ -590,7 +590,9 @@ export function AdminSettingsPage() {
                   const usedKeys = new Set(
                     item.items
                       .filter((entry) => entry.menu_id)
-                      .map((entry) => `${entry.menu_id}:${entry.variant_label.trim().toLowerCase()}`),
+                      .map(
+                        (entry) => `${entry.menu_id}:${entry.variant_label.trim().toLowerCase()}`,
+                      ),
                   );
 
                   return (
@@ -1146,9 +1148,7 @@ export function AdminSettingsPage() {
                       maxLength={500}
                       error={err?.description}
                       value={rule.description}
-                      onChange={(event) =>
-                        updateRule(rule.id, { description: event.target.value })
-                      }
+                      onChange={(event) => updateRule(rule.id, { description: event.target.value })}
                     />
                     <div>
                       <Button

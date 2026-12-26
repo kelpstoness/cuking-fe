@@ -535,6 +535,16 @@ export function AdoptionPage() {
               <Button type="submit" size="lg" busy={isSubmitting}>
                 Kirim pengajuan
               </Button>
+              <p className="text-[13px] text-mute">
+                Datamu dipakai sesuai{' '}
+                <Link
+                  to="/kebijakan-privasi"
+                  className="font-semibold text-green underline underline-offset-4"
+                >
+                  Kebijakan Privasi
+                </Link>
+                .
+              </p>
             </div>
           </form>
         </div>

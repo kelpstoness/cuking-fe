@@ -100,6 +100,16 @@ export const router = createBrowserRouter([
         lazy: async () => ({ Component: (await import('@/features/about/AboutPage')).AboutPage }),
       },
       {
+        path: 'syarat-ketentuan',
+        lazy: async () => ({ Component: (await import('@/features/legal/TermsPage')).TermsPage }),
+      },
+      {
+        path: 'kebijakan-privasi',
+        lazy: async () => ({
+          Component: (await import('@/features/legal/PrivacyPage')).PrivacyPage,
+        }),
+      },
+      {
         path: 'masuk',
         lazy: async () => ({ Component: (await import('@/features/auth/LoginPage')).LoginPage }),
       },
