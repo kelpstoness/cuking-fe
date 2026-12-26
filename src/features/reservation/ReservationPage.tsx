@@ -606,6 +606,16 @@ export function ReservationPage() {
             <Button type="submit" size="lg" busy={isSubmitting}>
               Kirim reservasi
             </Button>
+            <p className="text-[13px] text-mute">
+              Datamu dipakai sesuai{' '}
+              <Link
+                to="/kebijakan-privasi"
+                className="font-semibold text-green underline underline-offset-4"
+              >
+                Kebijakan Privasi
+              </Link>
+              .
+            </p>
           </div>
         </aside>
       </form>

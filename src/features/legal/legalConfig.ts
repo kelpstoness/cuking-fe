@@ -1,7 +1,7 @@
 // Angka dan masa simpan di sini adalah usulan awal. Pastikan pengelola Bilik Kucing
 // menyetujuinya sebelum dianggap final, karena halaman legal mengikat kedua pihak.
 
-export const LEGAL_EFFECTIVE_DATE = '24 Desember 2026';
+export const LEGAL_EFFECTIVE_DATE = '26 Desember 2026';
 
 export const RETENTION = {
   account: 'selama akun aktif. Akun bisa dihapus kapan saja atas permintaanmu.',
