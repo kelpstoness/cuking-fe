@@ -65,7 +65,9 @@ export function AboutPage() {
   const [copiedAccount, setCopiedAccount] = useState<string | null>(null);
 
   const shelterRef = useReveal<HTMLElement>();
+  const rulesRef = useReveal<HTMLElement>();
   const contactRef = useReveal<HTMLDivElement>();
+  const catRules = settings.data?.cat_area_rules ?? [];
   const shelters = useQuery({ queryKey: ['shelters'], queryFn: () => api.shelters.list() });
   const activeShelters = (shelters.data ?? []).filter((row) => row.is_active);
 
@@ -341,6 +343,73 @@ export function AboutPage() {
                 </div>
               </article>
             ))}
+          </div>
+        </section>
+      ) : null}
+
+      {catRules.length > 0 ? (
+        <section
+          id="aturan-catroom"
+          ref={rulesRef}
+          aria-labelledby="judul-aturan-catroom"
+          className="reveal wrap scroll-mt-24 pt-20 lg:pt-28"
+        >
+          <div className="grid items-start gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)]">
+            <div className="flex flex-col items-start lg:sticky lg:top-28">
+              <h2
+                id="judul-aturan-catroom"
+                className="text-3xl leading-[1.08] text-ink sm:text-4xl lg:text-[2.75rem]"
+              >
+                Aturan masuk Catroom
+              </h2>
+              <p className="mt-3 max-w-sm leading-relaxed text-body">
+                Aturan singkat supaya kucing tetap nyaman dan kunjunganmu aman selama bermain di
+                area kucing.
+              </p>
+              {isAdmin ? null : (
+                <ButtonLink to="/reservasi" variant="secondary" className="mt-6">
+                  Reservasi Catroom Area
+                </ButtonLink>
+              )}
+              <img
+                src="/illustrations/micah.webp"
+                alt=""
+                loading="lazy"
+                className="mt-10 hidden w-48 lg:block"
+              />
+            </div>
+            <div className="relative max-lg:mt-14">
+              <img
+                src="/illustrations/micah.webp"
+                alt=""
+                loading="lazy"
+                className="pointer-events-none absolute right-5 bottom-full w-28 translate-y-[16%] lg:hidden"
+              />
+              <div className="rounded-card border border-line bg-white px-5 py-2 sm:px-7">
+                <ol>
+                  {catRules.map((rule, index) => (
+                    <li
+                      key={`${rule.title}-${index}`}
+                      className="grid grid-cols-[2rem_1fr] items-baseline gap-x-4 border-t border-line py-4 first:border-t-0"
+                    >
+                      <span className="font-display text-sm font-extrabold text-green tabular-nums">
+                        {index + 1}
+                      </span>
+                      <div>
+                        <h3 className="font-sans text-base leading-snug font-semibold tracking-normal text-ink sm:text-lg">
+                          {rule.title}
+                        </h3>
+                        {rule.description ? (
+                          <p className="mt-1 text-[15px] leading-relaxed text-body">
+                            {rule.description}
+                          </p>
+                        ) : null}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </div>
           </div>
         </section>
       ) : null}

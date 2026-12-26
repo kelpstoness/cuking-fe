@@ -1,11 +1,13 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useRef } from 'react';
 
 /** Memasang kelas in-view sekali saat elemen masuk layar, lalu berhenti mengamati. */
 export function useReveal<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
+  const observerRef = useRef<IntersectionObserver | null>(null);
+
+  return useCallback((node: T | null) => {
+    observerRef.current?.disconnect();
+    observerRef.current = null;
+    if (!node || node.classList.contains('in-view')) return;
     if (typeof IntersectionObserver === 'undefined') {
       node.classList.add('in-view');
       return;
@@ -20,7 +22,6 @@ export function useReveal<T extends HTMLElement>() {
       { rootMargin: '0px 0px -10% 0px' },
     );
     observer.observe(node);
-    return () => observer.disconnect();
+    observerRef.current = observer;
   }, []);
-  return ref;
 }

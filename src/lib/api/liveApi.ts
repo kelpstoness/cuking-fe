@@ -82,8 +82,15 @@ function withFiles(body: Be, field: string, files: (File | null | undefined)[]):
 }
 
 /** Tanpa image_url, foto yang tersimpan tidak disentuh. Null mengosongkannya. */
-const menuToBe = ({ image_url, ...body }: Partial<MenuDraft>, file?: File | null): Be => ({
+const menuToBe = (
+  { image_url, variants, price, ...body }: Partial<MenuDraft>,
+  file?: File | null,
+): Be => ({
   ...body,
+  ...(price === undefined ? {} : { price }),
+  ...(variants === undefined
+    ? {}
+    : { variants: variants.map((v) => ({ label: v.label.trim(), price: v.price })) }),
   image_urls:
     file || image_url === undefined ? undefined : image_url ? [absoluteUrl(image_url)] : [],
 });
@@ -221,8 +228,15 @@ export const liveApi = {
           note: item.note,
           items: (item.items ?? []).map((entry) => ({
             menu_id: entry.menu_id,
+            variant_label: entry.variant_label ?? null,
             quantity: entry.quantity,
           })),
+        }));
+      }
+      if ('cat_area_rules' in payload_ && Array.isArray(payload_.cat_area_rules)) {
+        body.cat_area_rules = payload_.cat_area_rules.map((rule) => ({
+          title: rule.title,
+          description: rule.description ?? null,
         }));
       }
       const payload = await request<Be>('/site-settings', { method: 'PUT', body });

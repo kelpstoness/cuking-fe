@@ -248,7 +248,7 @@ try {
     }),
   ]);
 
-  for (const path of ['/menu', '/tentang', '/reservasi']) {
+  for (const path of ['/menu', '/tentang', '/reservasi', '/syarat-ketentuan', '/kebijakan-privasi']) {
     out.push([
       path,
       render(template, {

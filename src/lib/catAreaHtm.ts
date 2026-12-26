@@ -56,7 +56,14 @@ export function parseCatAreaHtm(settings: SiteSettings | undefined): CatAreaHtm 
     const namedItems = (item.items ?? []).filter((entry) => entry.name?.trim());
     const includes =
       htmQuantity > 1 || namedItems.length > 0
-        ? [`${htmQuantity}x HTM`, ...namedItems.map((entry) => `${entry.quantity}x ${entry.name}`)]
+        ? [
+            `${htmQuantity}x HTM`,
+            ...namedItems.map((entry) =>
+              entry.variant_label
+                ? `${entry.quantity}x ${entry.name} (${entry.variant_label})`
+                : `${entry.quantity}x ${entry.name}`,
+            ),
+          ]
         : [];
 
     promos.push({

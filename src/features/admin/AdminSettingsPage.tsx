@@ -12,12 +12,21 @@ import { Button } from '@/components/ui/Button';
 import { Input, RupiahInput, Select, Textarea } from '@/components/ui/Field';
 import { ErrorState, LoadingState } from '@/components/ui/States';
 import { rupiah } from '@/lib/format';
-import type { SiteSettings } from '@/types/domain';
+import type { Menu, SiteSettings } from '@/types/domain';
 
 interface PromoItemDraft {
   id: string;
   menu_id: string;
+  variant_label: string;
   quantity: string;
+}
+
+function resolveMenuUnitPrice(menu: Menu | undefined, variantLabel: string) {
+  if (!menu) return 0;
+  const target = variantLabel.trim().toLowerCase();
+  if (!target) return menu.price;
+  const matched = (menu.variants ?? []).find((v) => v.label.trim().toLowerCase() === target);
+  return matched ? matched.price : menu.price;
 }
 
 interface PromoDraft {
@@ -37,9 +46,21 @@ interface PromoFieldError {
   items?: string;
 }
 
+interface RuleDraft {
+  id: string;
+  title: string;
+  description: string;
+}
+
+interface RuleFieldError {
+  title?: string;
+  description?: string;
+}
+
 const MAX_HTM_PRICE = 10_000_000;
 const MAX_HTM_PROMOS = 20;
 const MAX_PROMO_ITEMS = 20;
+const MAX_CAT_RULES = 30;
 const makeId = (prefix: string) =>
   `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
@@ -47,16 +68,18 @@ export function AdminSettingsPage() {
   const settings = useSiteSettings();
   const menus = useMenus();
   const menuList = menus.data ?? [];
-  const menuPriceMap = new Map(menuList.map((m) => [m.id, m.price]));
+  const menuMap = new Map(menuList.map((m) => [m.id, m]));
   const queryClient = useQueryClient();
   const toast = useToast();
   const [draft, setDraft] = useState<Partial<SiteSettings>>({});
   const [htmNormal, setHtmNormal] = useState<number | null>(null);
   const [maxGuests, setMaxGuests] = useState('');
   const [htmPromos, setHtmPromos] = useState<PromoDraft[]>([]);
+  const [catRules, setCatRules] = useState<RuleDraft[]>([]);
   const [htmError, setHtmError] = useState<string | undefined>();
   const [maxGuestsError, setMaxGuestsError] = useState<string | undefined>();
   const [promoErrors, setPromoErrors] = useState<Record<string, PromoFieldError>>({});
+  const [ruleErrors, setRuleErrors] = useState<Record<string, RuleFieldError>>({});
   const [saving, setSaving] = useState(false);
   const [hero, setHero] = useState<File | null>(null);
   const [logo, setLogo] = useState<File | null>(null);
@@ -78,8 +101,16 @@ export function AdminSettingsPage() {
           items: (item.items ?? []).map((entry, itemIndex) => ({
             id: `htm-item-${index}-${itemIndex}-${entry.menu_id}`,
             menu_id: entry.menu_id,
+            variant_label: entry.variant_label ?? '',
             quantity: String(entry.quantity || 1),
           })),
+        })),
+      );
+      setCatRules(
+        (settings.data.cat_area_rules ?? []).map((rule, index) => ({
+          id: `cat-rule-${index}-${rule.title}`,
+          title: rule.title,
+          description: rule.description ?? '',
         })),
       );
     }
@@ -95,6 +126,20 @@ export function AdminSettingsPage() {
       delete next[id];
       return next;
     });
+  };
+
+  const clearRuleError = (id: string) => {
+    setRuleErrors((prev) => {
+      if (!prev[id]) return prev;
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+  };
+
+  const updateRule = (id: string, patch: Partial<RuleDraft>) => {
+    setCatRules((prev) => prev.map((row) => (row.id === id ? { ...row, ...patch } : row)));
+    clearRuleError(id);
   };
 
   const updatePromo = (id: string, patch: Partial<PromoDraft>) => {
@@ -151,24 +196,42 @@ export function AdminSettingsPage() {
       }
 
       const seen = new Set<string>();
-      const validItems: { menu_id: string; quantity: number }[] = [];
+      const validItems: { menu_id: string; variant_label: string | null; quantity: number }[] = [];
       for (const entry of item.items) {
         if (!entry.menu_id) {
           err.items = 'Pilih menu untuk setiap baris yang ditambahkan.';
           break;
         }
-        if (seen.has(entry.menu_id)) {
-          err.items = 'Menu yang sama tidak boleh dipilih dua kali dalam satu paket.';
+        const selectedMenu = menuMap.get(entry.menu_id);
+        const rawVariant = entry.variant_label.trim();
+        let matchedVariantLabel: string | null = null;
+        if (rawVariant) {
+          const matched = (selectedMenu?.variants ?? []).find(
+            (v) => v.label.trim().toLowerCase() === rawVariant.toLowerCase(),
+          );
+          if (!matched) {
+            err.items = `Varian "${rawVariant}" tidak tersedia pada menu yang dipilih.`;
+            break;
+          }
+          matchedVariantLabel = matched.label;
+        }
+        const compositeKey = `${entry.menu_id}:${(matchedVariantLabel ?? '').toLowerCase()}`;
+        if (seen.has(compositeKey)) {
+          err.items = 'Menu dan varian yang sama tidak boleh dipilih dua kali dalam satu paket.';
           break;
         }
-        seen.add(entry.menu_id);
+        seen.add(compositeKey);
         const itemQtyRaw = entry.quantity.trim();
         const itemQty = /^\d+$/.test(itemQtyRaw) ? Number(itemQtyRaw) : NaN;
         if (!Number.isInteger(itemQty) || itemQty < 1 || itemQty > 50) {
           err.items = 'Jumlah tiap menu harus angka bulat 1 sampai 50.';
           break;
         }
-        validItems.push({ menu_id: entry.menu_id, quantity: itemQty });
+        validItems.push({
+          menu_id: entry.menu_id,
+          variant_label: matchedVariantLabel,
+          quantity: itemQty,
+        });
       }
 
       if (err.title || err.htm_quantity || err.price || err.note || err.items) {
@@ -184,10 +247,37 @@ export function AdminSettingsPage() {
       }
     }
 
+    const nextRuleErrors: Record<string, RuleFieldError> = {};
+    const sanitizedRules: { title: string; description: string | null }[] = [];
+    for (const rule of catRules) {
+      const err: RuleFieldError = {};
+      const title = rule.title.trim();
+      if (title.length < 2 || title.length > 120) {
+        err.title = 'Judul aturan minimal 2 karakter (maksimal 120).';
+      }
+      const description = rule.description.trim();
+      if (description.length > 500) {
+        err.description = 'Penjelasan maksimal 500 karakter.';
+      }
+      if (err.title || err.description) {
+        nextRuleErrors[rule.id] = err;
+      } else {
+        sanitizedRules.push({ title, description: description || null });
+      }
+    }
+
     setHtmError(normalError);
     setMaxGuestsError(nextMaxError);
     setPromoErrors(nextPromoErrors);
-    if (normalError || nextMaxError || Object.keys(nextPromoErrors).length > 0) return;
+    setRuleErrors(nextRuleErrors);
+    if (
+      normalError ||
+      nextMaxError ||
+      Object.keys(nextPromoErrors).length > 0 ||
+      Object.keys(nextRuleErrors).length > 0
+    ) {
+      return;
+    }
 
     setSaving(true);
     try {
@@ -197,6 +287,7 @@ export function AdminSettingsPage() {
         cat_area_htm_promos: sanitizedPromos,
         cat_area_htm_note: (draft.cat_area_htm_note ?? '').trim() || null,
         cat_area_max_guests: parsedMaxGuests,
+        cat_area_rules: sanitizedRules,
       });
       if (hero) {
         await api.site.uploadHero(hero);
@@ -367,7 +458,10 @@ export function AdminSettingsPage() {
                     ? Number(item.htm_quantity.trim())
                     : 0;
                   const itemsTotal = item.items.reduce((sum, entry) => {
-                    const unit = menuPriceMap.get(entry.menu_id) ?? 0;
+                    const unit = resolveMenuUnitPrice(
+                      menuMap.get(entry.menu_id),
+                      entry.variant_label,
+                    );
                     const q = /^\d+$/.test(entry.quantity.trim())
                       ? Number(entry.quantity.trim())
                       : 0;
@@ -381,8 +475,12 @@ export function AdminSettingsPage() {
                     normalTotal !== null && item.price !== null && normalTotal > item.price
                       ? normalTotal - item.price
                       : 0;
-                  const usedMenuIds = new Set(
-                    item.items.map((entry) => entry.menu_id).filter(Boolean),
+                  const usedKeys = new Set(
+                    item.items
+                      .filter((entry) => entry.menu_id)
+                      .map(
+                        (entry) => `${entry.menu_id}:${entry.variant_label.trim().toLowerCase()}`,
+                      ),
                   );
 
                   return (
@@ -443,7 +541,12 @@ export function AdminSettingsPage() {
                               updatePromo(item.id, {
                                 items: [
                                   ...item.items,
-                                  { id: makeId('htm-item'), menu_id: '', quantity: '1' },
+                                  {
+                                    id: makeId('htm-item'),
+                                    menu_id: '',
+                                    variant_label: '',
+                                    quantity: '1',
+                                  },
                                 ],
                               })
                             }
@@ -458,69 +561,124 @@ export function AdminSettingsPage() {
                           </p>
                         ) : item.items.length > 0 ? (
                           <ul className="grid gap-3">
-                            {item.items.map((entry) => (
-                              <li
-                                key={entry.id}
-                                className="grid grid-cols-[minmax(0,1fr)_5.5rem_auto] items-end gap-2.5"
-                              >
-                                <Select
-                                  label="Menu"
-                                  value={entry.menu_id}
-                                  onChange={(event) =>
-                                    updatePromo(item.id, {
-                                      items: item.items.map((row) =>
-                                        row.id === entry.id
-                                          ? { ...row, menu_id: event.target.value }
-                                          : row,
-                                      ),
-                                    })
+                            {item.items.map((entry) => {
+                              const selectedMenu = menuMap.get(entry.menu_id);
+                              const menuVariants = selectedMenu?.variants ?? [];
+                              const hasVariants = menuVariants.length > 0;
+                              return (
+                                <li
+                                  key={entry.id}
+                                  className={
+                                    hasVariants
+                                      ? 'grid grid-cols-[minmax(0,1fr)_5.5rem_auto] items-end gap-2.5 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_5.5rem_auto]'
+                                      : 'grid grid-cols-[minmax(0,1fr)_5.5rem_auto] items-end gap-2.5'
                                   }
                                 >
-                                  <option value="">Pilih menu</option>
-                                  {menuList.map((menu) => (
-                                    <option
-                                      key={menu.id}
-                                      value={menu.id}
-                                      disabled={
-                                        usedMenuIds.has(menu.id) && menu.id !== entry.menu_id
+                                  <div className={hasVariants ? 'col-span-3 sm:col-span-1' : ''}>
+                                    <Select
+                                      label="Menu"
+                                      value={entry.menu_id}
+                                      onChange={(event) =>
+                                        updatePromo(item.id, {
+                                          items: item.items.map((row) =>
+                                            row.id === entry.id
+                                              ? {
+                                                  ...row,
+                                                  menu_id: event.target.value,
+                                                  variant_label: '',
+                                                }
+                                              : row,
+                                          ),
+                                        })
                                       }
                                     >
-                                      {menu.name} ({rupiah(menu.price)})
-                                    </option>
-                                  ))}
-                                </Select>
-                                <Input
-                                  label="Jumlah"
-                                  type="number"
-                                  min={1}
-                                  max={50}
-                                  inputMode="numeric"
-                                  value={entry.quantity}
-                                  onChange={(event) =>
-                                    updatePromo(item.id, {
-                                      items: item.items.map((row) =>
-                                        row.id === entry.id
-                                          ? { ...row, quantity: event.target.value }
-                                          : row,
-                                      ),
-                                    })
-                                  }
-                                />
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  aria-label="Hapus menu dari paket"
-                                  className="size-11 px-0 text-brick hover:text-brick-dark sm:size-11"
-                                  onClick={() =>
-                                    updatePromo(item.id, {
-                                      items: item.items.filter((row) => row.id !== entry.id),
-                                    })
-                                  }
-                                >
-                                  <TrashIcon size={18} aria-hidden />
-                                </Button>
-                              </li>
-                            ))}
+                                      <option value="">Pilih menu</option>
+                                      {menuList.map((menu) => {
+                                        const hasMenuVariants = (menu.variants?.length ?? 0) > 0;
+                                        return (
+                                          <option
+                                            key={menu.id}
+                                            value={menu.id}
+                                            disabled={
+                                              !hasMenuVariants &&
+                                              usedKeys.has(`${menu.id}:`) &&
+                                              menu.id !== entry.menu_id
+                                            }
+                                          >
+                                            {menu.name} ({rupiah(menu.price)})
+                                          </option>
+                                        );
+                                      })}
+                                    </Select>
+                                  </div>
+                                  {hasVariants ? (
+                                    <Select
+                                      label="Varian"
+                                      value={entry.variant_label}
+                                      onChange={(event) =>
+                                        updatePromo(item.id, {
+                                          items: item.items.map((row) =>
+                                            row.id === entry.id
+                                              ? { ...row, variant_label: event.target.value }
+                                              : row,
+                                          ),
+                                        })
+                                      }
+                                    >
+                                      <option value="">
+                                        Harga dasar ({rupiah(selectedMenu!.price)})
+                                      </option>
+                                      {menuVariants.map((variant) => {
+                                        const key = `${selectedMenu!.id}:${variant.label.toLowerCase()}`;
+                                        return (
+                                          <option
+                                            key={variant.label}
+                                            value={variant.label}
+                                            disabled={
+                                              usedKeys.has(key) &&
+                                              entry.variant_label.trim().toLowerCase() !==
+                                                variant.label.toLowerCase()
+                                            }
+                                          >
+                                            {variant.label} ({rupiah(variant.price)})
+                                          </option>
+                                        );
+                                      })}
+                                    </Select>
+                                  ) : null}
+                                  <Input
+                                    label="Jumlah"
+                                    type="number"
+                                    min={1}
+                                    max={50}
+                                    inputMode="numeric"
+                                    value={entry.quantity}
+                                    onChange={(event) =>
+                                      updatePromo(item.id, {
+                                        items: item.items.map((row) =>
+                                          row.id === entry.id
+                                            ? { ...row, quantity: event.target.value }
+                                            : row,
+                                        ),
+                                      })
+                                    }
+                                  />
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    aria-label="Hapus menu dari paket"
+                                    className="size-11 px-0 text-brick hover:text-brick-dark sm:size-11"
+                                    onClick={() =>
+                                      updatePromo(item.id, {
+                                        items: item.items.filter((row) => row.id !== entry.id),
+                                      })
+                                    }
+                                  >
+                                    <TrashIcon size={18} aria-hidden />
+                                  </Button>
+                                </li>
+                              );
+                            })}
                           </ul>
                         ) : null}
                         {err?.items ? (
@@ -562,6 +720,79 @@ export function AdminSettingsPage() {
               </ul>
             )}
           </div>
+        </Panel>
+
+        <Panel title="Aturan Catroom Area">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-body tabular-nums">
+              {catRules.length} aturan (maksimal {MAX_CAT_RULES}). Tampil di halaman Tentang dan
+              ringkasan reservasi Catroom Area.
+            </p>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={catRules.length >= MAX_CAT_RULES}
+              onClick={() =>
+                setCatRules((prev) => [
+                  ...prev,
+                  { id: makeId('cat-rule'), title: '', description: '' },
+                ])
+              }
+            >
+              <PlusIcon size={16} aria-hidden />
+              Tambah aturan
+            </Button>
+          </div>
+
+          {catRules.length === 0 ? (
+            <p className="mt-4 text-sm text-mute">Belum ada aturan Catroom Area.</p>
+          ) : (
+            <ul className="mt-4 grid gap-4">
+              {catRules.map((rule, index) => {
+                const err = ruleErrors[rule.id];
+                return (
+                  <li
+                    key={rule.id}
+                    className="grid gap-3 rounded-control border border-line bg-bone/50 p-4"
+                  >
+                    <p className="text-xs font-semibold text-mute tabular-nums">
+                      Aturan #{index + 1}
+                    </p>
+                    <Input
+                      label="Judul aturan"
+                      required
+                      maxLength={120}
+                      error={err?.title}
+                      value={rule.title}
+                      onChange={(event) => updateRule(rule.id, { title: event.target.value })}
+                    />
+                    <Textarea
+                      label="Penjelasan (opsional)"
+                      rows={2}
+                      maxLength={500}
+                      error={err?.description}
+                      value={rule.description}
+                      onChange={(event) => updateRule(rule.id, { description: event.target.value })}
+                    />
+                    <div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-brick hover:text-brick-dark"
+                        onClick={() => {
+                          setCatRules((prev) => prev.filter((row) => row.id !== rule.id));
+                          clearRuleError(rule.id);
+                        }}
+                      >
+                        <TrashIcon size={16} aria-hidden />
+                        Hapus aturan
+                      </Button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </Panel>
 
         <Panel title="Gambar">
