@@ -148,6 +148,16 @@ function load(): MockState {
           : structuredClone(seed?.donation_accounts ?? []),
       };
     });
+    const seedMenu = new Map(menuSeed.map((row) => [row.id, row]));
+    saved.menus = saved.menus.map((row) => ({
+      ...row,
+      variants: Array.isArray(row.variants)
+        ? row.variants
+        : structuredClone(seedMenu.get(row.id)?.variants ?? []),
+    }));
+    if (!Array.isArray(saved.settings.cat_area_rules)) {
+      saved.settings.cat_area_rules = structuredClone(settingsSeed.cat_area_rules ?? []);
+    }
     return saved;
   } catch {
     return freshState();
@@ -206,6 +216,12 @@ const nowIso = () => new Date().toISOString();
 
 /** Dipakai untuk menguji state error tanpa mematikan jaringan. */
 /** Error 5xx tiruan membawa request_id, seperti yang akan dikirim backend, supaya kode laporan ikut teruji. */
+function findMenuVariant(menu: Menu | undefined, variantLabel: string | null | undefined) {
+  if (!variantLabel || !Array.isArray(menu?.variants)) return null;
+  const target = variantLabel.trim().toLowerCase();
+  return menu.variants.find((v) => v.label.trim().toLowerCase() === target) ?? null;
+}
+
 function enrichHtmPromos(
   promos: CatAreaHtmPromo[] | undefined,
   catAreaHtm: number | null,
@@ -220,15 +236,27 @@ function enrichHtmPromos(
       Number.isInteger(p.htm_quantity) && p.htm_quantity >= 1 ? p.htm_quantity : 1;
     const items = (p.items ?? []).map((entry) => {
       const menu = menuMap.get(entry.menu_id);
-      const unit_price = menu ? menu.price : null;
+      const requestedVariant = entry.variant_label?.trim() || null;
+      const matchedVariant = requestedVariant ? findMenuVariant(menu, requestedVariant) : null;
+      const unit_price = !menu
+        ? null
+        : requestedVariant
+          ? matchedVariant
+            ? matchedVariant.price
+            : null
+          : menu.price;
+      const is_available = menu
+        ? Boolean(menu.is_available) && (!requestedVariant || Boolean(matchedVariant))
+        : false;
       return {
         menu_id: entry.menu_id,
+        variant_label: matchedVariant ? matchedVariant.label : requestedVariant,
         quantity: entry.quantity,
         name: menu?.name ?? null,
         category: menu?.category ?? null,
         unit_price,
         subtotal: unit_price !== null ? unit_price * entry.quantity : null,
-        is_available: menu ? Boolean(menu.is_available) : false,
+        is_available,
         image_url: menu?.image_url ?? null,
       };
     });
@@ -753,7 +781,7 @@ export const mockApi = {
         if (!Array.isArray(next.cat_area_htm_promos) || next.cat_area_htm_promos.length > 20) {
           throw new ApiError('Maksimal 20 paket promo HTM.', 422);
         }
-        const menuIds = new Set(state.menus.map((m) => m.id));
+        const menuMap = new Map(state.menus.map((m) => [m.id, m]));
         next.cat_area_htm_promos = next.cat_area_htm_promos.map((item) => {
           const title = item.title.trim();
           if (title.length < 2 || title.length > 100) {
@@ -780,22 +808,56 @@ export const mockApi = {
           }
           const seen = new Set<string>();
           const items = rawItems.map((entry) => {
-            if (!menuIds.has(entry.menu_id)) {
+            const menu = menuMap.get(entry.menu_id);
+            if (!menu) {
               throw new ApiError('Menu di dalam paket tidak ditemukan.', 422);
             }
-            if (seen.has(entry.menu_id)) {
+            const rawVariant = entry.variant_label?.trim() || null;
+            let matchedLabel: string | null = null;
+            if (rawVariant) {
+              const matched = findMenuVariant(menu, rawVariant);
+              if (!matched) {
+                throw new ApiError(
+                  `Varian "${rawVariant}" tidak ditemukan pada menu "${menu.name}".`,
+                  422,
+                );
+              }
+              matchedLabel = matched.label;
+            }
+            const compositeKey = `${entry.menu_id}:${(matchedLabel ?? '').toLowerCase()}`;
+            if (seen.has(compositeKey)) {
               throw new ApiError(
-                'Menu yang sama tidak boleh dipilih dua kali dalam satu paket.',
+                'Menu dan varian yang sama tidak boleh dipilih dua kali dalam satu paket.',
                 422,
               );
             }
-            seen.add(entry.menu_id);
+            seen.add(compositeKey);
             if (!Number.isInteger(entry.quantity) || entry.quantity < 1 || entry.quantity > 50) {
               throw new ApiError('Jumlah menu dalam paket harus 1 sampai 50.', 422);
             }
-            return { menu_id: entry.menu_id, quantity: entry.quantity };
+            return {
+              menu_id: entry.menu_id,
+              variant_label: matchedLabel,
+              quantity: entry.quantity,
+            };
           });
           return { title, htm_quantity, price, note, items };
+        });
+      }
+      if (next.cat_area_rules !== undefined) {
+        if (!Array.isArray(next.cat_area_rules) || next.cat_area_rules.length > 30) {
+          throw new ApiError('Maksimal 30 aturan Catroom Area.', 422);
+        }
+        next.cat_area_rules = next.cat_area_rules.map((rule) => {
+          const title = rule.title.trim();
+          if (title.length < 2 || title.length > 120) {
+            throw new ApiError('Judul aturan Catroom Area harus 2 sampai 120 karakter.', 422);
+          }
+          const description = rule.description?.trim() || null;
+          if (description && description.length > 500) {
+            throw new ApiError('Penjelasan aturan Catroom Area maksimal 500 karakter.', 422);
+          }
+          return { title, description };
         });
       }
       state.settings = { ...state.settings, ...next, updated_at: nowIso() };
@@ -934,8 +996,17 @@ export const mockApi = {
     },
     async create(payload: MenuDraft, file?: File | null) {
       await wait(280);
+      const variants = Array.isArray(payload.variants) ? structuredClone(payload.variants) : [];
+      const price =
+        payload.price !== undefined
+          ? payload.price
+          : variants.length > 0
+            ? Math.min(...variants.map((v) => v.price))
+            : 0;
       const row: Menu = {
         ...payload,
+        price,
+        variants,
         is_best_seller: Boolean(payload.is_best_seller),
         image_url: fileUrl(file) ?? payload.image_url,
         id: uid('mn'),
@@ -950,9 +1021,20 @@ export const mockApi = {
       await wait(260);
       const index = state.menus.findIndex((row) => row.id === id);
       if (index < 0) throw new ApiError('Menu tidak ditemukan.', 404);
+      const current = state.menus[index];
+      const nextVariants =
+        payload.variants !== undefined ? structuredClone(payload.variants) : current.variants;
+      const nextPrice =
+        payload.price !== undefined
+          ? payload.price
+          : payload.variants !== undefined && nextVariants && nextVariants.length > 0
+            ? Math.min(...nextVariants.map((v) => v.price))
+            : current.price;
       state.menus[index] = {
-        ...state.menus[index],
+        ...current,
         ...payload,
+        price: nextPrice,
+        variants: nextVariants ?? [],
         ...(file ? { image_url: fileUrl(file) } : {}),
         updated_at: nowIso(),
       };

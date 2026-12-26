@@ -185,6 +185,7 @@ export function ReservationPage() {
   const { user, loading } = useAuth();
   const { data: settings } = useSiteSettings();
   const htm = parseCatAreaHtm(settings);
+  const catRules = settings?.cat_area_rules ?? [];
   const catMaxGuests = settings?.cat_area_max_guests ?? null;
   const { openHour, closeHour, closedDay } = openingRules(settings?.opening_hours);
 
@@ -498,6 +499,43 @@ export function ReservationPage() {
                 </p>
               )
             ) : null}
+            {area === 'Catroom Area' && catRules.length > 0 ? (
+              <details className="group mt-3 rounded-control border border-line bg-white px-4 py-3 text-sm text-body">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-semibold text-ink sm:min-h-9 [&::-webkit-details-marker]:hidden">
+                  Aturan masuk Catroom ({catRules.length} poin)
+                  <CaretDownIcon
+                    size={16}
+                    weight="bold"
+                    aria-hidden
+                    className="shrink-0 text-green transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                  />
+                </summary>
+                <ol className="mt-2 space-y-2 border-t border-line pt-2.5">
+                  {catRules.map((rule, index) => (
+                    <li
+                      key={`${rule.title}-${index}`}
+                      className="grid grid-cols-[1.5rem_1fr] items-baseline gap-x-1.5"
+                    >
+                      <span className="font-semibold text-green tabular-nums">{index + 1}.</span>
+                      <div>
+                        <span className="font-medium text-ink">{rule.title}</span>
+                        {rule.description ? (
+                          <span className="block text-xs leading-relaxed text-mute">
+                            {rule.description}
+                          </span>
+                        ) : null}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+                <Link
+                  to="/tentang#aturan-catroom"
+                  className="mt-2 inline-flex min-h-11 items-center font-semibold text-green underline underline-offset-4 hover:decoration-2 sm:min-h-8"
+                >
+                  Baca lengkap di Tentang
+                </Link>
+              </details>
+            ) : null}
           </Step>
 
           <Step number={4} title="Data pemesan">
@@ -568,6 +606,16 @@ export function ReservationPage() {
             <Button type="submit" size="lg" busy={isSubmitting}>
               Kirim reservasi
             </Button>
+            <p className="text-[13px] text-mute">
+              Datamu dipakai sesuai{' '}
+              <Link
+                to="/kebijakan-privasi"
+                className="font-semibold text-green underline underline-offset-4"
+              >
+                Kebijakan Privasi
+              </Link>
+              .
+            </p>
           </div>
         </aside>
       </form>

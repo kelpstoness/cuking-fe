@@ -93,6 +93,9 @@ export function HomePage() {
     availableMenus.find((row) => row.image_url) ??
     availableMenus[0] ??
     null;
+  const featuredVariants = featuredMenu?.variants ?? [];
+  const featuredHasPriceSpread =
+    featuredVariants.length > 1 && new Set(featuredVariants.map((v) => v.price)).size > 1;
   const featuredPhoto = featuredMenu?.image_url
     ? sizedPhoto(featuredMenu.image_url, 960)
     : isMockMode
@@ -159,23 +162,21 @@ export function HomePage() {
           ) : null}
         </div>
 
-        {isMockMode || cats.isPending || items.length > 0 ? (
-          <div className="relative mt-20 sm:mt-24">
-            <img
-              src="/illustrations/cat-face.webp"
-              alt=""
-              className="absolute right-4 bottom-full -z-10 w-24 translate-y-[38%] sm:right-12 sm:w-32 lg:right-36 lg:w-40"
-            />
-            <div className="rounded-card border border-line bg-white p-2.5 shadow-raised md:p-4">
-              <CatGallery cats={items} loading={cats.isPending} />
-            </div>
-            <img
-              src="/illustrations/boncil.webp"
-              alt=""
-              className="absolute -bottom-7 -left-27 hidden w-35 min-[100rem]:block"
-            />
+        <div className="relative mt-20 sm:mt-24">
+          <img
+            src="/illustrations/cat-face.webp"
+            alt=""
+            className="absolute right-4 bottom-full -z-10 w-24 translate-y-[38%] sm:right-12 sm:w-32 lg:right-36 lg:w-40"
+          />
+          <div className="rounded-card border border-line bg-white p-2.5 shadow-raised md:p-4">
+            <CatGallery cats={items} />
           </div>
-        ) : null}
+          <img
+            src="/illustrations/boncil.webp"
+            alt=""
+            className="absolute -bottom-7 -left-27 hidden w-35 min-[100rem]:block"
+          />
+        </div>
       </section>
 
       <RevealSection className="wrap pt-24 lg:pt-36">
@@ -235,6 +236,11 @@ export function HomePage() {
                   )}
                   {featuredMenu ? (
                     <p className="rounded-control bg-white/95 px-3.5 py-1.5 font-display text-xl font-extrabold text-ink tabular-nums shadow-raised sm:text-2xl">
+                      {featuredHasPriceSpread ? (
+                        <span className="mr-1.5 font-sans text-xs font-semibold text-body">
+                          Mulai
+                        </span>
+                      ) : null}
                       {rupiah(featuredMenu.price)}
                     </p>
                   ) : null}
@@ -264,6 +270,9 @@ export function HomePage() {
                     {featuredMenu ? (
                       <span className="text-sm font-medium text-cream/80">
                         {featuredMenu.category}
+                        {featuredVariants.length > 1
+                          ? ` · ${featuredVariants.map((v) => v.label).join(' / ')}`
+                          : ''}
                       </span>
                     ) : null}
                   </div>

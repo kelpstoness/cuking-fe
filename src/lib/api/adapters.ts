@@ -4,6 +4,7 @@ import type {
   Cat,
   CatAreaHtmPromo,
   CatAreaHtmPromoMenuItem,
+  CatAreaRule,
   CatPhoto,
   CatStatus,
   ChatReply,
@@ -11,6 +12,7 @@ import type {
   Feedback,
   Knowledge,
   Menu,
+  MenuVariant,
   Promo,
   Recommendation,
   Reservation,
@@ -162,12 +164,37 @@ export function catFromBe(row: Be): Cat {
   };
 }
 
+function variantsFromBe(value: unknown): MenuVariant[] {
+  let raw = value;
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return [];
+    try {
+      raw = JSON.parse(trimmed);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(raw)) return [];
+  const items: MenuVariant[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object') continue;
+    const item = entry as Be;
+    const label = str(item.label).trim();
+    const price = numOrNull(item.price);
+    if (!label || price === null || !Number.isInteger(price) || price < 0) continue;
+    items.push({ label, price });
+  }
+  return items;
+}
+
 export function menuFromBe(row: Be): Menu {
   return {
     id: str(row.id),
     name: str(row.name),
     category: str(row.category),
     price: numOrNull(row.price) ?? 0,
+    variants: variantsFromBe(row.variants),
     is_available: row.is_available !== false,
     is_best_seller: Boolean(row.is_best_seller),
     description: strOrNull(row.description),
@@ -316,6 +343,7 @@ function htmPromosFromBe(value: unknown): CatAreaHtmPromo[] {
         if (!menu_id || qty === null || qty < 1) continue;
         menuItems.push({
           menu_id,
+          variant_label: strOrNull(m.variant_label),
           quantity: Math.trunc(qty),
           name: strOrNull(m.name),
           category: strOrNull(m.category),
@@ -345,6 +373,32 @@ function htmPromosFromBe(value: unknown): CatAreaHtmPromo[] {
   return items;
 }
 
+function catAreaRulesFromBe(value: unknown): CatAreaRule[] {
+  let raw = value;
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return [];
+    try {
+      raw = JSON.parse(trimmed);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(raw)) return [];
+  const rules: CatAreaRule[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object') continue;
+    const item = entry as Be;
+    const title = str(item.title).trim();
+    if (!title) continue;
+    rules.push({
+      title,
+      description: strOrNull(item.description),
+    });
+  }
+  return rules;
+}
+
 export function siteFromBe(row: Be): SiteSettings {
   const hero = arr(row.hero_image_urls);
   return {
@@ -368,6 +422,7 @@ export function siteFromBe(row: Be): SiteSettings {
     cat_area_htm_promos: htmPromosFromBe(row.cat_area_htm_promos),
     cat_area_htm_note: strOrNull(row.cat_area_htm_note),
     cat_area_max_guests: numOrNull(row.cat_area_max_guests),
+    cat_area_rules: catAreaRulesFromBe(row.cat_area_rules),
     updated_at: str(row.updated_at),
   };
 }

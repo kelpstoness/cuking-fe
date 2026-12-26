@@ -36,7 +36,7 @@ try {
   ]);
   const today = day();
   const urls = [
-    ...['/', '/adopsi', '/menu', '/artikel', '/tentang', '/reservasi'].map((path) => ({
+    ...['/', '/adopsi', '/menu', '/artikel', '/tentang', '/reservasi', '/syarat-ketentuan', '/kebijakan-privasi'].map((path) => ({
       loc: path,
       lastmod: today,
     })),
