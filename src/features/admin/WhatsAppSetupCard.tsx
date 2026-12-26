@@ -27,7 +27,13 @@ function statusMeta(data: WhatsAppStatus) {
   }
 }
 
-export function WhatsAppSetupCard({ defaultNumber }: { defaultNumber?: string }) {
+export function WhatsAppSetupCard({
+  defaultNumber,
+  className,
+}: {
+  defaultNumber?: string;
+  className?: string;
+}) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const [confirmReset, setConfirmReset] = useState(false);
@@ -82,7 +88,10 @@ export function WhatsAppSetupCard({ defaultNumber }: { defaultNumber?: string })
     <section
       id="whatsapp"
       aria-labelledby="judul-whatsapp"
-      className="mt-8 max-w-4xl scroll-mt-24 rounded-card border border-line bg-white p-5 sm:p-7"
+      className={cn(
+        'mt-8 max-w-4xl scroll-mt-24 rounded-card border border-line bg-white p-5 sm:p-7',
+        className,
+      )}
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-3">
