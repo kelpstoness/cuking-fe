@@ -345,8 +345,9 @@ export function AdoptionPage() {
           <SuccessCheck />
           <h1 className="mt-5 text-4xl leading-[1.08] text-ink sm:text-5xl">Pengajuan terkirim</h1>
           <p className="mt-4 text-lg leading-relaxed text-body">
-            Pengelola akan membaca ceritamu, lalu menghubungi {nomorLokal(created.whatsapp_number)}{' '}
-            lewat WhatsApp untuk menentukan jadwal wawancara di kafe. Ini belum keputusan adopsi.
+            Pengelola akan meninjau pengajuanmu (rata-rata respons sekitar 2 minggu), lalu
+            menghubungi {nomorLokal(created.whatsapp_number)} lewat WhatsApp untuk obrolan video dan
+            jadwal kunjungan. Ini belum keputusan adopsi.
           </p>
           <div className="mt-7 flex items-center gap-4 rounded-card border border-line bg-white p-4 shadow-raised">
             {photo ? (
@@ -399,7 +400,7 @@ export function AdoptionPage() {
             Ajukan adopsi {data.name}
           </h1>
           <p className="mt-4 max-w-xl leading-relaxed text-body sm:text-lg">
-            Ceritakan tempat tinggal dan rutinitasmu apa adanya. Tidak ada pembayaran di tahap ini.
+            Ceritakan tempat tinggal dan rutinitasmu apa adanya. Adopsi tidak dipungut biaya uang.
           </p>
 
           <p className="mt-6 rounded-control border border-line bg-white px-4 py-3.5 text-[15px] leading-relaxed text-body">
@@ -524,8 +525,8 @@ export function AdoptionPage() {
             </Select>
             <div className="sm:col-span-2">
               <Checkbox
-                label="Saya siap diwawancara dan mengikuti aturan adopsi Bilik Kucing."
-                description="Nama, nomor WhatsApp, dan alamat hanya dibaca pengelola."
+                label="Saya siap diwawancara dan mengikuti ketentuan adopsi Bilik Kucing."
+                description="Termasuk kesiapan perawatan, izin orang serumah, dan donasi pakan untuk shelter. Datamu hanya dibaca pengelola."
                 error={errors.is_commitment_agreed?.message}
                 {...register('is_commitment_agreed')}
               />
@@ -536,7 +537,14 @@ export function AdoptionPage() {
                 Kirim pengajuan
               </Button>
               <p className="text-[13px] text-mute">
-                Datamu dipakai sesuai{' '}
+                Baca lengkap{' '}
+                <Link
+                  to="/syarat-ketentuan#adopsi"
+                  className="font-semibold text-green underline underline-offset-4"
+                >
+                  Ketentuan Adopsi
+                </Link>{' '}
+                dan{' '}
                 <Link
                   to="/kebijakan-privasi"
                   className="font-semibold text-green underline underline-offset-4"
@@ -549,23 +557,50 @@ export function AdoptionPage() {
           </form>
         </div>
 
-        <aside className="order-first self-start overflow-hidden rounded-card border border-line bg-white max-lg:flex lg:sticky lg:top-24 lg:order-none lg:shadow-raised">
-          {photo ? (
-            <img
-              src={sizedPhoto(photo, 720)}
-              alt={`Foto ${data.name}`}
-              onError={onPhotoError}
-              className="w-28 object-cover sm:w-40 lg:aspect-square lg:w-full"
-            />
-          ) : null}
-          <div className="p-5">
-            <p className="font-display text-3xl font-extrabold tracking-tight">{data.name}</p>
-            <p className="mt-1 text-[15px] text-body">
-              {data.gender}, {data.age_display}
-            </p>
-            {data.personality_tags.length > 0 ? (
-              <p className="mt-1 text-[15px] text-body">{data.personality_tags.join(', ')}</p>
+        <aside className="order-first space-y-4 self-start lg:sticky lg:top-24 lg:order-none">
+          <div className="overflow-hidden rounded-card border border-line bg-white max-lg:flex lg:shadow-raised">
+            {photo ? (
+              <img
+                src={sizedPhoto(photo, 720)}
+                alt={`Foto ${data.name}`}
+                onError={onPhotoError}
+                className="w-28 object-cover sm:w-40 lg:aspect-square lg:w-full"
+              />
             ) : null}
+            <div className="p-5">
+              <p className="font-display text-3xl font-extrabold tracking-tight">{data.name}</p>
+              <p className="mt-1 text-[15px] text-body">
+                {data.gender}, {data.age_display}
+              </p>
+              {data.personality_tags.length > 0 ? (
+                <p className="mt-1 text-[15px] text-body">{data.personality_tags.join(', ')}</p>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="rounded-card bg-cream p-5 text-sm leading-relaxed text-body">
+            <h2 className="font-display text-lg font-extrabold text-ink">Perlu diketahui</h2>
+            <ul className="mt-3 space-y-2.5">
+              <li>
+                <strong className="font-semibold text-ink">Donasi pakan, bukan uang:</strong> Life
+                Cat Dry Food 7 kg (bulu pendek) atau 10 kg (bulu panjang) untuk shelter, sudah
+                mencakup vaksin, steril, obat kutu, dan obat cacing.
+              </li>
+              <li>
+                <strong className="font-semibold text-ink">Persiapan:</strong> siapkan perlengkapan,
+                biaya makan dan kesehatan, serta izin orang serumah.
+              </li>
+              <li>
+                <strong className="font-semibold text-ink">Proses seleksi:</strong> rata-rata
+                respons sekitar 2 minggu, mencakup obrolan video dan kunjungan langsung.
+              </li>
+            </ul>
+            <Link
+              to="/adopsi#ketentuan"
+              className="mt-3 inline-flex min-h-11 items-center font-semibold text-green underline underline-offset-4 hover:decoration-2"
+            >
+              Lihat ketentuan lengkap
+            </Link>
           </div>
         </aside>
       </div>

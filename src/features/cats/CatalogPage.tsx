@@ -382,8 +382,8 @@ export function CatalogPage() {
               Alur adopsi
             </h2>
             <p className="mt-3 max-w-sm leading-relaxed text-body">
-              Pengajuan dibaca langsung oleh pengelola, bukan disetujui otomatis. Tidak ada
-              pembayaran di situs.
+              Dengan mengadopsi, kamu membantu shelter independen dan mengurangi overpopulasi kucing
+              di Depok dan sekitarnya. Pengajuan diseleksi langsung oleh pengelola.
             </p>
             {isAdmin ? null : (
               <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -484,6 +484,85 @@ export function CatalogPage() {
               );
             })}
           </ol>
+        </div>
+
+        <div
+          id="ketentuan"
+          className="mt-14 scroll-mt-24 border-t border-line pt-12 lg:mt-16 lg:pt-14"
+        >
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h3 className="text-2xl leading-tight text-ink sm:text-3xl">
+              Sebelum mengajukan adopsi
+            </h3>
+            <Link
+              to="/syarat-ketentuan#adopsi"
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-green underline underline-offset-4 hover:decoration-2"
+            >
+              Baca Syarat &amp; Ketentuan lengkap
+            </Link>
+          </div>
+
+          <div className="mt-7 grid items-start gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+            <div className="rounded-card bg-cream p-6 sm:p-8">
+              <h4 className="font-display text-xl font-extrabold text-ink">
+                Tanpa biaya uang, cukup donasi pakan
+              </h4>
+              <p className="mt-2.5 leading-relaxed text-body">
+                Adopsi tidak dipungut biaya dalam bentuk uang. Sebagai bentuk transparansi dan
+                dukungan bagi shelter independen, adopter diharapkan berdonasi pakan{' '}
+                <strong className="font-semibold text-ink">Life Cat Dry Food</strong> yang
+                seluruhnya disalurkan ke shelter.
+              </p>
+              <dl className="mt-5 grid grid-cols-2 gap-4 border-y border-line py-4">
+                <div>
+                  <dt className="text-sm text-mute">Kucing bulu pendek</dt>
+                  <dd className="mt-0.5 font-display text-2xl font-extrabold text-ink tabular-nums">
+                    7 kg
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-mute">Kucing bulu panjang</dt>
+                  <dd className="mt-0.5 font-display text-2xl font-extrabold text-ink tabular-nums">
+                    10 kg
+                  </dd>
+                </div>
+              </dl>
+              <p className="mt-4 text-sm leading-relaxed text-mute">
+                Sudah mencakup vaksin, steril, obat cacing, dan obat kutu selama kucing dirawat di
+                Bilik Kucing.
+              </p>
+            </div>
+
+            <dl className="divide-y divide-line border-t border-line lg:border-t-0">
+              <div className="py-4 first:pt-0 last:pb-0">
+                <dt className="font-display text-lg font-extrabold text-ink">
+                  Kondisi kucing siap adopsi
+                </dt>
+                <dd className="mt-1 leading-relaxed text-body">
+                  Sehat, rutin obat kutu dan obat cacing, sudah divaksin, serta sudah steril atau
+                  sudah dijadwalkan untuk steril dalam waktu dekat.
+                </dd>
+              </div>
+              <div className="py-4 first:pt-0 last:pb-0">
+                <dt className="font-display text-lg font-extrabold text-ink">
+                  Persiapan sebelum mengadopsi
+                </dt>
+                <dd className="mt-1 leading-relaxed text-body">
+                  Pastikan perlengkapan perawatan, kesiapan finansial untuk kebutuhan makan dan
+                  kesehatan, serta izin dari orang yang serumah sudah siap.
+                </dd>
+              </div>
+              <div className="py-4 first:pt-0 last:pb-0">
+                <dt className="font-display text-lg font-extrabold text-ink">
+                  Waktu respons dan proses seleksi
+                </dt>
+                <dd className="mt-1 leading-relaxed text-body">
+                  Rata-rata waktu respons sekitar 2 minggu. Seleksi mempertimbangkan kecocokan dan
+                  antrean pengajuan, meliputi obrolan video dan kunjungan langsung.
+                </dd>
+              </div>
+            </dl>
+          </div>
         </div>
       </section>
     </div>

@@ -26,11 +26,11 @@ export const adoptionSteps = [
   {
     judul: 'Ditinjau pengelola',
     Icon: ClipboardTextIcon,
-    isi: 'Status pengajuan bisa kamu pantau di halaman akun.',
+    isi: 'Pengelola menyeleksi kecocokan berdasarkan antrean pengajuan. Rata-rata waktu respons sekitar 2 minggu, dan statusnya bisa dipantau di akun.',
   },
   {
-    judul: 'Ngobrol dan ketemu',
+    judul: 'Wawancara dan bertemu',
     Icon: ChatsCircleIcon,
-    isi: 'Pengelola menghubungi lewat WhatsApp untuk mengatur jadwal bertemu.',
+    isi: 'Pengelola menghubungi lewat WhatsApp untuk obrolan video dan jadwal kunjungan langsung di kafe.',
   },
 ];
