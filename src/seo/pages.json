@@ -28,5 +28,15 @@
     "title": "Reservasi meja di Bilik Kucing, kafe kucing Depok",
     "description": "Pilih tanggal, jam, dan jumlah tamu. Kode reservasi muncul setelah formulir terkirim.",
     "heading": "Reservasi meja"
+  },
+  "/syarat-ketentuan": {
+    "title": "Syarat dan Ketentuan, Bilik Kucing",
+    "description": "Aturan memakai bilikkucing.com: akun, reservasi meja, pengajuan adopsi kucing, chatbot, dan ulasan.",
+    "heading": "Syarat dan Ketentuan"
+  },
+  "/kebijakan-privasi": {
+    "title": "Kebijakan Privasi, Bilik Kucing",
+    "description": "Data yang dikumpulkan bilikkucing.com, untuk apa dipakai, berapa lama disimpan, dan hakmu sesuai UU Pelindungan Data Pribadi.",
+    "heading": "Kebijakan Privasi"
   }
 }
