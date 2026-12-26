@@ -7,7 +7,15 @@ import { googleClientId } from '@/features/auth/google';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { ToastProvider } from '@/components/ui/ToastProvider';
 import { router } from '@/app/router';
+import { reloadOnceForChunkError } from '@/lib/chunkReload';
 import '@/styles/index.css';
+
+// Saat deploy baru menghapus chunk hash lama, muat ulang sekali supaya tab lama
+// mengambil index.html dan daftar aset terbaru.
+window.addEventListener('vite:preloadError', (event) => {
+  event.preventDefault();
+  reloadOnceForChunkError();
+});
 
 // Sebagian browser melaporkan offline tanpa pernah mengirim event online lagi.
 // Sinkronkan sekali saat start supaya query tidak menggantung.
