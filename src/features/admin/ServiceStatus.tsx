@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Panel } from '@/features/admin/AdminUI';
+import { Button } from '@/components/ui/Button';
 import { ErrorState, LoadingState } from '@/components/ui/States';
 import { api, isMockMode } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -19,7 +20,7 @@ const uptime = (seconds: number) => {
 };
 
 /** Mode contoh tidak punya server, jadi panel ini hanya muncul di mode live. */
-export function ServiceStatus() {
+export function ServiceStatus({ className = 'mb-6' }: { className?: string }) {
   const health = useQuery({
     queryKey: ['health'],
     queryFn: () => api.security.health(),
@@ -29,7 +30,18 @@ export function ServiceStatus() {
   if (isMockMode) return null;
 
   return (
-    <Panel title="Status layanan" className="mb-6">
+    <Panel className={className}>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl text-ink">Status layanan</h2>
+        <Button
+          variant="secondary"
+          size="sm"
+          busy={health.isFetching}
+          onClick={() => void health.refetch()}
+        >
+          Periksa ulang
+        </Button>
+      </div>
       {health.isPending ? <LoadingState label="Memeriksa layanan" rows={2} /> : null}
       {health.isError ? (
         <ErrorState

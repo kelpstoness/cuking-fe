@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { CalendarCheckIcon, CatIcon, ClipboardTextIcon, StarIcon } from '@phosphor-icons/react';
 import { api } from '@/lib/api';
 import { PageHeader, Panel, StatTiles } from '@/features/admin/AdminUI';
+import { ServiceStatus } from '@/features/admin/ServiceStatus';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { ErrorState, LoadingState } from '@/components/ui/States';
 import { hariTanggal, jamSingkat, localDate, tanggalSingkat } from '@/lib/format';
@@ -165,6 +166,8 @@ export function AdminDashboardPage() {
           </Link>
         </Panel>
       </div>
+
+      <ServiceStatus className="mt-5" />
     </div>
   );
 }
