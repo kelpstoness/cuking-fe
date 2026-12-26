@@ -231,6 +231,14 @@ export const liveApi = {
             variant_label: entry.variant_label ?? null,
             quantity: entry.quantity,
           })),
+          choice_groups: (item.choice_groups ?? []).map((group) => ({
+            label: group.label,
+            pick_count: group.pick_count,
+            options: (group.options ?? []).map((opt) => ({
+              menu_id: opt.menu_id,
+              variant_label: opt.variant_label ?? null,
+            })),
+          })),
         }));
       }
       if ('cat_area_rules' in payload_ && Array.isArray(payload_.cat_area_rules)) {

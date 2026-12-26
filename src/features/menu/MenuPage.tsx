@@ -141,9 +141,22 @@ export function MenuPage() {
                   >
                     <div className="min-w-0">
                       <p className="font-semibold text-ink">{promo.title}</p>
-                      {promo.includes.length > 0 ? (
-                        <p className="mt-0.5 text-sm text-body">{promo.includes.join(' + ')}</p>
+                      {promo.fixedIncludes.length > 0 ? (
+                        <p className="mt-0.5 text-sm text-body">
+                          {promo.fixedIncludes.join(' + ')}
+                        </p>
                       ) : null}
+                      {promo.choiceGroups.map((group, groupIndex) => (
+                        <p
+                          key={`${group.label}-${groupIndex}`}
+                          className="mt-0.5 text-sm text-body"
+                        >
+                          <span className="font-medium text-ink">
+                            Pilih {group.pickCount} {group.label}:
+                          </span>{' '}
+                          {group.options.join(', ')}
+                        </p>
+                      ))}
                       {promo.note ? <p className="mt-0.5 text-sm text-mute">{promo.note}</p> : null}
                     </div>
                     {promo.priceLabel ? (

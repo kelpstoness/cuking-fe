@@ -3,6 +3,8 @@ import type {
   Article,
   Cat,
   CatAreaHtmPromo,
+  CatAreaHtmPromoChoiceGroup,
+  CatAreaHtmPromoChoiceOption,
   CatAreaHtmPromoMenuItem,
   CatAreaRule,
   CatPhoto,
@@ -354,10 +356,52 @@ function htmPromosFromBe(value: unknown): CatAreaHtmPromo[] {
         });
       }
     }
+    const choiceGroups: CatAreaHtmPromoChoiceGroup[] = [];
+    if (Array.isArray(item.choice_groups)) {
+      for (const rawGroup of item.choice_groups) {
+        if (!rawGroup || typeof rawGroup !== 'object') continue;
+        const g = rawGroup as Be;
+        const label = str(g.label).trim();
+        if (!label) continue;
+        const rawPick = numOrNull(g.pick_count);
+        const pick_count = rawPick !== null && Number.isInteger(rawPick) && rawPick >= 1 ? rawPick : 1;
+        const options: CatAreaHtmPromoChoiceOption[] = [];
+        if (Array.isArray(g.options)) {
+          for (const rawOpt of g.options) {
+            if (!rawOpt || typeof rawOpt !== 'object') continue;
+            const o = rawOpt as Be;
+            const menu_id = str(o.menu_id).trim();
+            if (!menu_id) continue;
+            options.push({
+              menu_id,
+              variant_label: strOrNull(o.variant_label),
+              name: strOrNull(o.name),
+              category: strOrNull(o.category),
+              unit_price: numOrNull(o.unit_price),
+              is_available: Boolean(o.is_available),
+              image_url: strOrNull(o.image_url),
+            });
+          }
+        }
+        const rawMinSub = numOrNull(g.min_subtotal);
+        const rawMaxSub = numOrNull(g.max_subtotal);
+        choiceGroups.push({
+          label,
+          pick_count,
+          min_subtotal: rawMinSub !== null ? Math.trunc(rawMinSub) : 0,
+          max_subtotal: rawMaxSub !== null ? Math.trunc(rawMaxSub) : 0,
+          options,
+        });
+      }
+    }
     const rawHtmTotal = numOrNull(item.htm_total);
     const rawItemsTotal = numOrNull(item.items_total);
     const rawNormalPrice = numOrNull(item.normal_price);
+    const rawNormalMin = numOrNull(item.normal_price_min);
+    const rawNormalMax = numOrNull(item.normal_price_max);
     const rawSavings = numOrNull(item.savings);
+    const rawSavingsMin = numOrNull(item.savings_min);
+    const rawSavingsMax = numOrNull(item.savings_max);
     items.push({
       title,
       htm_quantity,
@@ -365,9 +409,34 @@ function htmPromosFromBe(value: unknown): CatAreaHtmPromo[] {
       htm_total: rawHtmTotal !== null ? Math.trunc(rawHtmTotal) : null,
       items_total: rawItemsTotal !== null ? Math.trunc(rawItemsTotal) : 0,
       normal_price: rawNormalPrice !== null ? Math.trunc(rawNormalPrice) : null,
+      normal_price_min:
+        rawNormalMin !== null
+          ? Math.trunc(rawNormalMin)
+          : rawNormalPrice !== null
+            ? Math.trunc(rawNormalPrice)
+            : null,
+      normal_price_max:
+        rawNormalMax !== null
+          ? Math.trunc(rawNormalMax)
+          : rawNormalPrice !== null
+            ? Math.trunc(rawNormalPrice)
+            : null,
       savings: rawSavings !== null ? Math.trunc(rawSavings) : 0,
+      savings_min:
+        rawSavingsMin !== null
+          ? Math.trunc(rawSavingsMin)
+          : rawSavings !== null
+            ? Math.trunc(rawSavings)
+            : 0,
+      savings_max:
+        rawSavingsMax !== null
+          ? Math.trunc(rawSavingsMax)
+          : rawSavings !== null
+            ? Math.trunc(rawSavings)
+            : 0,
       note: strOrNull(item.note),
       items: menuItems,
+      choice_groups: choiceGroups,
     });
   }
   return items;

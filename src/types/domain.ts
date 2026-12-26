@@ -242,6 +242,24 @@ export interface CatAreaHtmPromoMenuItem {
   image_url?: string | null;
 }
 
+export interface CatAreaHtmPromoChoiceOption {
+  menu_id: string;
+  variant_label?: string | null;
+  name?: string | null;
+  category?: string | null;
+  unit_price?: number | null;
+  is_available?: boolean;
+  image_url?: string | null;
+}
+
+export interface CatAreaHtmPromoChoiceGroup {
+  label: string;
+  pick_count: number;
+  min_subtotal?: number;
+  max_subtotal?: number;
+  options: CatAreaHtmPromoChoiceOption[];
+}
+
 export interface CatAreaHtmPromo {
   title: string;
   htm_quantity: number;
@@ -249,9 +267,14 @@ export interface CatAreaHtmPromo {
   htm_total?: number | null;
   items_total?: number;
   normal_price?: number | null;
+  normal_price_min?: number | null;
+  normal_price_max?: number | null;
   savings?: number;
+  savings_min?: number;
+  savings_max?: number;
   note: string | null;
   items: CatAreaHtmPromoMenuItem[];
+  choice_groups?: CatAreaHtmPromoChoiceGroup[];
 }
 
 export interface CatAreaRule {
