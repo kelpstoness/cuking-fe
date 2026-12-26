@@ -196,9 +196,17 @@ export function SiteFooter() {
           <p>Proyek capstone Asah 2026, tim A26-CS044</p>
         </div>
 
-        <p className="mt-6 text-[13px] text-body">
-          © {new Date().getFullYear()} {settings?.cafe_name ?? 'Bilik Kucing'}
-        </p>
+        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-body">
+          <p>
+            © {new Date().getFullYear()} {settings?.cafe_name ?? 'Bilik Kucing'}
+          </p>
+          <Link to="/syarat-ketentuan" className={linkClass}>
+            Syarat dan Ketentuan
+          </Link>
+          <Link to="/kebijakan-privasi" className={linkClass}>
+            Kebijakan Privasi
+          </Link>
+        </div>
       </div>
     </footer>
   );

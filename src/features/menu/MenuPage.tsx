@@ -437,7 +437,9 @@ export function MenuPage() {
                                 <ul
                                   className={cn(
                                     'flex shrink-0 flex-wrap gap-1.5 sm:justify-end',
-                                    row.image_url ? 'w-full pl-20 sm:w-auto sm:pl-0' : 'w-full sm:w-auto',
+                                    row.image_url
+                                      ? 'w-full pl-20 sm:w-auto sm:pl-0'
+                                      : 'w-full sm:w-auto',
                                   )}
                                 >
                                   {variants.map((variant) => (
