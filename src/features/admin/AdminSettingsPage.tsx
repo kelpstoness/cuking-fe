@@ -21,6 +21,19 @@ interface PromoItemDraft {
   quantity: string;
 }
 
+interface ChoiceOptionDraft {
+  id: string;
+  menu_id: string;
+  variant_label: string;
+}
+
+interface ChoiceGroupDraft {
+  id: string;
+  label: string;
+  pick_count: string;
+  options: ChoiceOptionDraft[];
+}
+
 function resolveMenuUnitPrice(menu: Menu | undefined, variantLabel: string) {
   if (!menu) return 0;
   const target = variantLabel.trim().toLowerCase();
@@ -36,6 +49,7 @@ interface PromoDraft {
   price: number | null;
   note: string;
   items: PromoItemDraft[];
+  choice_groups: ChoiceGroupDraft[];
 }
 
 interface PromoFieldError {
@@ -44,6 +58,7 @@ interface PromoFieldError {
   price?: string;
   note?: string;
   items?: string;
+  choice_groups?: string;
 }
 
 interface RuleDraft {
@@ -60,6 +75,8 @@ interface RuleFieldError {
 const MAX_HTM_PRICE = 10_000_000;
 const MAX_HTM_PROMOS = 20;
 const MAX_PROMO_ITEMS = 20;
+const MAX_CHOICE_GROUPS = 10;
+const MAX_CHOICE_OPTIONS = 30;
 const MAX_CAT_RULES = 30;
 const makeId = (prefix: string) =>
   `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -103,6 +120,16 @@ export function AdminSettingsPage() {
             menu_id: entry.menu_id,
             variant_label: entry.variant_label ?? '',
             quantity: String(entry.quantity || 1),
+          })),
+          choice_groups: (item.choice_groups ?? []).map((group, groupIndex) => ({
+            id: `htm-group-${index}-${groupIndex}-${group.label}`,
+            label: group.label,
+            pick_count: String(group.pick_count || 1),
+            options: (group.options ?? []).map((opt, optIndex) => ({
+              id: `htm-opt-${index}-${groupIndex}-${optIndex}-${opt.menu_id}`,
+              menu_id: opt.menu_id,
+              variant_label: opt.variant_label ?? '',
+            })),
           })),
         })),
       );
@@ -234,7 +261,64 @@ export function AdminSettingsPage() {
         });
       }
 
-      if (err.title || err.htm_quantity || err.price || err.note || err.items) {
+      const validChoiceGroups: {
+        label: string;
+        pick_count: number;
+        options: { menu_id: string; variant_label: string | null }[];
+      }[] = [];
+      for (const group of item.choice_groups) {
+        const groupLabel = group.label.trim();
+        if (groupLabel.length < 2 || groupLabel.length > 80) {
+          err.choice_groups = 'Nama setiap grup pilihan minimal 2 karakter (maksimal 80).';
+          break;
+        }
+        const pickRaw = group.pick_count.trim() || '1';
+        const pickNum = /^\d+$/.test(pickRaw) ? Number(pickRaw) : NaN;
+        if (!Number.isInteger(pickNum) || pickNum < 1 || pickNum > 20) {
+          err.choice_groups = `Grup "${groupLabel}": jumlah pilih harus angka bulat 1 sampai 20.`;
+          break;
+        }
+        if (group.options.length === 0) {
+          err.choice_groups = `Grup "${groupLabel}" harus punya minimal 1 opsi menu.`;
+          break;
+        }
+        const seenOpts = new Set<string>();
+        const validOptions: { menu_id: string; variant_label: string | null }[] = [];
+        for (const opt of group.options) {
+          if (!opt.menu_id) {
+            err.choice_groups = `Grup "${groupLabel}": pilih menu untuk setiap opsi.`;
+            break;
+          }
+          const selectedMenu = menuMap.get(opt.menu_id);
+          const rawVariant = opt.variant_label.trim();
+          let matchedVariantLabel: string | null = null;
+          if (rawVariant) {
+            const matched = (selectedMenu?.variants ?? []).find(
+              (v) => v.label.trim().toLowerCase() === rawVariant.toLowerCase(),
+            );
+            if (!matched) {
+              err.choice_groups = `Grup "${groupLabel}": varian "${rawVariant}" tidak tersedia pada menu yang dipilih.`;
+              break;
+            }
+            matchedVariantLabel = matched.label;
+          }
+          const compositeKey = `${opt.menu_id}:${(matchedVariantLabel ?? '').toLowerCase()}`;
+          if (seenOpts.has(compositeKey)) {
+            err.choice_groups = `Grup "${groupLabel}": menu dan varian yang sama tidak boleh duplikat.`;
+            break;
+          }
+          seenOpts.add(compositeKey);
+          validOptions.push({ menu_id: opt.menu_id, variant_label: matchedVariantLabel });
+        }
+        if (err.choice_groups) break;
+        validChoiceGroups.push({
+          label: groupLabel,
+          pick_count: pickNum,
+          options: validOptions,
+        });
+      }
+
+      if (err.title || err.htm_quantity || err.price || err.note || err.items || err.choice_groups) {
         nextPromoErrors[item.id] = err;
       } else {
         sanitizedPromos.push({
@@ -243,6 +327,7 @@ export function AdminSettingsPage() {
           price: item.price,
           note: item.note.trim() || null,
           items: validItems,
+          choice_groups: validChoiceGroups,
         });
       }
     }
@@ -439,6 +524,7 @@ export function AdminSettingsPage() {
                       price: null,
                       note: '',
                       items: [],
+                      choice_groups: [],
                     },
                   ])
                 }
@@ -467,13 +553,39 @@ export function AdminSettingsPage() {
                       : 0;
                     return sum + unit * q;
                   }, 0);
-                  const normalTotal =
+                  const choiceTotals = item.choice_groups.reduce(
+                    (acc, group) => {
+                      const pick = /^\d+$/.test(group.pick_count.trim())
+                        ? Number(group.pick_count.trim())
+                        : 0;
+                      const prices = group.options
+                        .filter((opt) => opt.menu_id && menuMap.has(opt.menu_id))
+                        .map((opt) =>
+                          resolveMenuUnitPrice(menuMap.get(opt.menu_id), opt.variant_label),
+                        );
+                      if (pick < 1 || prices.length === 0) return acc;
+                      return {
+                        min: acc.min + Math.min(...prices) * pick,
+                        max: acc.max + Math.max(...prices) * pick,
+                      };
+                    },
+                    { min: 0, max: 0 },
+                  );
+                  const normalMin =
                     htmNormal !== null && qtyParsed >= 1 && qtyParsed <= 30
-                      ? htmNormal * qtyParsed + itemsTotal
+                      ? htmNormal * qtyParsed + itemsTotal + choiceTotals.min
                       : null;
-                  const savings =
-                    normalTotal !== null && item.price !== null && normalTotal > item.price
-                      ? normalTotal - item.price
+                  const normalMax =
+                    htmNormal !== null && qtyParsed >= 1 && qtyParsed <= 30
+                      ? htmNormal * qtyParsed + itemsTotal + choiceTotals.max
+                      : null;
+                  const savingsMin =
+                    normalMin !== null && item.price !== null && normalMin > item.price
+                      ? normalMin - item.price
+                      : 0;
+                  const savingsMax =
+                    normalMax !== null && item.price !== null && normalMax > item.price
+                      ? normalMax - item.price
                       : 0;
                   const usedKeys = new Set(
                     item.items
@@ -684,14 +796,278 @@ export function AdminSettingsPage() {
                             {err.items}
                           </p>
                         ) : null}
-                        {normalTotal !== null ? (
+                      </div>
+
+                      <div className="grid gap-3 border-t border-line pt-3 sm:col-span-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <p className="text-sm font-semibold text-ink">Pilihan menu (opsional)</p>
+                            <p className="text-xs text-mute">
+                              Untuk paket seperti &ldquo;Pilih 1 Minuman&rdquo; dari beberapa opsi.
+                            </p>
+                          </div>
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            disabled={
+                              item.choice_groups.length >= MAX_CHOICE_GROUPS ||
+                              menuList.length === 0
+                            }
+                            onClick={() =>
+                              updatePromo(item.id, {
+                                choice_groups: [
+                                  ...item.choice_groups,
+                                  {
+                                    id: makeId('htm-group'),
+                                    label: '',
+                                    pick_count: '1',
+                                    options: [
+                                      {
+                                        id: makeId('htm-opt'),
+                                        menu_id: '',
+                                        variant_label: '',
+                                      },
+                                    ],
+                                  },
+                                ],
+                              })
+                            }
+                          >
+                            <PlusIcon size={16} aria-hidden />
+                            Tambah grup pilihan
+                          </Button>
+                        </div>
+
+                        {item.choice_groups.length > 0 ? (
+                          <ul className="grid gap-3">
+                            {item.choice_groups.map((group) => {
+                              const usedOptKeys = new Set(
+                                group.options
+                                  .filter((opt) => opt.menu_id)
+                                  .map(
+                                    (opt) =>
+                                      `${opt.menu_id}:${opt.variant_label.trim().toLowerCase()}`,
+                                  ),
+                              );
+                              const updateGroup = (patch: Partial<ChoiceGroupDraft>) =>
+                                updatePromo(item.id, {
+                                  choice_groups: item.choice_groups.map((g) =>
+                                    g.id === group.id ? { ...g, ...patch } : g,
+                                  ),
+                                });
+
+                              return (
+                                <li
+                                  key={group.id}
+                                  className="grid gap-3 rounded-control border border-line bg-white p-3.5"
+                                >
+                                  <div className="grid grid-cols-[minmax(0,1fr)_5.5rem_auto] items-end gap-2.5">
+                                    <Input
+                                      label="Nama pilihan"
+                                      required
+                                      maxLength={80}
+                                      placeholder="Minuman, Waffle"
+                                      value={group.label}
+                                      onChange={(event) =>
+                                        updateGroup({ label: event.target.value })
+                                      }
+                                    />
+                                    <Input
+                                      label="Pilih"
+                                      type="number"
+                                      min={1}
+                                      max={20}
+                                      inputMode="numeric"
+                                      value={group.pick_count}
+                                      onChange={(event) =>
+                                        updateGroup({ pick_count: event.target.value })
+                                      }
+                                    />
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      aria-label="Hapus grup pilihan"
+                                      className="size-11 px-0 text-brick hover:text-brick-dark sm:size-11"
+                                      onClick={() =>
+                                        updatePromo(item.id, {
+                                          choice_groups: item.choice_groups.filter(
+                                            (g) => g.id !== group.id,
+                                          ),
+                                        })
+                                      }
+                                    >
+                                      <TrashIcon size={18} aria-hidden />
+                                    </Button>
+                                  </div>
+
+                                  <div className="grid gap-2.5 border-t border-line pt-2.5">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                      <p className="text-xs font-semibold text-mute">Opsi menu</p>
+                                      <Button
+                                        variant="secondary"
+                                        size="sm"
+                                        disabled={group.options.length >= MAX_CHOICE_OPTIONS}
+                                        onClick={() =>
+                                          updateGroup({
+                                            options: [
+                                              ...group.options,
+                                              {
+                                                id: makeId('htm-opt'),
+                                                menu_id: '',
+                                                variant_label: '',
+                                              },
+                                            ],
+                                          })
+                                        }
+                                      >
+                                        <PlusIcon size={14} aria-hidden />
+                                        Tambah opsi
+                                      </Button>
+                                    </div>
+                                    <ul className="grid gap-2.5">
+                                      {group.options.map((opt) => {
+                                        const selectedMenu = menuMap.get(opt.menu_id);
+                                        const menuVariants = selectedMenu?.variants ?? [];
+                                        const hasVariants = menuVariants.length > 0;
+                                        return (
+                                          <li
+                                            key={opt.id}
+                                            className={
+                                              hasVariants
+                                                ? 'grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2.5 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto]'
+                                                : 'grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2.5'
+                                            }
+                                          >
+                                            <div
+                                              className={
+                                                hasVariants ? 'col-span-2 sm:col-span-1' : ''
+                                              }
+                                            >
+                                              <Select
+                                                label="Menu"
+                                                value={opt.menu_id}
+                                                onChange={(event) =>
+                                                  updateGroup({
+                                                    options: group.options.map((row) =>
+                                                      row.id === opt.id
+                                                        ? {
+                                                            ...row,
+                                                            menu_id: event.target.value,
+                                                            variant_label: '',
+                                                          }
+                                                        : row,
+                                                    ),
+                                                  })
+                                                }
+                                              >
+                                                <option value="">Pilih menu</option>
+                                                {menuList.map((menu) => {
+                                                  const hasMenuVariants =
+                                                    (menu.variants?.length ?? 0) > 0;
+                                                  return (
+                                                    <option
+                                                      key={menu.id}
+                                                      value={menu.id}
+                                                      disabled={
+                                                        !hasMenuVariants &&
+                                                        usedOptKeys.has(`${menu.id}:`) &&
+                                                        menu.id !== opt.menu_id
+                                                      }
+                                                    >
+                                                      {menu.name} ({rupiah(menu.price)})
+                                                    </option>
+                                                  );
+                                                })}
+                                              </Select>
+                                            </div>
+                                            {hasVariants ? (
+                                              <Select
+                                                label="Varian"
+                                                value={opt.variant_label}
+                                                onChange={(event) =>
+                                                  updateGroup({
+                                                    options: group.options.map((row) =>
+                                                      row.id === opt.id
+                                                        ? {
+                                                            ...row,
+                                                            variant_label: event.target.value,
+                                                          }
+                                                        : row,
+                                                    ),
+                                                  })
+                                                }
+                                              >
+                                                <option value="">
+                                                  Harga dasar ({rupiah(selectedMenu!.price)})
+                                                </option>
+                                                {menuVariants.map((variant) => {
+                                                  const key = `${selectedMenu!.id}:${variant.label.toLowerCase()}`;
+                                                  return (
+                                                    <option
+                                                      key={variant.label}
+                                                      value={variant.label}
+                                                      disabled={
+                                                        usedOptKeys.has(key) &&
+                                                        opt.variant_label.trim().toLowerCase() !==
+                                                          variant.label.toLowerCase()
+                                                      }
+                                                    >
+                                                      {variant.label} ({rupiah(variant.price)})
+                                                    </option>
+                                                  );
+                                                })}
+                                              </Select>
+                                            ) : null}
+                                            <Button
+                                              variant="ghost"
+                                              size="sm"
+                                              aria-label="Hapus opsi"
+                                              disabled={group.options.length <= 1}
+                                              className="size-11 px-0 text-brick hover:text-brick-dark disabled:opacity-40 sm:size-11"
+                                              onClick={() =>
+                                                updateGroup({
+                                                  options: group.options.filter(
+                                                    (row) => row.id !== opt.id,
+                                                  ),
+                                                })
+                                              }
+                                            >
+                                              <TrashIcon size={18} aria-hidden />
+                                            </Button>
+                                          </li>
+                                        );
+                                      })}
+                                    </ul>
+                                  </div>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        ) : null}
+
+                        {err?.choice_groups ? (
+                          <p role="alert" className="text-[13px] text-brick">
+                            {err.choice_groups}
+                          </p>
+                        ) : null}
+
+                        {normalMin !== null && normalMax !== null ? (
                           <p className="text-sm text-body tabular-nums">
                             Total normal:{' '}
-                            <span className="font-semibold text-ink">{rupiah(normalTotal)}</span>
-                            {savings > 0 ? (
+                            <span className="font-semibold text-ink">
+                              {normalMin === normalMax
+                                ? rupiah(normalMin)
+                                : `${rupiah(normalMin)} - ${rupiah(normalMax)}`}
+                            </span>
+                            {savingsMax > 0 ? (
                               <span className="font-semibold text-green">
                                 {' '}
-                                · Hemat {rupiah(savings)}
+                                ·{' '}
+                                {savingsMin === savingsMax
+                                  ? `Hemat ${rupiah(savingsMax)}`
+                                  : savingsMin > 0
+                                    ? `Hemat ${rupiah(savingsMin)} - ${rupiah(savingsMax)}`
+                                    : `Hemat hingga ${rupiah(savingsMax)}`}
                               </span>
                             ) : null}
                           </p>

@@ -1,12 +1,20 @@
 import { rupiah } from '@/lib/format';
 import type { SiteSettings } from '@/types/domain';
 
+export interface CatAreaHtmPromoChoiceGroupDisplay {
+  label: string;
+  pickCount: number;
+  options: string[];
+}
+
 export interface CatAreaHtmPromoDisplay {
   title: string;
   htmQuantity: number;
   priceLabel: string | null;
   normalPriceLabel: string | null;
   savingsLabel: string | null;
+  fixedIncludes: string[];
+  choiceGroups: CatAreaHtmPromoChoiceGroupDisplay[];
   includes: string[];
   note: string | null;
 }
@@ -35,36 +43,82 @@ export function parseCatAreaHtm(settings: SiteSettings | undefined): CatAreaHtm 
       Number.isInteger(item.htm_quantity) && item.htm_quantity >= 1 ? item.htm_quantity : 1;
     const explicitPrice =
       typeof item.price === 'number' && Number.isFinite(item.price) ? item.price : null;
-    const normalPrice =
-      typeof item.normal_price === 'number' && Number.isFinite(item.normal_price)
-        ? item.normal_price
-        : null;
+    const normalMin =
+      typeof item.normal_price_min === 'number' && Number.isFinite(item.normal_price_min)
+        ? Math.trunc(item.normal_price_min)
+        : typeof item.normal_price === 'number' && Number.isFinite(item.normal_price)
+          ? Math.trunc(item.normal_price)
+          : null;
+    const normalMax =
+      typeof item.normal_price_max === 'number' && Number.isFinite(item.normal_price_max)
+        ? Math.trunc(item.normal_price_max)
+        : normalMin;
     if (explicitPrice !== null && explicitPrice < 0) continue;
 
-    const effectivePrice = explicitPrice ?? normalPrice;
+    const effectivePrice = explicitPrice ?? normalMin;
     const priceLabel = effectivePrice !== null ? formatFee(Math.trunc(effectivePrice)) : null;
-    const savings =
-      typeof item.savings === 'number' && Number.isFinite(item.savings) && item.savings > 0
-        ? Math.trunc(item.savings)
-        : normalPrice !== null && effectivePrice !== null && normalPrice > effectivePrice
-          ? Math.trunc(normalPrice - effectivePrice)
-          : 0;
+
+    const savingsMin =
+      typeof item.savings_min === 'number' && Number.isFinite(item.savings_min)
+        ? Math.max(0, Math.trunc(item.savings_min))
+        : typeof item.savings === 'number' && Number.isFinite(item.savings)
+          ? Math.max(0, Math.trunc(item.savings))
+          : normalMin !== null && effectivePrice !== null && normalMin > effectivePrice
+            ? Math.trunc(normalMin - effectivePrice)
+            : 0;
+    const savingsMax =
+      typeof item.savings_max === 'number' && Number.isFinite(item.savings_max)
+        ? Math.max(0, Math.trunc(item.savings_max))
+        : normalMax !== null && effectivePrice !== null && normalMax > effectivePrice
+          ? Math.trunc(normalMax - effectivePrice)
+          : savingsMin;
+
     const normalPriceLabel =
-      savings > 0 && normalPrice !== null ? formatFee(Math.trunc(normalPrice)) : null;
-    const savingsLabel = savings > 0 ? `Hemat ${rupiah(savings)}` : null;
+      savingsMax > 0 && normalMax !== null
+        ? normalMin !== null && normalMin !== normalMax
+          ? `${formatFee(normalMin)} - ${formatFee(normalMax)}`
+          : formatFee(normalMax)
+        : null;
+    const savingsLabel =
+      savingsMax > 0
+        ? savingsMin === savingsMax
+          ? `Hemat ${rupiah(savingsMax)}`
+          : savingsMin > 0
+            ? `Hemat ${rupiah(savingsMin)} - ${rupiah(savingsMax)}`
+            : `Hemat hingga ${rupiah(savingsMax)}`
+        : null;
 
     const namedItems = (item.items ?? []).filter((entry) => entry.name?.trim());
-    const includes =
-      htmQuantity > 1 || namedItems.length > 0
-        ? [
-            `${htmQuantity}x HTM`,
-            ...namedItems.map((entry) =>
-              entry.variant_label
-                ? `${entry.quantity}x ${entry.name} (${entry.variant_label})`
-                : `${entry.quantity}x ${entry.name}`,
-            ),
-          ]
-        : [];
+    const choiceGroups: CatAreaHtmPromoChoiceGroupDisplay[] = (item.choice_groups ?? [])
+      .map((group) => {
+        const options = (group.options ?? [])
+          .filter((opt) => opt.name?.trim())
+          .map((opt) =>
+            opt.variant_label ? `${opt.name} (${opt.variant_label})` : String(opt.name),
+          );
+        return {
+          label: group.label.trim(),
+          pickCount: Number.isInteger(group.pick_count) && group.pick_count >= 1 ? group.pick_count : 1,
+          options,
+        };
+      })
+      .filter((group) => group.label && group.options.length > 0);
+
+    const hasDetails = htmQuantity > 1 || namedItems.length > 0 || choiceGroups.length > 0;
+    const fixedIncludes = hasDetails
+      ? [
+          `${htmQuantity}x HTM`,
+          ...namedItems.map((entry) =>
+            entry.variant_label
+              ? `${entry.quantity}x ${entry.name} (${entry.variant_label})`
+              : `${entry.quantity}x ${entry.name}`,
+          ),
+        ]
+      : [];
+    const choiceTexts = choiceGroups.map(
+      (group) => `Pilih ${group.pickCount} ${group.label} (${group.options.join(', ')})`,
+    );
+    const includes = [...fixedIncludes, ...choiceTexts];
 
     promos.push({
       title,
@@ -72,6 +126,8 @@ export function parseCatAreaHtm(settings: SiteSettings | undefined): CatAreaHtm 
       priceLabel,
       normalPriceLabel,
       savingsLabel,
+      fixedIncludes,
+      choiceGroups,
       includes,
       note: item.note?.trim() || null,
     });

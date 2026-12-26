@@ -231,42 +231,76 @@ function enrichHtmPromos(
   const menuMap = new Map(menus.map((m) => [m.id, m]));
   const hasNormalHtm = catAreaHtm !== null && catAreaHtm !== undefined;
 
+  const hydrateRef = (ref: { menu_id: string; variant_label?: string | null }) => {
+    const menu = menuMap.get(ref.menu_id);
+    const requestedVariant = ref.variant_label?.trim() || null;
+    const matchedVariant = requestedVariant ? findMenuVariant(menu, requestedVariant) : null;
+    const unit_price = !menu
+      ? null
+      : requestedVariant
+        ? matchedVariant
+          ? matchedVariant.price
+          : null
+        : menu.price;
+    const is_available = menu
+      ? Boolean(menu.is_available) && (!requestedVariant || Boolean(matchedVariant))
+      : false;
+    return {
+      menu_id: ref.menu_id,
+      variant_label: matchedVariant ? matchedVariant.label : requestedVariant,
+      name: menu?.name ?? null,
+      category: menu?.category ?? null,
+      unit_price,
+      is_available,
+      image_url: menu?.image_url ?? null,
+    };
+  };
+
   return promos.map((p) => {
     const htm_quantity =
       Number.isInteger(p.htm_quantity) && p.htm_quantity >= 1 ? p.htm_quantity : 1;
     const items = (p.items ?? []).map((entry) => {
-      const menu = menuMap.get(entry.menu_id);
-      const requestedVariant = entry.variant_label?.trim() || null;
-      const matchedVariant = requestedVariant ? findMenuVariant(menu, requestedVariant) : null;
-      const unit_price = !menu
-        ? null
-        : requestedVariant
-          ? matchedVariant
-            ? matchedVariant.price
-            : null
-          : menu.price;
-      const is_available = menu
-        ? Boolean(menu.is_available) && (!requestedVariant || Boolean(matchedVariant))
-        : false;
+      const hydrated = hydrateRef(entry);
       return {
-        menu_id: entry.menu_id,
-        variant_label: matchedVariant ? matchedVariant.label : requestedVariant,
+        ...hydrated,
         quantity: entry.quantity,
-        name: menu?.name ?? null,
-        category: menu?.category ?? null,
-        unit_price,
-        subtotal: unit_price !== null ? unit_price * entry.quantity : null,
-        is_available,
-        image_url: menu?.image_url ?? null,
+        subtotal: hydrated.unit_price !== null ? hydrated.unit_price * entry.quantity : null,
+      };
+    });
+    const choice_groups = (p.choice_groups ?? []).map((group) => {
+      const pick_count =
+        Number.isInteger(group.pick_count) && group.pick_count >= 1 ? group.pick_count : 1;
+      const options = (group.options ?? []).map((opt) => hydrateRef(opt));
+      const priced = options
+        .map((opt) => opt.unit_price)
+        .filter((val): val is number => val !== null && val !== undefined);
+      const min_subtotal = priced.length > 0 ? Math.min(...priced) * pick_count : 0;
+      const max_subtotal = priced.length > 0 ? Math.max(...priced) * pick_count : 0;
+      return {
+        label: group.label,
+        pick_count,
+        min_subtotal,
+        max_subtotal,
+        options,
       };
     });
     const items_total = items.reduce((sum, item) => sum + (item.subtotal ?? 0), 0);
+    const choices_min_total = choice_groups.reduce((sum, g) => sum + g.min_subtotal, 0);
+    const choices_max_total = choice_groups.reduce((sum, g) => sum + g.max_subtotal, 0);
     const htm_total = hasNormalHtm ? catAreaHtm * htm_quantity : null;
-    const normal_price = hasNormalHtm ? (htm_total ?? 0) + items_total : null;
+    const normal_price_min = hasNormalHtm ? (htm_total ?? 0) + items_total + choices_min_total : null;
+    const normal_price_max = hasNormalHtm ? (htm_total ?? 0) + items_total + choices_max_total : null;
+    const normal_price = normal_price_min;
     const explicit = p.price !== null && p.price !== undefined ? p.price : null;
     const price = explicit !== null ? explicit : normal_price;
-    const savings =
-      normal_price !== null && price !== null && normal_price > price ? normal_price - price : 0;
+    const savings_min =
+      normal_price_min !== null && price !== null && normal_price_min > price
+        ? normal_price_min - price
+        : 0;
+    const savings_max =
+      normal_price_max !== null && price !== null && normal_price_max > price
+        ? normal_price_max - price
+        : 0;
 
     return {
       title: p.title,
@@ -275,9 +309,14 @@ function enrichHtmPromos(
       htm_total,
       items_total,
       normal_price,
-      savings,
+      normal_price_min,
+      normal_price_max,
+      savings: savings_min,
+      savings_min,
+      savings_max,
       note: p.note ?? null,
       items,
+      choice_groups,
     };
   });
 }
@@ -841,7 +880,54 @@ export const mockApi = {
               quantity: entry.quantity,
             };
           });
-          return { title, htm_quantity, price, note, items };
+          const rawChoiceGroups = Array.isArray(item.choice_groups) ? item.choice_groups : [];
+          if (rawChoiceGroups.length > 10) {
+            throw new ApiError('Maksimal 10 grup pilihan per paket promo HTM.', 422);
+          }
+          const choice_groups = rawChoiceGroups.map((group) => {
+            const label = group.label.trim();
+            if (label.length < 2 || label.length > 80) {
+              throw new ApiError('Nama grup pilihan harus 2 sampai 80 karakter.', 422);
+            }
+            const pick_count = Number.isInteger(group.pick_count) ? group.pick_count : 1;
+            if (pick_count < 1 || pick_count > 20) {
+              throw new ApiError('Jumlah pilih harus 1 sampai 20.', 422);
+            }
+            const rawOpts = Array.isArray(group.options) ? group.options : [];
+            if (rawOpts.length < 1 || rawOpts.length > 30) {
+              throw new ApiError('Setiap grup pilihan harus punya 1 sampai 30 opsi menu.', 422);
+            }
+            const seenOpts = new Set<string>();
+            const options = rawOpts.map((opt) => {
+              const menu = menuMap.get(opt.menu_id);
+              if (!menu) {
+                throw new ApiError('Menu pada opsi pilihan tidak ditemukan.', 422);
+              }
+              const rawVariant = opt.variant_label?.trim() || null;
+              let matchedLabel: string | null = null;
+              if (rawVariant) {
+                const matched = findMenuVariant(menu, rawVariant);
+                if (!matched) {
+                  throw new ApiError(
+                    `Varian "${rawVariant}" tidak ditemukan pada menu "${menu.name}".`,
+                    422,
+                  );
+                }
+                matchedLabel = matched.label;
+              }
+              const compositeKey = `${opt.menu_id}:${(matchedLabel ?? '').toLowerCase()}`;
+              if (seenOpts.has(compositeKey)) {
+                throw new ApiError(
+                  'Menu dan varian yang sama tidak boleh duplikat dalam satu grup pilihan.',
+                  422,
+                );
+              }
+              seenOpts.add(compositeKey);
+              return { menu_id: opt.menu_id, variant_label: matchedLabel };
+            });
+            return { label, pick_count, options };
+          });
+          return { title, htm_quantity, price, note, items, choice_groups };
         });
       }
       if (next.cat_area_rules !== undefined) {
