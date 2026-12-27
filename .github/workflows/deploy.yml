@@ -1,0 +1,102 @@
+name: Deploy cuking-fe to VPS
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://bilikkucing.com
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npx eslint src --quiet
+
+      # Nilai VITE_* ikut ke bundle publik, jadi aman ditulis di sini.
+      - name: Build production
+        env:
+          VITE_API_MODE: live
+          VITE_API_URL: /api/v1
+          VITE_SITE_URL: https://bilikkucing.com
+          VITE_GOOGLE_CLIENT_ID: 414154607778-d8hcvap4e2j24t82bvmrlpcdsm9540p0.apps.googleusercontent.com
+          VITE_CHATBOT_ENABLED: 'true'
+          VITE_CHAT_PATH: /api/chat
+          SITEMAP_API_URL: https://bilikkucing.com/api/v1
+        run: |
+          npm run build | tee build.log
+          grep -q 'seo-pages: .* halaman ditulis' build.log
+          test -f dist/spa.html
+          ! grep -rl 'localhost:5000' dist/assets
+
+      - name: Setup SSH
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          SSH_HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
+
+      - name: Upload build
+        env:
+          SSH_HOST: ${{ secrets.VPS_HOST }}
+          SSH_USER: ${{ secrets.VPS_USER }}
+        run: |
+          rsync -a --delete -e "ssh -i ~/.ssh/deploy_key" \
+            dist/ "$SSH_USER@$SSH_HOST:/opt/cuking/frontend/dist.new/"
+
+      # Tukar folder dalam satu langkah, simpan 3 backup terakhir.
+      # Menit 17 (jam server) dipakai cron SEO, jadi tunggu lewat dulu.
+      - name: Swap release
+        env:
+          SSH_HOST: ${{ secrets.VPS_HOST }}
+          SSH_USER: ${{ secrets.VPS_USER }}
+        run: |
+          ssh -i ~/.ssh/deploy_key "$SSH_USER@$SSH_HOST" "SHA=$GITHUB_SHA bash -s" <<'EOF'
+          set -e
+          cd /opt/cuking/frontend
+          while [ "$(date +%M)" = "17" ]; do sleep 10; done
+          TS=$(date +%Y%m%d-%H%M%S)
+          mv dist "dist.bak-$TS"
+          mv dist.new dist
+          echo "backup: /opt/cuking/frontend/dist.bak-$TS"
+          ls -d dist.bak-* | sort | head -n -3 | xargs -r rm -rf
+          git -C repo-main fetch -q origin
+          git -C repo-main checkout -q "$SHA"
+          echo "repo-main: $(git -C repo-main rev-parse --short HEAD)"
+          EOF
+
+      - name: Smoke check
+        run: |
+          for r in / /adopsi /menu /tentang /reservasi /syarat-ketentuan /kebijakan-privasi; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "https://bilikkucing.com$r")
+            echo "$r $code"
+            [ "$code" = "200" ]
+          done
+          live=$(curl -s https://bilikkucing.com/ | grep -o 'assets/index-[^"]*\.js' | head -1)
+          built=$(grep -o 'assets/index-[^"]*\.js' dist/index.html | head -1)
+          echo "live=$live built=$built"
+          [ "$live" = "$built" ]
