@@ -99,12 +99,12 @@ export function CafeStory() {
             className="absolute right-6 bottom-full w-28 translate-y-[22%] sm:w-36"
           />
           <img
-            src="/media/cafe/interior-2-960.webp"
-            srcSet="/media/cafe/interior-2-640.webp 640w, /media/cafe/interior-2-960.webp 960w"
+            src="/media/cafe/story-960.webp"
+            srcSet="/media/cafe/story-640.webp 640w, /media/cafe/story-960.webp 960w"
             sizes="(min-width: 1024px) 40vw, 100vw"
             width={960}
             height={720}
-            alt="Pengunjung memangku kucing berbulu panjang di meja Bilik Kucing"
+            alt="Pengunjung memberi camilan langsung kepada kucing-kucing di Bilik Kucing"
             loading="lazy"
             className="aspect-4/3 w-full rounded-photo object-cover"
           />
