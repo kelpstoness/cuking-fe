@@ -141,7 +141,7 @@ export function HomePage() {
         )}
         <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
           <ButtonLink to="/adopsi" size="lg">
-            Cari teman baru
+            Adopsi anobul yang cocok denganmu
           </ButtonLink>
           {isAdmin ? null : (
             <ButtonLink to="/reservasi" size="lg" variant="secondary">

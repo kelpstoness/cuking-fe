@@ -328,7 +328,12 @@ export function MenuPage() {
         </section>
       ) : null}
 
-      <div className="mt-9 grid grid-cols-[minmax(0,1fr)] items-start gap-x-16 gap-y-28 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div
+        className={cn(
+          'mt-9 grid grid-cols-[minmax(0,1fr)] items-start gap-x-16 gap-y-28',
+          !isAdmin && 'lg:grid-cols-[minmax(0,1fr)_22rem]',
+        )}
+      >
         <div>
           {menus.isPending ? <LoadingState label="Memuat menu" rows={6} /> : null}
           {menus.isError ? (
@@ -484,15 +489,9 @@ export function MenuPage() {
           ) : null}
         </div>
 
-        <aside className="lg:sticky lg:top-24">
-          <img
-            src="/media/menu/drink-2.webp"
-            alt="Kopi di gelas Bilik Kucing"
-            loading="lazy"
-            className="hidden aspect-4/5 w-full rounded-photo object-cover lg:block"
-          />
-          {isAdmin ? null : (
-            <div className="relative rounded-card bg-primary p-5 sm:p-7 lg:mt-5">
+        {isAdmin ? null : (
+          <aside className="lg:sticky lg:top-24 lg:pt-20">
+            <div className="relative rounded-card bg-primary p-5 sm:p-7">
               <img
                 src="/illustrations/tuna.webp"
                 alt=""
@@ -507,8 +506,8 @@ export function MenuPage() {
                 Reservasi meja
               </ButtonLink>
             </div>
-          )}
-        </aside>
+          </aside>
+        )}
       </div>
     </div>
   );
