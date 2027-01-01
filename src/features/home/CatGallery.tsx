@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { Cat } from '@/types/domain';
 import { cn } from '@/lib/cn';
+import { isMockMode } from '@/lib/api';
 import { fadeIn } from '@/lib/catPhoto';
 import { heroCats } from './heroCats';
 import { catPath } from '@/lib/catPath';
@@ -26,19 +27,30 @@ interface GalleryTile {
 /**
  * Galeri hero selalu memakai foto lokal `heroCats`, di mode mock maupun live, supaya
  * beranda tetap utuh walau data kucing di server kosong atau fotonya belum diunggah.
- * Kalau kucing dengan nama yang sama ada di data API, ubinnya menautkan ke profilnya.
+ * Dicocokkan lewat `cat_code` dulu lalu nama agar sinkron dengan profil API.
  */
 export function CatGallery({ cats }: { cats: Cat[] }) {
-  const liveMap = new Map(cats.map((cat) => [cat.name.trim().toLowerCase(), cat]));
+  const byCode = new Map<string, Cat>();
+  const byName = new Map<string, Cat>();
+  for (const cat of cats) {
+    if (cat.cat_code?.trim()) byCode.set(cat.cat_code.trim().toUpperCase(), cat);
+    byName.set(cat.name.trim().toLowerCase(), cat);
+  }
   const tiles: GalleryTile[] = heroCats.map((hero) => {
-    const match = liveMap.get(hero.name.toLowerCase());
+    const match =
+      (hero.cat_code ? byCode.get(hero.cat_code.toUpperCase()) : undefined) ??
+      byName.get(hero.name.toLowerCase());
     return {
-      key: hero.name,
-      name: hero.name,
+      key: hero.photo,
+      name: match?.name ?? hero.name,
       ageCategory: match?.age_category ?? hero.age_category,
       photo: hero.photo,
       focus: hero.focus,
-      to: match ? catPath(match) : null,
+      to: match
+        ? catPath(match)
+        : !isMockMode && hero.cat_code
+          ? catPath({ id: '', name: hero.name, cat_code: hero.cat_code })
+          : null,
     };
   });
 
